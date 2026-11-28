@@ -1,0 +1,31 @@
+{
+ "_note": "The list in admiral_upgrades.md, for \"python nsa.py apply-admirals\": applied marks the lines already written into data/admirals.json.",
+ "made": "2026-11-27 21:41",
+ "budgets": {"1": 0, "3": 0, "5": 95},
+ "lines": [
+  {
+   "n": 1,
+   "fleet": 5,
+   "admiral": "Sergeyev",
+   "kind": "skill",
+   "name": "Steady Output",
+   "from": 3,
+   "to": 4,
+   "cost": {"memory": 70, "nerve": 70, "coins": 10600},
+   "gain": 0.007750307,
+   "memory_left": 25
+  },
+  {
+   "n": 2,
+   "fleet": 5,
+   "admiral": "Sergeyev",
+   "kind": "row",
+   "name": "Flagship",
+   "from": 7,
+   "to": 8,
+   "cost": {"memory": 20, "config": 45, "rc": 3750},
+   "gain": 0.000660324,
+   "memory_left": 5
+  }
+ ]
+}

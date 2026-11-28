@@ -1,0 +1,48 @@
+{
+ "_note": "Written by \"python nsa.py calibrate\"; delete this file to use settings.json alone.",
+ "fitted": "2026-11-28 10:30",
+ "loss": 134.3375,
+ "enemy": {
+  "fire_per_m": 79743.24952239623,
+  "hp_per_m": 1222157.7248234046,
+  "dps": 1619683.521868405,
+  "row_share": {
+   "Front": 0.6808739772349309,
+   "Main": 0.18708596834698804,
+   "Rear": 0.11723572193154008,
+   "Flagship": 0.014804332486540842
+  },
+  "row_share_by_fleet": {
+   "1": {
+    "Front": 0.592352752854814,
+    "Main": 0.2660124136861824,
+    "Rear": 0.09724028909179039,
+    "Flagship": 0.044394544367213254
+   }
+  },
+  "fleet_pressure": {"1": 1.0, "2": 0.9929631286401696, "3": 0.8203250682667392, "4": 0.8235000571474856, "5": 0.7423119545677852},
+  "evasion": 6000,
+  "armor": 2000,
+  "resistance": 800,
+  "unshielded_share": 0.48773057556710586,
+  "fire_shape": 0.12671018844189863
+ },
+ "reports": {
+  "2026-11-12_GT9904": {"won": false, "end_s": 135, "destroyed": 0.746},
+  "2026-11-12_Player5507131": {"won": false, "end_s": 148, "destroyed": 0.812},
+  "2026-11-12_TovarichSuhov": {"won": false, "end_s": 188, "destroyed": 0.971},
+  "2026-11-13_Daniil2005": {"won": false, "end_s": 167, "destroyed": 0.833},
+  "2026-11-13_Druss974": {"won": false, "end_s": 169, "destroyed": 0.953},
+  "2026-11-13_Yetot": {"won": false, "end_s": 106, "destroyed": 0.562},
+  "2026-11-14_Daniil2005": {"won": true, "end_s": 153, "destroyed": 1.0},
+  "2026-11-14_Yetot": {"won": false, "end_s": 114, "destroyed": 0.762},
+  "2026-11-17_Atreides1": {"won": true, "end_s": 137, "destroyed": 1.0},
+  "2026-11-17_BudvaD31": {"won": false, "end_s": 131, "destroyed": 0.674},
+  "2026-11-17_sarnieniwo": {"won": false, "end_s": 162, "destroyed": 0.696},
+  "2026-11-28_GT9904": {"won": false, "end_s": 156, "destroyed": 0.772},
+  "2026-11-28_GuardianSix": {"won": false, "end_s": 231, "destroyed": 0.974},
+  "2026-11-28_KOCMOHAXT": {"won": false, "end_s": 245, "destroyed": 0.923},
+  "2026-11-28_momoyu": {"won": false, "end_s": 133, "destroyed": 0.588}
+ },
+ "ship_factors": {}
+}

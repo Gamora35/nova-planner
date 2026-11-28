@@ -1,0 +1,271 @@
+{
+ "_note": "Written by rank_ships.py: per hull, its value as tank, damage dealer and flagship against the best ship in that role (0 to 1); standing is the best of the three. nsa.py upgrades reads it.",
+ "hulls": {
+  "Tigris": {
+   "standing": 0.3829,
+   "role": "damage",
+   "tank": 0.1789,
+   "damage": 0.3829,
+   "flagship": 0.0917
+  },
+  "Athena": {
+   "standing": 0.3842,
+   "role": "damage",
+   "tank": 0.0859,
+   "damage": 0.3842,
+   "flagship": 0.0642
+  },
+  "Hunter": {
+   "standing": 0.5643,
+   "role": "damage",
+   "tank": 0.4724,
+   "damage": 0.5643,
+   "flagship": 0.0754
+  },
+  "Antu'valu": {
+   "standing": 0.5946,
+   "role": "tank",
+   "tank": 0.5946,
+   "damage": 0.5421,
+   "flagship": 0.1358
+  },
+  "Lura": {
+   "standing": 0.5981,
+   "role": "damage",
+   "tank": 0.3368,
+   "damage": 0.5981,
+   "flagship": 0.5364
+  },
+  "Crescent": {
+   "standing": 1.0,
+   "role": "tank",
+   "tank": 1.0,
+   "damage": 0.5518,
+   "flagship": 0.194
+  },
+  "Demeter": {
+   "standing": 0.1268,
+   "role": "damage",
+   "tank": 0.0266,
+   "damage": 0.1268,
+   "flagship": 0.0944
+  },
+  "Desolate Nesoi": {
+   "standing": 0.1827,
+   "role": "damage",
+   "tank": 0.0413,
+   "damage": 0.1827,
+   "flagship": 0.0861
+  },
+  "Caelum": {
+   "standing": 0.2266,
+   "role": "damage",
+   "tank": 0.0491,
+   "damage": 0.2266,
+   "flagship": 0.0651
+  },
+  "Nebula": {
+   "standing": 0.3203,
+   "role": "damage",
+   "tank": 0.108,
+   "damage": 0.3203,
+   "flagship": 0.1191
+  },
+  "Argo": {
+   "standing": 0.5026,
+   "role": "damage",
+   "tank": 0.1056,
+   "damage": 0.5026,
+   "flagship": 0.1645
+  },
+  "Mechanical": {
+   "standing": 0.4223,
+   "role": "damage",
+   "tank": 0.2235,
+   "damage": 0.4223,
+   "flagship": 0.0601
+  },
+  "Troy": {
+   "standing": 0.5047,
+   "role": "damage",
+   "tank": 0.1857,
+   "damage": 0.5047,
+   "flagship": 0.077
+  },
+  "Poseidon Industrial": {
+   "standing": 0.3264,
+   "role": "damage",
+   "tank": 0.0781,
+   "damage": 0.3264,
+   "flagship": 0.2098
+  },
+  "Max": {
+   "standing": 0.9641,
+   "role": "damage",
+   "tank": 0.8623,
+   "damage": 0.9641,
+   "flagship": 0.0724
+  },
+  "Pacificator": {
+   "standing": 0.8861,
+   "role": "damage",
+   "tank": 0.4135,
+   "damage": 0.8861,
+   "flagship": 0.2248
+  },
+  "Fury Zelos": {
+   "standing": 0.7073,
+   "role": "damage",
+   "tank": 0.1394,
+   "damage": 0.7073,
+   "flagship": 0.0
+  },
+  "Labarum": {
+   "standing": 0.6519,
+   "role": "flagship",
+   "tank": 0.1887,
+   "damage": 0.4074,
+   "flagship": 0.6519
+  },
+  "Puck": {
+   "standing": 0.2618,
+   "role": "flagship",
+   "tank": 0.0398,
+   "damage": 0.1882,
+   "flagship": 0.2618
+  },
+  "Ophion": {
+   "standing": 0.2297,
+   "role": "damage",
+   "tank": 0.0533,
+   "damage": 0.2297,
+   "flagship": 0.0779
+  },
+  "Apollo-Indus": {
+   "standing": 0.2844,
+   "role": "damage",
+   "tank": 0.0697,
+   "damage": 0.2844,
+   "flagship": 0.2587
+  },
+  "Pyxis": {
+   "standing": 0.2318,
+   "role": "damage",
+   "tank": 0.0558,
+   "damage": 0.2318,
+   "flagship": 0.1395
+  },
+  "Musca Borealis": {
+   "standing": 0.3353,
+   "role": "damage",
+   "tank": 0.1317,
+   "damage": 0.3353,
+   "flagship": 0.0
+  },
+  "Sceptrum": {
+   "standing": 0.3812,
+   "role": "damage",
+   "tank": 0.1671,
+   "damage": 0.3812,
+   "flagship": 0.1796
+  },
+  "Dzta'madr": {
+   "standing": 0.7869,
+   "role": "damage",
+   "tank": 0.4593,
+   "damage": 0.7869,
+   "flagship": 0.3215
+  },
+  "Ares": {
+   "standing": 0.9566,
+   "role": "damage",
+   "tank": 0.4419,
+   "damage": 0.9566,
+   "flagship": 0.2465
+  },
+  "Mycenae": {
+   "standing": 0.9641,
+   "role": "damage",
+   "tank": 0.3903,
+   "damage": 0.9641,
+   "flagship": 0.2265
+  },
+  "Honor": {
+   "standing": 0.4145,
+   "role": "damage",
+   "tank": 0.1919,
+   "damage": 0.4145,
+   "flagship": 0.2256
+  },
+  "Flame Peak": {
+   "standing": 1.0,
+   "role": "damage",
+   "tank": 0.4728,
+   "damage": 1.0,
+   "flagship": 0.0914
+  },
+  "Undead Zeus": {
+   "standing": 0.8814,
+   "role": "flagship",
+   "tank": 0.1114,
+   "damage": 0.4814,
+   "flagship": 0.8814
+  },
+  "Agony Hecate": {
+   "standing": 0.7778,
+   "role": "damage",
+   "tank": 0.5258,
+   "damage": 0.7778,
+   "flagship": 0.1624
+  },
+  "Spectral Aether": {
+   "standing": 0.9206,
+   "role": "damage",
+   "tank": 0.5838,
+   "damage": 0.9206,
+   "flagship": 0.0852
+  },
+  "Shadow Nox": {
+   "standing": 1.0,
+   "role": "flagship",
+   "tank": 0.1526,
+   "damage": 0.4292,
+   "flagship": 1.0
+  },
+  "Ner": {
+   "standing": 0.7637,
+   "role": "damage",
+   "tank": 0.1722,
+   "damage": 0.7637,
+   "flagship": 0.1074
+  },
+  "Xin": {
+   "standing": 0.6838,
+   "role": "damage",
+   "tank": 0.4728,
+   "damage": 0.6838,
+   "flagship": 0.2133
+  },
+  "Heimdall": {
+   "standing": 1.0,
+   "role": "damage",
+   "tank": 0.3842,
+   "damage": 1.0,
+   "flagship": 0.0
+  },
+  "Yz": {
+   "standing": 0.6711,
+   "role": "damage",
+   "tank": 0.2637,
+   "damage": 0.6711,
+   "flagship": 0.3948
+  },
+  "Grim Eclipse": {
+   "standing": 0.4,
+   "role": "damage",
+   "tank": 0.1654,
+   "damage": 0.4,
+   "flagship": 0.1888
+  }
+ }
+}

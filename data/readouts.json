@@ -1,0 +1,1194 @@
+{
+ "_note": "What the game shows on the ship screen (the Plan tab's Reported values), with the items and position it was read with. fleet null = out of a fleet. python nsa.py check compares them with the model; fit-readouts sets base evd/acu and hull wr from them. enhancements: the ones switched on when it was read, where that differs from ships.json now (a readout from before you switched one on).",
+ "readouts": [
+  {
+   "ship": "Undead Zeus",
+   "level": 60,
+   "fleet": 1,
+   "position": "Flagship",
+   "enhancements": ["Airtight Structure"],
+   "items": [
+    "Coma AE 10",
+    "Canes Venatici GRG 13",
+    "Canes Venatici GRG 12",
+    "Capricornus GRG 13 ×2",
+    "Monoceros GRG 13",
+    "Proteus QA 13",
+    "Bevo NA 10",
+    "Horologium QA 10",
+    "Thebe ALS 10",
+    "Lupus FC 10",
+    "Ankylosaurus Reactor",
+    "Norma AMS 10"
+   ],
+   "shown": {"DPS": "6.38k", "ACU": "8.59k", "HP": "379k", "SHD": "90.2k", "Armor": "930", "EVD": "3.61k", "WR": "203/805/323"}
+  },
+  {
+   "ship": "Nebula Lv75",
+   "level": 75,
+   "fleet": 1,
+   "position": "Front 1",
+   "items": [
+    "Coma AE 20",
+    "Canes Venatici GRG 12",
+    "Clotho GRG 12",
+    "Gemini GRG 12",
+    "Konstanz PL 12",
+    "Monoceros GRG 13",
+    "Volans QA 24",
+    "Auriga QA 25",
+    "Hydra QA 25",
+    "Thebe ALS 18",
+    "Pan AMS 21",
+    "Tucana AKS 30"
+   ],
+   "shown": {
+    "DPS": "8.69k",
+    "ACU": "7.95k",
+    "HP": "518k",
+    "SHD": "217k",
+    "Armor": "3.89k",
+    "EVD": "3.61k",
+    "WR": "339/877/600"
+   }
+  },
+  {
+   "ship": "Hunter",
+   "level": 75,
+   "fleet": 1,
+   "position": "Front 2",
+   "items": [
+    "Caelum AE 14",
+    "Canes Venatici GRG 12",
+    "Ognebog PL 12",
+    "Perun PL 12",
+    "Gemini GRG 12",
+    "Hyperion PL 12",
+    "Nix QA 23",
+    "Cetus QA 26",
+    "Horologium QA 23",
+    "Carina QA 28",
+    "Perseus QA 29",
+    "Lada GDS 14",
+    "Cassiopeia ALS 18",
+    "Sagitta GDS 18",
+    "Reticulum AMS 29"
+   ],
+   "shown": {
+    "DPS": "8.8k",
+    "ACU": "7.69k",
+    "HP": "551k",
+    "SHD": "141k",
+    "Armor": "2.05k",
+    "EVD": "5.62k",
+    "WR": "403/1038/699"
+   }
+  },
+  {
+   "ship": "Musca Borealis",
+   "level": 75,
+   "fleet": 1,
+   "position": "Front 3",
+   "items": [
+    "Coma AE 20",
+    "Iapetus GRG 12 ×2",
+    "Gemini GRG 12",
+    "Hyperion PL 10",
+    "Rhea GC 14",
+    "Nix QA 23",
+    "Centaurus QA 24",
+    "Cetus QA 24",
+    "Crux AMS 14",
+    "Cassiopeia ALS 24",
+    "Tucana AKS 30"
+   ],
+   "shown": {
+    "DPS": "9.51k",
+    "ACU": "6.65k",
+    "HP": "516k",
+    "SHD": "77.41k",
+    "Armor": "1.79k",
+    "EVD": "4.76k",
+    "WR": "952/1811/2046"
+   }
+  },
+  {
+   "ship": "Ophion (enhanced)",
+   "level": 75,
+   "fleet": 1,
+   "position": "Main 1",
+   "items": [
+    "Coma AE 20",
+    "Gemini GRG 13",
+    "Gemini GRG 17",
+    "Monoceros GRG 17 ×3",
+    "Phoebe GRG 16",
+    "Phoebe GRG 15",
+    "Auriga QA 12",
+    "Horologium QA 12",
+    "Lepus QA 12 ×3",
+    "Cassiopeia ALS 12",
+    "Pavo SG 12 ×4"
+   ],
+   "shown": {"DPS": "7.93k", "ACU": "7.85k", "HP": "297k", "SHD": "567k", "Armor": "600", "EVD": "4.76k", "WR": "272/767/272"}
+  },
+  {
+   "ship": "Yz",
+   "level": 65,
+   "fleet": 1,
+   "position": "Main 2",
+   "items": [
+    "Coma AE 10",
+    "Canes Venatici GRG 12 ×2",
+    "Capricornus GRG 11",
+    "Svarozhich PL 10",
+    "Konstanz PL 10 ×3",
+    "Horrgus QA 17",
+    "Cetus QA 10",
+    "Horologium QA 10",
+    "Grus QA 10",
+    "Cetus SG 12",
+    "Thylacoleo Reactor",
+    "Triangulum ALS 11"
+   ],
+   "shown": {"DPS": "6.41k", "ACU": "7.55k", "HP": "214k", "SHD": "392k", "Armor": "649", "EVD": "4.08k", "WR": "454/618/454"}
+  },
+  {
+   "ship": "Kthaw'keth Lv70",
+   "level": 60,
+   "fleet": 1,
+   "position": "Rear 1",
+   "items": [
+    "Coma AE 15",
+    "Tethys GC 10",
+    "Ognebog PL 10",
+    "Cancer GC 13",
+    "Rhea GC 12",
+    "Proteus QA 20",
+    "Atlas NA 15",
+    "Grus QA 20",
+    "Callisto AMS 10",
+    "Virgo SG 12 ×2"
+   ],
+   "shown": {
+    "DPS": "12.15k",
+    "ACU": "3.59k",
+    "HP": "161k",
+    "SHD": "664k",
+    "Armor": "1.29k",
+    "EVD": "3.61k",
+    "WR": "203/203/776"
+   }
+  },
+  {
+   "ship": "Pyxis",
+   "level": 75,
+   "fleet": 1,
+   "position": "Rear 2",
+   "items": [
+    "Coma AE 12",
+    "Capricornus GRG 13",
+    "Capricornus GRG 14 ×3",
+    "Monoceros GRG 15",
+    "Auriga QA 12",
+    "Horologium QA 13",
+    "Carina QA 13",
+    "Lepus QA 13",
+    "Lupus FC 10 ×2",
+    "Pavo SG 12"
+   ],
+   "shown": {"DPS": "7.85k", "ACU": "8.52k", "HP": "306k", "SHD": "116k", "Armor": "666", "EVD": "4.58k", "WR": "215/215/215"}
+  },
+  {
+   "ship": "Argo Lv80 #2",
+   "level": 80,
+   "fleet": 1,
+   "position": "Rear 3",
+   "items": [
+    "Coma AE 11",
+    "Gemini GRG 30 ×2",
+    "Starburst GRG 30 ×2",
+    "Phoebe GRG 30",
+    "Centaurus QA 10 ×3",
+    "Lupus FC 30 ×2",
+    "Pavo SG 10"
+   ],
+   "shown": {
+    "DPS": "18.5k",
+    "ACU": "10.96k",
+    "HP": "365k",
+    "SHD": "256k",
+    "Armor": "1.18k",
+    "EVD": "3.61k",
+    "WR": "441/441/441"
+   }
+  },
+  {
+   "ship": "Apollo-Indus",
+   "level": 47,
+   "fleet": 2,
+   "position": "Flagship",
+   "items": [
+    "Coma AE 10",
+    "Cancer GC 10 ×3",
+    "Enceladus CG 10",
+    "Rhea GC 10 ×2",
+    "Oberon NA 10 ×2",
+    "Aquarius NA 10",
+    "Libra FC 10",
+    "Libra FC 1",
+    "Pavo SG 10 ×2",
+    "Pavo SG 11"
+   ],
+   "shown": {"DPS": "13.83k", "ACU": "3.03k", "HP": "226k", "SHD": "217k", "Armor": "542", "EVD": "4.11k", "WR": "99/99/99"}
+  },
+  {
+   "ship": "Gloon Lv44",
+   "level": 44,
+   "fleet": 2,
+   "position": "Front 1",
+   "items": [
+    "Caelum AE 10",
+    "Miranda AM 10",
+    "Morskoy Tsar CG 10",
+    "Svetovid PL 10",
+    "Enceladus CG 10",
+    "Proteus QA 10",
+    "Centaurus QA 11",
+    "Kupala NA 10",
+    "Perseus QA 11",
+    "Callisto AMS 10",
+    "Mensa ALS 10",
+    "Mokosh SG 10"
+   ],
+   "shown": {
+    "DPS": "9.21k",
+    "ACU": "3.81k",
+    "HP": "203k",
+    "SHD": "60.23k",
+    "Armor": "2.17k",
+    "EVD": "3.73k",
+    "WR": "35/378/608"
+   }
+  },
+  {
+   "ship": "Crescent",
+   "level": 40,
+   "fleet": 2,
+   "position": "Front 2",
+   "items": [
+    "Caelum AE 10",
+    "Perun PL 10 ×2",
+    "Columba AM 12",
+    "Enceladus CG 10",
+    "Perperuna PM 10",
+    "Proteus QA 10 ×2",
+    "Auriga QA 10 ×2",
+    "Centaurus QA 10",
+    "Thebe ALS 10",
+    "Vela AMS 5",
+    "Pan AMS 11",
+    "Pisces AKS 10",
+    "Pavo SG 10"
+   ],
+   "shown": {
+    "DPS": "4.37k",
+    "ACU": "5.37k",
+    "HP": "393k",
+    "SHD": "66.98k",
+    "Armor": "1.88k",
+    "EVD": "4.04k",
+    "WR": "383/613/735"
+   }
+  },
+  {
+   "ship": "Caelum Lv45",
+   "level": 45,
+   "fleet": 2,
+   "position": "Front 3",
+   "items": [
+    "Coma AE 10",
+    "Augsburg CG 10 ×2",
+    "Cancer GC 10 ×2",
+    "Bevo NA 10",
+    "Atlas NA 10",
+    "Lepus QA 12",
+    "Perseus QA 10",
+    "Virgo SG 10",
+    "Virgo SG 12",
+    "Pavo SG 10"
+   ],
+   "shown": {"DPS": "10.94k", "ACU": "2.77k", "HP": "177k", "SHD": "364k", "Armor": "798", "EVD": "3.61k", "WR": "431/431/431"}
+  },
+  {
+   "ship": "Lam Lv30 #1",
+   "level": 30,
+   "fleet": 2,
+   "position": "Main 1",
+   "items": [
+    "Caelum AE 10",
+    "Ognebog PL 10 ×2",
+    "Svarozhich PL 10 ×2",
+    "Hyperion PL 10",
+    "Lelia NA 10",
+    "Zizilia NA 10",
+    "Aquarius NA 10",
+    "Cetus SG 11",
+    "Uroda SG 10",
+    "Virgo SG 10"
+   ],
+   "shown": {"DPS": "4.66k", "ACU": "7.41k", "HP": "173k", "SHD": "455k", "Armor": "546", "EVD": "3.73k", "WR": "214/214/214"}
+  },
+  {
+   "ship": "Puck Lv60",
+   "level": 60,
+   "fleet": 2,
+   "position": "Main 2",
+   "items": [
+    "Grus AE 12",
+    "Svetovid PL 11",
+    "Cancer GC 13",
+    "Hyperion PL 10",
+    "Fornax AM 12 ×2",
+    "Auriga QA 10",
+    "Hydra QA 10",
+    "Carina QA 10",
+    "Mensa ALS 10",
+    "Pan AMS 10"
+   ],
+   "shown": {
+    "DPS": "6.17k",
+    "ACU": "6.5k",
+    "HP": "217k",
+    "SHD": "43.43k",
+    "Armor": "1.28k",
+    "EVD": "3.99k",
+    "WR": "70/413/413"
+   }
+  },
+  {
+   "ship": "Desolate Nesoi",
+   "level": 42,
+   "fleet": 2,
+   "position": "Rear 1",
+   "items": [
+    "Grus AE 10",
+    "Leo GC 10 ×2",
+    "Leo GC 12 ×2",
+    "Lyra GC 10 ×2",
+    "Ciza NA 10",
+    "Matergabia NA 10",
+    "Libra FC 10 ×2",
+    "Ankylosaurus Reactor ×3"
+   ],
+   "shown": {"DPS": "13.16k", "ACU": "6.18k", "HP": "120k", "SHD": "373k", "Armor": "345", "EVD": "3.49k", "WR": "268/268/268"}
+  },
+  {
+   "ship": "Demeter Lv65",
+   "level": 40,
+   "fleet": 2,
+   "position": "Rear 2",
+   "items": [
+    "Grus AE 10",
+    "Hicks AM 10",
+    "Hyperion PL 10",
+    "Lyra GC 10",
+    "Lyra GC 11",
+    "Rhea GC 11",
+    "Rhea GC 14",
+    "Bevo NA 10",
+    "Aquarius NA 10 ×2",
+    "Lepus QA 10",
+    "Matergabia NA 10",
+    "Uroda SG 10",
+    "Pavo SG 10 ×4"
+   ],
+   "shown": {"DPS": "7.1k", "ACU": "5.62k", "HP": "128k", "SHD": "341k", "Armor": "244", "EVD": "3.49k", "WR": "397/397/397"}
+  },
+  {
+   "ship": "Mycenae",
+   "level": 36,
+   "fleet": 2,
+   "position": "Rear 3",
+   "items": [
+    "Caelum AE 10",
+    "Tethys GC 11",
+    "Tethys GC 10",
+    "Cancer GC 10 ×3",
+    "Enceladus CG 10 ×2",
+    "Lelia NA 10",
+    "Atlas NA 10",
+    "Bevo NA 10 ×2",
+    "Lepus QA 10",
+    "Ganymede AKS 10",
+    "Styx AKS 10 ×2",
+    "Pavo SG 10",
+    "rare small shield"
+   ],
+   "shown": {
+    "DPS": "14.51k",
+    "ACU": "2.83k",
+    "HP": "157k",
+    "SHD": "57.25k",
+    "Armor": "649",
+    "EVD": "4.23k",
+    "WR": "1920/448/448"
+   }
+  },
+  {
+   "ship": "Vida Lv30 #1",
+   "level": 30,
+   "fleet": 3,
+   "position": "Flagship",
+   "items": [
+    "Aries PE 10",
+    "Antaeus AM 11",
+    "Perun PL 10",
+    "Svetovid PL 10",
+    "Enceladus CG 10",
+    "Ognyena NA 1",
+    "Bevo NA 1",
+    "Matergabia NA 1",
+    "Amalthea FC 2",
+    "Libra FC 3",
+    "Mokosh SG 1"
+   ],
+   "shown": {"DPS": "6.47k", "ACU": "6.26k", "HP": "152k", "SHD": "34.6k", "Armor": "268", "EVD": "3.91k", "WR": "67/67/67"}
+  },
+  {
+   "ship": "Ophion Lv42",
+   "level": 35,
+   "fleet": 3,
+   "position": "Front 1",
+   "items": [
+    "Coma AE 10",
+    "Cancer GC 6",
+    "Columba AM 10",
+    "Dione CG 5",
+    "Enceladus CG 5",
+    "Fornax AM 10",
+    "Hyperion PL 6 ×2",
+    "Auriga QA 7",
+    "Hydra QA 6",
+    "Aquarius NA 10 ×2",
+    "Matergabia NA 7",
+    "Karna GDS 10",
+    "Pavo SG 10 ×4"
+   ],
+   "shown": {"DPS": "6.43k", "ACU": "5k", "HP": "168k", "SHD": "414k", "Armor": "569", "EVD": "5.36k", "WR": "121/121/121"}
+  },
+  {
+   "ship": "Mechanical",
+   "level": 32,
+   "fleet": 3,
+   "position": "Front 2",
+   "items": [
+    "Coma AE 1",
+    "Morskoy Tsar CG 5 ×2",
+    "Augsburg CG 6",
+    "Eridanus AM 4",
+    "Lelia NA 10",
+    "Atlas NA 10",
+    "Cetus QA 10",
+    "Callisto AMS 5",
+    "Pisces AKS 6",
+    "rare small shield"
+   ],
+   "shown": {"DPS": "5.63k", "ACU": "3.58k", "HP": "107k", "SHD": "297k", "Armor": "239", "EVD": "3.85k", "WR": "822/558/965"}
+  },
+  {
+   "ship": "Agony Hecate",
+   "level": 32,
+   "fleet": 3,
+   "position": "Front 3",
+   "items": [
+    "Caelum AE 10",
+    "Ognebog PL 5",
+    "Perun PL 5",
+    "rare large beam",
+    "Svarozhich PL 6",
+    "Konstanz PL 6",
+    "Ognyena NA 10",
+    "Oberon NA 10",
+    "Zhiva NA 10",
+    "Callisto AMS 8",
+    "Callisto AMS 7",
+    "Mensa ALS 10",
+    "Pisces AKS 10",
+    "Ankylosaurus Reactor",
+    "Ragnalla Reactor"
+   ],
+   "shown": {
+    "DPS": "2.37k",
+    "ACU": "7.42k",
+    "HP": "149k",
+    "SHD": "263k",
+    "Armor": "1.01k",
+    "EVD": "4.25k",
+    "WR": "397/397/1060"
+   }
+  },
+  {
+   "ship": "Chthonians",
+   "level": 30,
+   "fleet": 3,
+   "position": "Main 1",
+   "items": [
+    "Coma AE 1",
+    "Augsburg CG 10",
+    "Leo GC 9",
+    "Cancer GC 9",
+    "Enceladus CG 9",
+    "Bevo NA 2",
+    "Ciza NA 1",
+    "Matergabia NA 3",
+    "Uroda SG 10",
+    "Uroda SG 3",
+    "Mokosh SG 10"
+   ],
+   "shown": {
+    "DPS": "6.18k",
+    "ACU": "3.78k",
+    "HP": "79.55k",
+    "SHD": "198k",
+    "Armor": "240",
+    "EVD": "3.82k",
+    "WR": "115/115/115"
+   }
+  },
+  {
+   "ship": "Posvist",
+   "level": 30,
+   "fleet": 3,
+   "position": "Main 2",
+   "items": [
+    "Aries PE 3",
+    "Miranda AM 10",
+    "Morskoy Tsar CG 9",
+    "Columba AM 10",
+    "Fornax AM 10",
+    "Zizilia NA 5",
+    "Ciza NA 6",
+    "Aquarius NA 1",
+    "Cetus SG 10",
+    "Uroda SG 10",
+    "Ragnalla Reactor"
+   ],
+   "shown": {"DPS": "8.24k", "ACU": "4.68k", "HP": "82.28k", "SHD": "170k", "Armor": "911", "EVD": "3.77k", "WR": "44/44/44"}
+  },
+  {
+   "ship": "Athena",
+   "level": 30,
+   "fleet": 3,
+   "position": "Main 3",
+   "items": [
+    "Coma AE 2",
+    "Corvus GC 10",
+    "Antaeus AM 11",
+    "Cancer GC 9",
+    "Enceladus CG 10 ×3",
+    "Triton NA 1",
+    "Atlas NA 2",
+    "Aquarius NA 3 ×2",
+    "Dorado FC 8",
+    "Libra FC 7 ×2"
+   ],
+   "shown": {
+    "DPS": "9.19k",
+    "ACU": "4.64k",
+    "HP": "89.45k",
+    "SHD": "276k",
+    "Armor": "259",
+    "EVD": "4.12k",
+    "WR": "165/165/165"
+   }
+  },
+  {
+   "ship": "Dogoda Lv33",
+   "level": 30,
+   "fleet": 3,
+   "position": "Main 4",
+   "items": [
+    "Aries PE 10",
+    "Cancer GC 8",
+    "Svetovid PL 10 ×2",
+    "Enceladus CG 9",
+    "Ciza NA 3 ×2",
+    "Matergabia NA 4",
+    "Uroda SG 3 ×2",
+    "Mokosh SG 10"
+   ],
+   "shown": {"DPS": "4.76k", "ACU": "5.04k", "HP": "132k", "SHD": "79.49k", "Armor": "264", "EVD": "4.47k", "WR": "78/78/78"}
+  },
+  {
+   "ship": "Nebula Lv31",
+   "level": 30,
+   "fleet": 3,
+   "position": "Rear 1",
+   "items": [
+    "Coma AE 10",
+    "Ognebog PL 10 ×2",
+    "Svetovid PL 10",
+    "Camelopardalis AM 10",
+    "Hyperion PL 10",
+    "Zizilia NA 5",
+    "Zhiva NA 10 ×2",
+    "Thebe ALS 4",
+    "Pan AMS 6",
+    "Mokosh SG 10"
+   ],
+   "shown": {"DPS": "4.5k", "ACU": "7.26k", "HP": "201k", "SHD": "146k", "Armor": "1.64k", "EVD": "3.61k", "WR": "35/407/298"}
+  },
+  {
+   "ship": "Puck Lv35",
+   "level": 34,
+   "fleet": 4,
+   "position": "Flagship",
+   "items": [
+    "Grus AE 8",
+    "Augsburg CG 6",
+    "Svetovid PL 6",
+    "Dione CG 6 ×3",
+    "Ciza NA 1 ×2",
+    "Matergabia NA 1",
+    "Karna GDS 10",
+    "Uroda SG 1"
+   ],
+   "shown": {"DPS": "3.89k", "ACU": "3.68k", "HP": "132k", "SHD": "46.31k", "Armor": "252", "EVD": "4.85k", "WR": "70/70/70"}
+  },
+  {
+   "ship": "Sceptrum Lv37",
+   "level": 30,
+   "fleet": 4,
+   "position": "Front 1",
+   "items": [
+    "Caelum AE 2",
+    "Tethys GC 1",
+    "Morskoy Tsar CG 5 ×2",
+    "Cancer GC 1",
+    "Sculptor QA 1",
+    "Bevo NA 2",
+    "Atlas NA 1",
+    "Matergabia NA 2 ×2",
+    "Callisto AMS 1",
+    "Karna GDS 10",
+    "Uroda SG 1",
+    "Mokosh SG 1"
+   ],
+   "shown": {"DPS": "9.3k", "ACU": "2.28k", "HP": "201k", "SHD": "79.43k", "Armor": "378", "EVD": "5.09k", "WR": "372/372/671"}
+  },
+  {
+   "ship": "Troy",
+   "level": 34,
+   "fleet": 4,
+   "position": "Front 2",
+   "items": [
+    "Aries PE 10",
+    "Svarog PM 1",
+    "Columba AM 10",
+    "Devana PM 12",
+    "Perperuna PM 1",
+    "rare small missile",
+    "Triton NA 3",
+    "Bevo NA 5",
+    "Aquarius NA 6",
+    "Karna GDS 10",
+    "Pan AMS 4",
+    "Mokosh SG 10",
+    "Ragnalla Reactor"
+   ],
+   "shown": {
+    "DPS": "3.67k",
+    "ACU": "4.76k",
+    "HP": "99.07k",
+    "SHD": "251k",
+    "Armor": "202",
+    "EVD": "4.77k",
+    "WR": "229/229/475"
+   }
+  },
+  {
+   "ship": "Dygra",
+   "level": 30,
+   "fleet": 4,
+   "position": "Front 3",
+   "items": [
+    "Caelum AE 3",
+    "Morskoy Tsar CG 6",
+    "Morskoy Tsar CG 7",
+    "Eridanus AM 12",
+    "Eridanus AM 10",
+    "Enceladus CG 9",
+    "Lelia NA 4",
+    "Lelia NA 3",
+    "Dythala NA 5",
+    "Kostroma SG 10",
+    "Uroda SG 10 ×2"
+   ],
+   "shown": {"DPS": "9.55k", "ACU": "3.4k", "HP": "97.57k", "SHD": "322k", "Armor": "220", "EVD": "4.93k", "WR": "268/268/268"}
+  },
+  {
+   "ship": "Tigris Lv44",
+   "level": 30,
+   "fleet": 4,
+   "position": "Front 4",
+   "items": [
+    "Janus PE 10",
+    "Miranda AM 5",
+    "Morskoy Tsar CG 6 ×2",
+    "Eridanus AM 10",
+    "Lelia NA 1",
+    "Atlas NA 1 ×2",
+    "Aquarius NA 1",
+    "Matergabia NA 1",
+    "Thebe ALS 1",
+    "Karna GDS 10",
+    "Libra FC 1",
+    "Mokosh SG 10"
+   ],
+   "shown": {"DPS": "7.55k", "ACU": "4.42k", "HP": "172k", "SHD": "288k", "Armor": "475", "EVD": "4.54k", "WR": "220/520/220"}
+  },
+  {
+   "ship": "Byagoona",
+   "level": 30,
+   "fleet": 4,
+   "position": "Main 1",
+   "items": [
+    "Grus AE 1",
+    "rare medium beam",
+    "rare medium missile",
+    "rare small beam",
+    "rare small kinetic",
+    "rare small missile",
+    "rare medium resistance plate",
+    "rare small resistance plate ×3",
+    "rare medium shield",
+    "rare small shield ×2"
+   ],
+   "shown": {"DPS": "849", "ACU": "5.16k", "HP": "44.02k", "SHD": "69.08k", "Armor": "98", "EVD": "4.24k", "WR": "122/122/122"}
+  },
+  {
+   "ship": "Sceptrum Lv31",
+   "level": 30,
+   "fleet": 4,
+   "position": "Main 2",
+   "items": [
+    "Janus PE 1",
+    "Morskoy Tsar CG 5 ×2",
+    "Perun PL 5",
+    "Eridanus AM 4",
+    "Lelia NA 6",
+    "Ciza NA 4 ×2",
+    "Matergabia NA 5 ×2",
+    "Cetus SG 2",
+    "Karna GDS 10",
+    "Uroda SG 2",
+    "Mokosh SG 5"
+   ],
+   "shown": {"DPS": "4.75k", "ACU": "4.14k", "HP": "133k", "SHD": "134k", "Armor": "523", "EVD": "5.29k", "WR": "274/274/274"}
+  },
+  {
+   "ship": "Ctoggha",
+   "level": 30,
+   "fleet": 4,
+   "position": "Rear 1",
+   "items": [
+    "Grus AE 4",
+    "Augsburg CG 8",
+    "Ingolstadt CG 8",
+    "Dione CG 8 ×2",
+    "Perperuna PM 6",
+    "Ciza NA 4",
+    "Kupala NA 4",
+    "rare small resistance plate ×2",
+    "Uroda SG 10",
+    "rare small shield ×2"
+   ],
+   "shown": {"DPS": "5k", "ACU": "3.29k", "HP": "61.56k", "SHD": "137k", "Armor": "236", "EVD": "3.99k", "WR": "86/86/86"}
+  },
+  {
+   "ship": "Dogoda Lv32",
+   "level": 30,
+   "fleet": 4,
+   "position": "Rear 2",
+   "items": [
+    "Aries PE 1",
+    "Columba AM 9 ×3",
+    "rare small beam",
+    "Ciza NA 1 ×2",
+    "rare small armor plate",
+    "Uroda SG 1",
+    "Uroda SG 4",
+    "Mokosh SG 1"
+   ],
+   "shown": {"DPS": "4.65k", "ACU": "5.93k", "HP": "106k", "SHD": "70.46k", "Armor": "236", "EVD": "4.76k", "WR": "78/78/78"}
+  },
+  {
+   "ship": "Leshy",
+   "level": 30,
+   "fleet": 5,
+   "position": "Flagship",
+   "items": [
+    "Grus AE 1",
+    "Capricornus GRG 1",
+    "Svetovid PL 1",
+    "rare medium beam",
+    "Dione CG 1",
+    "Oberon NA 1",
+    "rare medium resistance plate",
+    "Aquarius NA 1",
+    "Mokosh SG 1",
+    "Mokosh SG 10",
+    "Uroda SG 10"
+   ],
+   "shown": {
+    "DPS": "1.64k",
+    "ACU": "7.06k",
+    "HP": "38.25k",
+    "SHD": "132k",
+    "Armor": "244",
+    "EVD": "3.49k",
+    "WR": "110/110/110"
+   }
+  },
+  {
+   "ship": "Lura",
+   "level": 30,
+   "fleet": 5,
+   "position": "Front 1",
+   "items": [
+    "Janus PE 3",
+    "Svarog PM 1",
+    "Ariel PM 1",
+    "Dodola PM 1 ×2",
+    "Zizilia NA 5 ×2",
+    "Atlas NA 6",
+    "Bevo NA 6",
+    "Pisces AKS 1",
+    "Callisto AMS 1",
+    "Lada GDS 1"
+   ],
+   "shown": {"DPS": "1.98k", "ACU": "5.57k", "HP": "125k", "SHD": "106k", "Armor": "925", "EVD": "4.08k", "WR": "329/139/456"}
+  },
+  {
+   "ship": "Lam Lv30 #2",
+   "level": 1,
+   "fleet": 5,
+   "position": "Front 2",
+   "items": [
+    "Janus PE 1",
+    "rare large beam",
+    "Ariel PM 1",
+    "rare medium beam",
+    "Devana PM 6",
+    "Enceladus CG 1",
+    "Ognyena NA 1 ×2",
+    "Matergabia NA 1",
+    "Kostroma SG 1",
+    "rare medium shield",
+    "Karna GDS 10"
+   ],
+   "shown": {"DPS": "2.26k", "ACU": "5.13k", "HP": "86.75k", "SHD": "129k", "Armor": "337", "EVD": "4.04k", "WR": "40/40/40"}
+  },
+  {
+   "ship": "Inpesca",
+   "level": 30,
+   "fleet": 5,
+   "position": "Main 1",
+   "items": [
+    "Aries PE 1",
+    "rare medium beam ×3",
+    "rare small beam ×2",
+    "Oberon NA 1",
+    "Zhiva NA 1",
+    "Aquarius NA 1",
+    "Lupus FC 1",
+    "Karna GDS 1",
+    "rare small shield ×2"
+   ],
+   "shown": {"DPS": "1.27k", "ACU": "7.64k", "HP": "55.97k", "SHD": "29.33k", "Armor": "612", "EVD": "3.73k", "WR": "89/89/89"}
+  },
+  {
+   "ship": "Kaunuzoth",
+   "level": 22,
+   "fleet": 5,
+   "position": "Main 2",
+   "items": [
+    "Janus PE 1",
+    "rare large beam ×2",
+    "rare medium beam ×3",
+    "rare large resistance plate ×2",
+    "rare medium resistance plate",
+    "Kostroma SG 3",
+    "Callisto AMS 1",
+    "rare medium shield"
+   ],
+   "shown": {
+    "DPS": "1.24k",
+    "ACU": "7.37k",
+    "HP": "72.05k",
+    "SHD": "109k",
+    "Armor": "291",
+    "EVD": "3.68k",
+    "WR": "137/137/453"
+   }
+  },
+  {
+   "ship": "Koliada",
+   "level": 30,
+   "fleet": 5,
+   "position": "Rear 1",
+   "items": [
+    "Aries PE 3",
+    "rare medium beam ×3",
+    "rare small beam",
+    "Ciza NA 3",
+    "Ciza NA 1",
+    "Bevo NA 1",
+    "rare medium shield ×2",
+    "rare small shield"
+   ],
+   "shown": {"DPS": "760", "ACU": "7.42k", "HP": "113k", "SHD": "45.65k", "Armor": "505", "EVD": "3.56k", "WR": "113/113/113"}
+  },
+  {
+   "ship": "Nebula Lv30",
+   "level": 30,
+   "fleet": 5,
+   "position": "Rear 2",
+   "items": [
+    "Coma AE 1",
+    "Iapetus GRG 1",
+    "Ognebog PL 1",
+    "Dodola PM 1",
+    "Apus PM 1",
+    "Camelopardalis AM 1",
+    "rare large resistance plate",
+    "Bevo NA 1",
+    "Ciza NA 1",
+    "Lada GDS 1",
+    "Libra FC 1",
+    "Tucana AKS 1"
+   ],
+   "shown": {
+    "DPS": "2.02k",
+    "ACU": "6.68k",
+    "HP": "90.99k",
+    "SHD": "77.45k",
+    "Armor": "419",
+    "EVD": "3.89k",
+    "WR": "207/121/121"
+   }
+  },
+  {
+   "ship": "Antu'valu",
+   "level": 1,
+   "fleet": null,
+   "position": null,
+   "items": [],
+   "shown": {"HP": "40.35k", "SHD": "43.72k", "Armor": "260", "EVD": "1.01k", "WR": "40/40/40"}
+  },
+  {
+   "ship": "Undead Zeus",
+   "level": 75,
+   "fleet": 1,
+   "position": "Flagship",
+   "items": [
+    "Feininger PE 11",
+    "Republic Focused Shield Break I [missile -18%]",
+    "Pollock GRG 27",
+    "Pollock GRG 26",
+    "Rothko GRG 21",
+    "Rothko GRG 20",
+    "Rouault GRG 30",
+    "Auriga QA 10",
+    "Ginzburg QA 19",
+    "Proteus QA 13",
+    "Ankylosaurus Reactor",
+    "Callisto AMS 10",
+    "Mensa ALS 11",
+    "Tucana AKS 10"
+   ],
+   "shown": {"EVD": "4.44k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Argo Lv80 #2",
+   "level": 80,
+   "fleet": 1,
+   "position": "Main 2",
+   "items": [
+    "Coma AE 20",
+    "Republic Damage Boost Wafer I [missile -18%]",
+    "Phoebe GRG 30",
+    "Pollock GRG 30 ×2",
+    "Starburst GRG 30 ×2",
+    "Chirico QA 19",
+    "Ginzburg QA 20",
+    "Horologium QA 14",
+    "Delonix FC 25 ×2",
+    "Lynx FC 15"
+   ],
+   "shown": {"EVD": "4.22k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Crescent",
+   "level": 60,
+   "fleet": 1,
+   "position": "Front 1",
+   "items": [
+    "Caelum AE 12",
+    "Scavenger Bedrock Wafer I [missile -18%]",
+    "Cancer GC 13",
+    "Canes Venatici GRG 12",
+    "Iapetus GRG 10",
+    "Konstanz PL 12",
+    "Rouault GRG 12",
+    "Auriga QA 17",
+    "Chirico QA 15",
+    "Huelsenbeck QA 17",
+    "Hydra QA 25",
+    "Sculptor QA 13",
+    "Sagitta GDS 18",
+    "Thebe ALS 18",
+    "Tucana AKS 30",
+    "Vela AMS 12 ×2"
+   ],
+   "shown": {"EVD": "5.42k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Hunter",
+   "level": 75,
+   "fleet": 1,
+   "position": "Front 2",
+   "items": [
+    "Kassák PE 12",
+    "Republic Resonance Wafer Shield I [maintenance +8%]",
+    "Canes Venatici GRG 12 ×3",
+    "Gemini GRG 12",
+    "Hyperion PL 19",
+    "Chirico QA 15 ×2",
+    "Elderberry QA 17",
+    "Huelsenbeck QA 19",
+    "White Elm QA 24",
+    "Crux AMS 13",
+    "Cycad AKS 15",
+    "Ficus ALS 15",
+    "White Birch ALS 15"
+   ],
+   "shown": {"EVD": "4.92k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Pyxis",
+   "level": 75,
+   "fleet": 1,
+   "position": "Main 1",
+   "items": [
+    "Feininger PE 12",
+    "Republic Reserve Wafer Shield I [missile -18%]",
+    "Capricornus GRG 14",
+    "Capricornus GRG 13",
+    "Pollock GRG 12 ×2",
+    "Rouault GRG 13",
+    "Centaurus QA 18",
+    "Ginzburg QA 12",
+    "White Elm QA 25",
+    "White Elm QA 17",
+    "Mensa ALS 13",
+    "Pisces AKS 10",
+    "Redwood AMS 25"
+   ],
+   "shown": {"EVD": "6.17k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Ophion (enhanced)",
+   "level": 75,
+   "fleet": 1,
+   "position": "Rear 3",
+   "items": [
+    "Coma AE 4",
+    "Pollock GRG 23",
+    "Pollock GRG 14",
+    "Rouault GRG 30",
+    "Rouault GRG 14 ×4",
+    "Aquarius NA 10",
+    "Aquarius NA 3",
+    "Bevo NA 3 ×2",
+    "Matergabia NA 10",
+    "Armadilo Reactor",
+    "Lupus FC 10",
+    "Mokosh SG 10 ×3"
+   ],
+   "shown": {"EVD": "5.12k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Kthaw'keth Lv70",
+   "level": 70,
+   "fleet": 1,
+   "position": "Rear 1",
+   "items": [
+    "Coma AE 10",
+    "Capricornus GRG 11",
+    "Clotho GRG 12",
+    "Rouault GRG 10",
+    "Tatlin GRG 11",
+    "Aquarius NA 10",
+    "Ciza NA 4",
+    "Triton NA 2",
+    "Amalthea FC 10",
+    "Lupus FC 11",
+    "Lupus FC 10"
+   ],
+   "shown": {"EVD": "3.87k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Mycenae",
+   "level": 37,
+   "fleet": 1,
+   "position": "Front 3",
+   "items": [
+    "Caelum AE 10",
+    "Cancer GC 10 ×3",
+    "Enceladus CG 10 ×2",
+    "Tethys GC 11",
+    "Tethys GC 10",
+    "Atlas NA 10 ×2",
+    "Horologium QA 13",
+    "Lelia NA 10",
+    "Lepus QA 12",
+    "Aquila AKS 11",
+    "Mokosh SG 10",
+    "Pavo SG 10",
+    "Pisces AKS 12 ×2"
+   ],
+   "shown": {"EVD": "4.59k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  },
+  {
+   "ship": "Mechanical",
+   "level": 60,
+   "fleet": 1,
+   "position": "Rear 2",
+   "items": [
+    "Coma AE 6",
+    "Capricornus GRG 10",
+    "Gemini GRG 10",
+    "Iapetus GRG 12",
+    "Ognebog PL 12",
+    "Atlas NA 10",
+    "Bevo NA 10",
+    "Zizilia NA 5",
+    "Dorado FC 10",
+    "Lupus FC 10",
+    "rare small shield"
+   ],
+   "shown": {"EVD": "3.87k"},
+   "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
+  }
+ ]
+}

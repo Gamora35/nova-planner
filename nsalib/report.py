@@ -1,0 +1,353 @@
+"""Markdown reports and the data files of a plan."""
+import os, re, time
+from collections import OrderedDict
+from .data import write_json, item_label, SECTIONS, pos_row
+from .model import FleetSim
+from . import upgrades as U
+
+
+def md_table(head, rows, right=()):
+    """A markdown table with every column padded to its widest cell, so it reads as a grid in a text editor too;
+    columns in `right` (their numbers) are right-aligned."""
+    rows = [[str(c) for c in r] for r in rows]
+    w = [max([len(head[i])] + [len(r[i]) for r in rows]) for i in range(len(head))]
+    cell = lambda t, i: t.rjust(w[i]) if i in right else t.ljust(w[i])
+    out = ['| ' + ' | '.join(cell(h, i) for i, h in enumerate(head)) + ' |',
+           '| ' + ' | '.join('-' * (w[i] - 1) + ':' if i in right else '-' * w[i] for i in range(len(head))) + ' |']
+    return out + ['| ' + ' | '.join(cell(t, i) for i, t in enumerate(r)) + ' |' for r in rows]
+
+
+def _k(v):
+    return '%.0fk' % (v / 1000) if v >= 100000 else '%.1fk' % (v / 1000) if v >= 1000 else '%.0f' % v
+
+
+def items_text(state, ship):
+    out = []
+    for sec in SECTIONS:
+        names = OrderedDict()
+        for u in state.on[ship]:
+            it = state.item(u)
+            if it.type.section == sec:
+                lb = it.type.name if state.ilvl[u] is None else '%s %d' % (it.type.name, state.ilvl[u])
+                names[lb] = names.get(lb, 0) + 1
+        if names:
+            out.append('%s: %s' % (sec, ' · '.join(n + (' ×%d' % c if c > 1 else '') for n, c in names.items())))
+    return '; '.join(out) or '(no items)'
+
+
+def fleet_table(data, ev, state, f):
+    v, det = ev.fleet_value(state, f, detail=True)
+    name, sim, r = det[0]
+    rows = ['| Position | Ship | Lv | HP | Shield | Armor | Res. kin/laser/missile | Evasion | DPS (own screen) | Lives | Share of damage |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+    order = sorted(range(len(sim.names)), key=lambda i: (['Flagship', 'Front', 'Main', 'Rear'].index(pos_row(sim.pos[i])), sim.pos[i]))
+    for i in order:
+        a = sim.asm[i]
+        rows.append('| %s | %s | %d | %s | %s | %s | %s | %s | %s | %.0f s | %.1f%% |' % (
+            sim.pos[i], sim.names[i], state.level[sim.names[i]], _k(sim.hpmax[i]), _k(sim.shdmax[i]), _k(a.Armor),
+            '/'.join('%.0f' % x for x in a.RES), _k(a.EVD), _k(a.dps), r['life'][i],
+            r['ship_damage'][i] / r['damage'] * 100 if r['damage'] else 0))
+    return rows
+
+
+def rare_reasons(search, state):
+    out = []
+    for ship in sorted(state.place, key=lambda n: state.place[n]):
+        for u in state.on[ship]:
+            it = state.item(u)
+            if not it.rare:
+                continue
+            same = [v for loc, uids in state.on.items() if search.spare_like(state, loc) for v in uids
+                    if state.item(v).key == it.key and not state.item(v).rare and state.item(v).type.rarity != 'reactor']
+            why = 'no spare epic or legendary of that size' if not same else 'energy short, even with a spare reactor'
+            out.append('Fleet %d %s: %s (%s)' % (state.place[ship][0], ship, it.label(), why))
+    return out
+
+
+def open_slots(data, state):
+    out = []
+    for ship in sorted(state.place, key=lambda n: state.place[n]):
+        fs = state.free_slots(ship)
+        if fs:
+            c = OrderedDict()
+            for k in fs:
+                c[tuple(k)] = c.get(tuple(k), 0) + 1
+            out.append('%s: %s empty (energy left %d)' % (ship, ', '.join('%d %s %s' % (n, z, s) for (s, z), n in c.items()),
+                                                         state.energy(ship)))
+    for f in sorted(data.admirals):
+        taken = {p for _, p in state.fleet(f)}
+        empty = [p for p in data.positions(f) if p not in taken]
+        if empty:
+            room = data.admirals[f]['leadership_cap'] - state.leadership(f)
+            fit = [b for b in state.bench() if data.ships[b].ready and data.ships[b].leadership <= room]
+            out.append('Fleet %d: %s open, %d leadership free%s' % (f, ', '.join(empty), room,
+                       '; benched hulls that fit: ' + ', '.join(fit) if fit else ''))
+    return out
+
+
+def made_items(start, end):
+    """{blueprint item name: copies to make} for a plan: the copies it fits beyond those you hold (fitted or spare)."""
+    real, fitted = {}, {}
+    for u in end.loc:
+        t = end.item(u).type
+        if t.blueprint:
+            real[t.name] = real.get(t.name, 0) + (u not in end.data.virtual)
+            fitted[t.name] = fitted.get(t.name, 0) + (end.loc[u] != 'spare')
+    return {n: k - real[n] for n, k in sorted(fitted.items()) if k > real[n]}
+
+
+def diff(start, end):
+    """Items that change place ({ship: [(label, from)]} in, {ship: [(label, to)]} out) and hulls that move. Blueprint
+    items you have to make come from 'make' (the outs go to the spares first, so a copy taken off one ship is used again)."""
+    ins, outs = {}, {}
+    make = made_items(start, end)
+    order = sorted(end.loc, key=lambda u: (u not in end.data.virtual, u))        # copies to make: the extra ones first
+    for u in order:
+        a, b = start.loc[u], end.loc[u]
+        if a == b:
+            continue
+        it = end.item(u)
+        lb = it.label()
+        if a == 'spare' and make.get(it.type.name, 0) > 0:
+            make[it.type.name] -= 1
+            a = 'make'
+        ins.setdefault(b, []).append((lb, a))
+        outs.setdefault(a, []).append((lb, b))
+    for n in list(outs):                    # two copies of one item at one level traded between the same two places: no move
+        for lb, b in list(outs[n]):
+            if (lb, b) in outs[n] and (lb, b) in ins.get(n, []) and (lb, n) in outs.get(b, []) and (lb, n) in ins.get(b, []):
+                outs[n].remove((lb, b)); ins[n].remove((lb, b)); outs[b].remove((lb, n)); ins[b].remove((lb, n))
+    ins = {k: v for k, v in ins.items() if v}
+    outs = {k: v for k, v in outs.items() if v}
+    hull = []
+    for n in end.data.ships:
+        a, b = start.place.get(n), end.place.get(n)
+        if a != b:
+            hull.append((n, a, b))
+    return ins, outs, hull
+
+
+def _where(x):
+    return 'the spares' if x == 'spare' else 'its blueprint (make it)' if x == 'make' else x
+
+
+def plan_markdown(data, ev, search, start, end, title='Fleet plan', extra=None):
+    ins, outs, hull = diff(start, end)
+    L = ['# %s' % title, '', 'Made %s. Calibration: %s.' % (time.strftime('%Y-%m-%d %H:%M'),
+                                                         data.calibration['fitted'] if data.calibration else 'none (settings.json only)'), '']
+    L += ['| Fleet | Now | With this plan | Change |', '| --- | --- | --- | --- |']
+    for f in search.fleets:
+        a, b = ev.fleet_value(start, f), ev.fleet_value(end, f)
+        L.append('| %d | %s | %s | %+.2f%% |' % (f, _k(a), _k(b), (b / a - 1) * 100 if a else 0))
+    L += ['', 'The values are damage dealt before the fleet is wiped out, averaged over the opponent scenarios in settings.json; '
+              'only the change between columns means much.', '']
+    if hull:
+        L += ['## Hull moves', '']
+        for n, a, b in hull:
+            fa = 'Fleet %d %s' % a if a else 'the bench'
+            fb = 'Fleet %d %s' % b if b else 'the bench'
+            L.append('- %s: %s → %s' % (n, fa, fb))
+        L.append('')
+    ships = [n for n in sorted(end.place, key=lambda n: end.place[n]) if n in ins or n in outs]
+    if ships:
+        L += ['## Item moves', '', 'Do the outs first, so the slots are free.', '']
+        for n in ships:
+            parts = []
+            if n in outs:
+                parts.append('out: ' + '; '.join('%s to %s' % (lb, _where(b)) for lb, b in outs[n]))
+            if n in ins:
+                parts.append('in: ' + '; '.join('%s from %s' % (lb, _where(a)) for lb, a in ins[n]))
+            L.append('- **Fleet %d %s** %s' % (end.place[n][0], n, ' — '.join(parts)))
+        others = [n for n in outs if n not in end.place and n not in ('spare', 'make')]
+        for n in others:
+            L.append('- **%s (bench)** out: %s' % (n, '; '.join('%s to %s' % (lb, _where(b)) for lb, b in outs[n])))
+        L.append('')
+    if not hull and not ships:
+        L += ['No change found that passes the thresholds.', '']
+    mk = made_items(start, end)
+    if mk:
+        L += ['## Blueprint items to make', '', 'Make these first; the item moves fit them.', '']
+        for n, k in mk.items():
+            full = all(end.loc[u] != 'spare' for u in end.loc if end.item(u).type.name == n)
+            L.append('- %s ×%d%s' % (n, k, ' (the planner used all %d copies it had: raise blueprint_copies in settings.json '
+                                             'and run optimize again, it may want more)' % data.blueprint_copies[n] if full else ''))
+        L.append('')
+    rr = rare_reasons(search, end)
+    if rr:
+        L += ['## Rare items still fitted', ''] + ['- ' + x for x in rr] + ['']
+    os_ = open_slots(data, end)
+    if os_:
+        L += ['## Open slots and positions', ''] + ['- ' + x for x in os_] + ['']
+    pr = end.problems()
+    if pr:
+        L += ['## Problems in the data', ''] + ['- ' + x for x in pr] + ['']
+    if extra:
+        L += extra
+    L += ['## Fleets with this plan', '', 'Lives and share of damage are from the standard scenario.', '']
+    for f in search.fleets:
+        adm = data.admirals[f]
+        L += ['### Fleet %d · %s · %d/%d leadership' % (f, adm['admiral'], end.leadership(f), adm['leadership_cap']), '']
+        L += fleet_table(data, ev, end, f) + ['']
+        for n, p in sorted(end.fleet(f), key=lambda x: x[1]):
+            L.append('- %s: %s' % (n, items_text(end, n)))
+        L.append('')
+    return '\n'.join(L)
+
+
+def write_state_files(data, state, out_dir, prefix):
+    """The plan in the data folder's own format: <prefix>items.json and <prefix>ships.json can replace data/items.json
+    and data/ships.json. Blueprint items: the ones fitted (made or not), and in the spares only those you hold beyond
+    what the plan fits."""
+    from collections import Counter
+    cnt = Counter()
+    real, fitted = Counter(), Counter()
+    for u, loc in state.loc.items():
+        it = state.item(u)
+        if it.type.blueprint:
+            real[it.type.name] += u not in data.virtual
+            fitted[it.type.name] += loc != 'spare'
+            if loc == 'spare':
+                continue
+        cnt[(loc, it.type.section, it.type.name, state.ilvl[u])] += 1
+    for n, k in real.items():
+        if k > fitted[n]:
+            t = data.catalog[n]
+            cnt[('spare', t.section, n, None)] += k - fitted[n]
+    sec = {s: i for i, s in enumerate(SECTIONS)}
+    by_loc = {}
+    for (loc, s, n, lv), c in sorted(cnt.items(), key=lambda x: (sec[x[0][1]], x[0][2], -(x[0][3] or 0))):
+        by_loc.setdefault(loc, []).append(item_label(n, lv, c))
+    ships = OrderedDict((n, by_loc[n]) for n in data.ships if by_loc.get(n))
+    write_json(os.path.join(out_dir, prefix + 'items.json'),
+               {'_note': 'Items of this plan, in the format of data/items.json.', 'ships': ships, 'spare': by_loc.get('spare', [])})
+    rows = []
+    for n, s in data.ships.items():
+        r = OrderedDict(s.raw)
+        p = state.place.get(n)
+        r['fleet'] = p[0] if p else None
+        r['position'] = p[1] if p else None
+        r['level'] = state.level[n]
+        rows.append(r)
+    write_json(os.path.join(out_dir, prefix + 'ships.json'),
+               {'_note': 'Ships of this plan, in the format of data/ships.json (fleet, position and level as planned).', 'ships': rows})
+
+
+def _upgrade_text(p, tot, fl):
+    """A line of upgrades.md without its number; adds p to the running totals tot and fl."""
+    for r, v in p['cost'].items():
+        tot[r] = tot.get(r, 0) + v
+    fl[p['fleet']] = (1 + fl.get(p['fleet'], 0.0)) * (1 + p['gain']) - 1
+    return '%s. Running total %s; %s.' % (U.line(p), U.amounts(tot) or 'nothing spent',
+                                          ', '.join('Fleet %d %+.1f%%' % (f, g * 100) for f, g in sorted(fl.items())))
+
+
+def still_listed(data, md, lines):
+    """[(number in upgrades.json, text)] of the lines of upgrades.json (`lines`) that the text of upgrades.md still
+    lists: you may have deleted the ones you've done, and an editor may have numbered the rest again."""
+    key = lambda text: re.sub(r'[+-][\d.]+%', '', text)   # without the gains: upgrades.json rounds them
+    tot, fl, want = {}, {}, {}
+    for L in lines:
+        p = dict(L, score=data.catalog[L['item']].score if L['kind'] == 'item' else None)
+        want[key(_upgrade_text(p, tot, fl))] = L['n']
+    out = []
+    for row in md.splitlines():
+        m = re.match(r'\s*\d+\.\s+(.*\S)\s*$', row)
+        if m and key(m.group(1)) in want:
+            out.append((want[key(m.group(1))], m.group(1)))
+    return out
+
+
+def _numbers(ns):
+    """[3, 9, 10, 11] -> '3, 9-11'"""
+    out, ns = [], sorted(ns)
+    for n in ns:
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ', '.join(str(a) if a == b else '%d-%d' % (a, b) for a, b in out)
+
+
+def upgrades_summary(data, lines):
+    """Each component (and hull) from its first to its last level over `lines` [(number, line)], per ship and
+    section, the steps between left out: a level-up continues the component at the level it starts from, a conversion turns it into the new item.
+    The same climb of several copies on one ship becomes one row with ×N."""
+    tracks, order = {}, []                    # (ship, current name) -> open tracks
+    for n, p in lines:
+        cur = p['into'] if p['kind'] == 'convert' else p['item']
+        key = (p['ship'], p['item'])
+        t = None if p['kind'] == 'fit' else next((t for t in tracks.get(key, []) if t['to'] == p['from']), None)
+        if t is None:
+            t = {'ship': p['ship'], 'fleet': p['fleet'], 'item': p['item'], 'from': p['from'], 'into': None,
+                 'cost': {}, 'lines': [],
+                 'fit': (p.get('src') or 'spare', item_label(p['out'], p['out_level'])) if p['kind'] == 'fit' else None}
+            order.append(t)
+        else:
+            tracks[key].remove(t)
+        if p['kind'] == 'convert':
+            t['into'] = p['into']
+        t['to'] = p['to']
+        t['lines'].append(n)
+        for r, v in p['cost'].items():
+            t['cost'][r] = t['cost'].get(r, 0) + v
+        tracks.setdefault((p['ship'], cur), []).append(t)
+    rows = OrderedDict()                       # (fleet, ship) -> {section: {what: [count, cost, lines]}}
+    for t in sorted(order, key=lambda t: (t['fleet'], min(x['lines'][0] for x in order if x['ship'] == t['ship']))):
+        sec = 'Hull' if t['item'] is None else data.catalog[t['item']].section
+        if t['item'] is None:
+            what = 'Hull %d → %d' % (t['from'], t['to'])
+        elif t['into']:
+            what = '%s %d → %s %d (convert)' % (t['item'], t['from'], t['into'], t['to'])
+        elif t['from'] == t['to']:
+            what = '%s %d' % (t['item'], t['from'])
+        else:
+            what = '%s %d → %d' % (t['item'], t['from'], t['to'])
+        if t['fit']:
+            what += ' (from %s, for %s)' % t['fit']
+        r = rows.setdefault((t['fleet'], t['ship']), {}).setdefault(sec, OrderedDict()).setdefault(what, [0, {}, []])
+        r[0] += 1
+        r[2] += t['lines']
+        for k, v in t['cost'].items():
+            r[1][k] = r[1].get(k, 0) + v
+    L = ['## Summary', '', 'Each component from its level now to the level the list takes it to, the steps between left '
+         'out; the cost is for all its lines (given after it).', '']
+    for (f, ship), by_sec in rows.items():
+        L.append('**Fleet %d · %s**' % (f, ship))
+        for sec in [x for x in SECTIONS + ('Hull',) if x in by_sec]:
+            L.append('- %s' % sec)
+            for w, (k, cost, ns) in sorted(by_sec[sec].items()):
+                L.append('  - %s%s: %s (line%s %s)' % (w, ' ×%d' % k if k > 1 else '', U.amounts(cost) or 'free',
+                                                      's' if len(ns) > 1 else '', _numbers(ns)))
+        L.append('')
+    return L
+
+
+def upgrades_markdown(data, picks, budget, weights=None, before=(), shown=(), redo=None):
+    """before: the lines of out/upgrades.json kept ahead of these picks (they count in the running totals); shown:
+    [(number, text)] of those still to list; redo: the number of the first new line."""
+    L = ['# Upgrades', '', 'Made %s.' % time.strftime('%Y-%m-%d %H:%M') +
+         (' Lines %d on planned again (lines before it kept as they were).' % redo if redo else '')]
+    if budget:
+        L.append('Budget: ' + U.amounts({r: v for r, v in budget.items() if v > 0}) + '.')
+    merged = U.merge(picks)
+    listed = {n for n, _ in shown}
+    todo = [(L_['n'], L_) for L_ in before if L_['n'] in listed] + list(enumerate(merged, len(before) + 1))
+    if weights:
+        used = sorted({p['ship'] for _, p in todo}, key=lambda n: -weights[n])
+        L.append('Order favours the hulls that stand high in out/ship_ranks.json (gain counted x%s); the gains shown are '
+                 'the real ones.' % ', x'.join('%.2f %s' % (weights[n], n) for n in used))
+    L += ['', 'In buying order. Each line: what it adds to its own fleet, its cost, then the running totals. Once you have done '
+          'some in the game, `python nsa.py apply-upgrades 1-5` (their numbers) writes them into the data.', '']
+    tot = {}; fl = {}
+    for p in before:
+        for r, v in p['cost'].items():
+            tot[r] = tot.get(r, 0) + v
+        fl[p['fleet']] = (1 + fl.get(p['fleet'], 0.0)) * (1 + p['gain']) - 1
+    L += ['%d. %s' % x for x in shown]
+    for k, p in enumerate(merged, len(before) + 1):
+        L.append('%d. %s' % (k, _upgrade_text(p, tot, fl)))
+    if not picks:
+        L.append('Nothing affordable that helps.')
+    if todo:
+        L += [''] + upgrades_summary(data, todo)
+    return '\n'.join(L).rstrip() + '\n'

@@ -1,0 +1,4 @@
+{
+ "_note": "Bonuses in a fight that are neither a ship's, an admiral's, nor research, talents or manuals (those are in research.json). Conditions: has:CL, count:DD==3, ships>=9, shield_up.",
+ "effects": []
+}

@@ -1,0 +1,510 @@
+"""Upgrade planner: which item and hull levels to buy with the resources you have.
+
+Every candidate is one item level (+1) or a hull level up to the next level or breakthrough (60, 65, 70, 75, at most
+10 levels ahead). Its value is the fleet-weighted gain the fight simulation gives for it; its price is what it costs from
+data/costs.json (item levels by size, times the factor of the item's score). With budgets, each pick is the best value
+per share of the budgets it uses; after each pick the
+levels change, so later picks see it. Without budgets, items are ranked per Hyperfluid (Fluid below level 10) and hulls
+per Hypercube (Cube Fiber below level 30), with the other resource converted at the rates in settings.json.
+
+With a Molten Alloy budget, converting a fitted item to a higher score (costs.json "conversion") is a candidate too: it
+costs the alloy of the item's section (common alloy stands in for any), the new item starts at level 1, and the refund
+of the old item's levels buys the new one up as far as it goes; what the refund leaves over goes back into the Fluid
+and Hyperfluid budget (a negative cost).
+
+A spare item that is at least as good as a fitted one of its kind in every stat once both are maxed, and better
+maxed or better now (Uroda SG 10 for a fitted Uroda SG 3; a legendary for an epic: same level costs, more per level), is
+a candidate too ("fit"): put it in, levelled to where it first matches the fitted one or a little past, the fitted one
+going to spare. Each spare copy is kept for the fitted item it beats on the ship that counts most, and that fitted item
+gets no more levels while it waits: Fluid in it would be lost when the spare one takes its place. settings.json
+upgrades.fit_spares false turns this off.
+
+Packages (settings.json upgrades.packages, on unless false): one ship's level-ups bought together. A tank's worth
+grows faster than its levels (each level only adds a few seconds of life, all of them together keep it alive to the
+end, and its fleet's damage dealers fire as long), so single steps undervalue it. Per fielded ship: all its items +5
+levels, all of them to the top, the defence items (armor, units, engine) to the top, the weapons to the top, the hull
+to the top level, the hull +10 with the items +5, and the hull and all items to the top. A package is valued and priced
+as a whole, like any candidate; picked, its parts are listed one by one with what each adds in that order.
+
+With out/ship_ranks.json (python rank_ships.py), each candidate's gain is weighted by how its hull stands in the
+ranking (settings.json upgrades.rank_favor), so resources lean towards the hulls worth keeping. The gains reported stay
+the unweighted ones.
+"""
+from .data import Item, item_label
+
+RES = ('fluid', 'hyperfluid', 'cube', 'hypercube',
+       'alloy_weapons', 'alloy_engine', 'alloy_units', 'alloy_armor', 'alloy_common')
+LABEL = {'fluid': 'Fluid', 'hyperfluid': 'Hyperfluid', 'cube': 'Cube Fiber', 'hypercube': 'Hypercube',
+         'alloy_weapons': 'weapon alloy', 'alloy_engine': 'engine alloy', 'alloy_units': 'unit alloy',
+         'alloy_armor': 'armor alloy', 'alloy_common': 'common alloy'}
+ALLOY = {'Weapons': 'alloy_weapons', 'Engine': 'alloy_engine', 'Units': 'alloy_units', 'Armor': 'alloy_armor'}
+COMMON = 'alloy_common'
+
+
+def kind(t):
+    """What an item does, for conversions that keep it: gun type, engine, shield, fire control, evasion, one resistance,
+    armor plate or resistance plate."""
+    if t.section == 'Weapons':
+        return t.gun
+    if t.section == 'Engine':
+        return 'engine'
+    p = t.per_level
+    if t.section == 'Armor':
+        return 'armor' if 'armor' in p else 'wr'
+    for k in ('shd', 'acu', 'evd'):
+        if k in p:
+            return k
+    wr = p.get('wr')
+    if isinstance(wr, list):
+        return 'wr%d' % max(range(3), key=lambda i: wr[i])
+    return 'wr'
+
+
+def climb_cost(data, t, a, b):
+    """[Fluid, Hyperfluid] from level a to b, None where costs.json has no entry."""
+    f = h = 0
+    for n in range(a, b):
+        c = data.item_cost(t, n)
+        if not c:
+            return None
+        f += c[0]; h += c[1]
+    return f, h
+
+
+def next_score(conv, score):
+    """The score an item of this score is promoted to (costs.json conversion "ladder", up to "open_to"), None at the
+    top, off it or past what the server has opened."""
+    lad = [s for s in conv.get('ladder', []) if conv.get('open_to') is None or s <= conv['open_to']]
+    return lad[lad.index(score) + 1] if score in lad[:-1] else None
+
+
+def targets(data, t):
+    """The item types t converts into (costs.json "conversion"): the next score on the ladder, same section, size and
+    kind, and for a weapon the one(s) with the cooldown closest to t's (closest_cd); only_from limits a new item to the
+    items it names, not_targets leaves out items of a ladder score that come from elsewhere."""
+    conv = data.costs.get('conversion')
+    to = next_score(conv, t.score) if conv else None
+    if to is None or t.blueprint:
+        return []
+    out = []
+    for nt in data.catalog.values():
+        if nt.score != to or nt.section != t.section or nt.size != t.size or not nt.growth \
+                or nt.name in conv.get('not_targets', {}):
+            continue
+        if conv.get('same_kind', True) and kind(nt) != kind(t):
+            continue
+        only = conv.get('only_from', {}).get(nt.name)
+        if only and t.name not in only:
+            continue
+        out.append(nt)
+    if conv.get('closest_cd') and t.section == 'Weapons' and out:
+        gap = lambda nt: abs(nt.fixed.get('cd', 0) - t.fixed.get('cd', 0))
+        best = min(map(gap, out))
+        out = [nt for nt in out if gap(nt) == best]
+    return out
+
+
+def conversions(data, state, ship, u, L):
+    """('convert', ship, u, L, new level, cost, (old type, new type)) for each item u can become."""
+    conv = data.costs.get('conversion')
+    t = state.item(u).type
+    found = targets(data, t)
+    if not found:
+        return []
+    alloy = conv['alloy'].get(str(t.score), {}).get(t.section, {}).get(t.size)
+    refund = climb_cost(data, t, 1, L)
+    if not alloy or refund is None:
+        return []
+    top = data.settings['rules']['max_item_level']
+    out = []
+    for nt in found:
+        if not data.gun_ok(ship, nt) or state.energy(ship) - t.energy + nt.energy < 0:
+            continue
+        L2, spent = 1, (0, 0)
+        while L2 < min(top, nt.max_level or top):
+            c = climb_cost(data, nt, 1, L2 + 1)
+            if c is None or c[0] > refund[0] or c[1] > refund[1]:
+                break
+            L2, spent = L2 + 1, c
+        cost = {ALLOY[t.section]: alloy, 'fluid': spent[0] - refund[0], 'hyperfluid': spent[1] - refund[1]}
+        out.append(('convert', ship, u, L, L2, cost, (t, nt)))
+    return out
+
+
+def _vec(t, L):
+    """What an item gives at level L, to compare two items of one kind: damage per second and accuracy for a gun, the
+    other stats otherwise."""
+    s = t.stats(L)
+    if t.section == 'Weapons':
+        return (s['atk'] / s['cd'], s['acu'])
+    return (s['hp'], s['shd'], s['armor'], s['evd'], s['acu']) + tuple(s['res'])
+
+
+def beats(data, x, a, y, L):
+    """Item type x at level a is worth putting in place of y at level L: same section, size and kind, at least as good
+    in every stat when both are maxed, and better maxed or better now."""
+    if x.section != y.section or x.size != y.size or not x.growth or not y.growth or kind(x) != kind(y):
+        return False
+    top = data.settings['rules']['max_item_level']
+    vx, vy = _vec(x, x.max_level or top), _vec(y, y.max_level or top)
+    if any(p < q for p, q in zip(vx, vy)):
+        return False
+    return vx != vy or a > L
+
+
+def fits(data, state, prio):
+    """Fit candidates for spare items that beat fitted ones, and the uids of the fitted items they are kept for (no
+    levels for those meanwhile). Each spare copy goes to the beaten item on the ship with the highest prio (ship ->
+    how much its gains count), the lowest level first. A fitted rare (no levels to compare) can be replaced by any spare
+    epic or legendary of its section and size: those are candidates for every rare slot, and the fleet gain decides."""
+    top = data.settings['rules']['max_item_level']
+    spare = {}
+    for u in state.on['spare']:
+        it = state.item(u)
+        if not it.rare and it.type.growth and state.ilvl[u] is not None:
+            spare.setdefault((it.type.name, state.ilvl[u]), []).append(u)
+    if not spare:
+        return [], set()
+    slots, rares = [], []
+    for ship in state.place:
+        if not data.ships[ship].ready:
+            continue
+        for u in state.on[ship]:
+            it = state.item(u)
+            if not it.rare and it.type.growth and state.ilvl[u] is not None:
+                slots.append((ship, u, it.type, state.ilvl[u]))
+            elif not it.type.growth:
+                rares.append((ship, u, it.type, None))
+    slots.sort(key=lambda z: (-prio.get(z[0], 0), z[3]))
+    reserved, out = set(), []
+
+    def offer(x, a, uid, z):
+        ship, u, y, L = z
+        vy = _vec(y, L)
+        b = next((b for b in range(a, (x.max_level or top) + 1)
+                  if all(p >= q for p, q in zip(_vec(x, b), vy))), a)
+        for T in sorted({a, b, min(b + 3, x.max_level or top)}):
+            c = climb_cost(data, x, a, T)
+            if c is not None:
+                out.append(('fit', ship, u, a, T, {'fluid': c[0], 'hyperfluid': c[1]}, (uid, x, L)))
+
+    def fits_in(x, z):
+        return data.gun_ok(z[0], x) and state.energy(z[0]) - z[2].energy + x.energy >= 0
+    for (name, a), uids in sorted(spare.items(), key=lambda kv: -kv[0][1]):
+        x = data.catalog[name]
+        ok = [z for z in slots if z[1] not in reserved and beats(data, x, a, z[2], z[3]) and fits_in(x, z)]
+        for z in ok[:len(uids)]:
+            reserved.add(z[1])
+            offer(x, a, uids[0], z)
+        for z in rares:
+            if z[2].section == x.section and z[2].size == x.size and fits_in(x, z):
+                offer(x, a, uids[0], z)
+    return out, reserved
+
+
+def candidates(data, state, convert=False, prio=None, pkgs=False):
+    """prio (ship -> weight): with it, spare items that beat fitted ones are candidates too (fits). pkgs: the packages
+    too."""
+    rules = data.settings['rules']
+    out, reserved = fits(data, state, prio) if prio is not None else ([], set())
+    for ship, (f, p) in state.place.items():
+        s = data.ships[ship]
+        if not s.ready:
+            continue
+        for u in state.on[ship]:
+            it = state.item(u)
+            t = it.type
+            if it.rare or t.rarity == 'reactor' or state.ilvl[u] is None or u in reserved:
+                continue
+            L = state.ilvl[u]
+            if convert:
+                out += conversions(data, state, ship, u, L)
+            top = min(rules['max_item_level'], t.max_level or rules['max_item_level'])
+            c = data.item_cost(t, L)
+            if L >= top or not c:
+                continue
+            out.append(('item', ship, u, L, L + 1, {'fluid': c[0], 'hyperfluid': c[1]}))
+        if s.industrial:
+            continue
+        L = state.level[ship]
+        if L >= rules['max_hull_level']:
+            continue
+        targets = {L + 1} | {b for b in rules['breakthrough_levels'] if L + 1 < b <= L + 10}
+        for T in sorted(targets):
+            cube = hyper = 0
+            ok = True
+            for n in range(L, T):
+                c = data.costs['hull'][s.rarity][s.cls].get(str(n))
+                if not c:
+                    ok = False; break
+                cube += c[0]; hyper += c[1]
+            if ok:
+                out.append(('hull', ship, None, L, T, {'cube': cube, 'hypercube': hyper}))
+    if pkgs:
+        out += packages(data, state, reserved)
+    return out
+
+
+PKG_SECTIONS = {'items': None, 'defence': ('Armor', 'Units', 'Engine'), 'weapons': ('Weapons',)}
+
+
+def packages(data, state, reserved=()):
+    """('pkg', ship, None, 0, 0, cost, parts, label) per fielded ship: the bundles of the module docstring. parts are
+    'item' and 'hull' candidates; packages of fewer than two parts are left out (a single step is a candidate already)."""
+    rules = data.settings['rules']
+    out = []
+    for ship, (f, p) in state.place.items():
+        s = data.ships[ship]
+        if not s.ready:
+            continue
+        def items(step, secs):
+            parts = []
+            for u in state.on[ship]:
+                it = state.item(u); t = it.type; L = state.ilvl[u]
+                if it.rare or t.rarity == 'reactor' or L is None or u in reserved or (secs and t.section not in secs):
+                    continue
+                top = min(rules['max_item_level'], t.max_level or rules['max_item_level'])
+                T = top if step is None else min(top, L + step)
+                c = climb_cost(data, t, L, T) if T > L else None
+                if c:
+                    parts.append(('item', ship, u, L, T, {'fluid': c[0], 'hyperfluid': c[1]}))
+            return parts
+        def hull(T):
+            L = state.level[ship]
+            T = min(T, rules['max_hull_level'])
+            if s.industrial or T <= L:
+                return []
+            cube = hyper = 0
+            for n in range(L, T):
+                c = data.costs['hull'][s.rarity][s.cls].get(str(n))
+                if not c:
+                    return []
+                cube += c[0]; hyper += c[1]
+            return [('hull', ship, None, L, T, {'cube': cube, 'hypercube': hyper})]
+        top_hull = rules['max_hull_level']
+        bundles = [('items +5', items(5, None)), ('items to the top', items(None, None)),
+                   ('defence items to the top', items(None, PKG_SECTIONS['defence'])),
+                   ('weapons to the top', items(None, PKG_SECTIONS['weapons'])),
+                   ('hull to %d' % top_hull, hull(top_hull)),
+                   ('hull +10, items +5', hull(state.level[ship] + 10) + items(5, None)),
+                   ('hull to %d, items to the top' % top_hull, hull(top_hull) + items(None, None))]
+        seen = set()
+        for label, parts in bundles:
+            sig = tuple((q[0], q[2], q[4]) for q in parts)
+            if not parts or sig in seen or (len(parts) < 2 and not (parts[0][0] == 'hull' and parts[0][4] - parts[0][3] > 10)):
+                continue
+            seen.add(sig)
+            cost = {}
+            for q in parts:
+                for r, v in q[5].items():
+                    cost[r] = cost.get(r, 0) + v
+            out.append(('pkg', ship, None, 0, 0, cost, parts, '%s: %s' % (ship, label)))
+    return out
+
+
+def _apply(state, c, back=False):
+    if c[0] == 'pkg':
+        for q in (reversed(c[6]) if back else c[6]):
+            _apply(state, q, back)
+        return
+    what, ship, u, a, b = c[:5]
+    v = a if back else b
+    if what == 'fit':
+        x = c[6][0]
+        state.move_item(x, 'spare' if back else ship)
+        state.move_item(u, ship if back else 'spare')
+        state.ilvl[x] = v
+    elif what == 'convert':
+        old, new = c[6]
+        state.data.items[u] = Item(u, old if back else new, v)
+        state.ilvl[u] = v
+    elif what == 'item':
+        state.ilvl[u] = v
+    else:
+        state.level[ship] = v
+
+
+def _affordable(cost, left):
+    for r, v in cost.items():
+        if v <= 0:
+            continue
+        have = left.get(r, 0) + (left.get(COMMON, 0) if r in ALLOY.values() else 0)
+        if v > have + 1e-9:
+            return False
+    return True
+
+
+def _price(cost, budget):
+    """Share of the budgets a candidate uses; a refund (negative cost) doesn't lower it. A resource you gave no budget
+    for but got back from conversions counts as if the budget were 1."""
+    p = 0.0
+    for r, v in cost.items():
+        if v <= 0:
+            continue
+        p += v / max(budget.get(r, 0) + (budget.get(COMMON, 0) if r in ALLOY.values() else 0), 1)
+    return p
+
+
+def _spend(cost, left):
+    for r, v in cost.items():
+        if r in ALLOY.values() and v > 0:
+            own = min(v, max(left.get(r, 0), 0))
+            left[r] = left.get(r, 0) - own
+            left[COMMON] = left.get(COMMON, 0) - (v - own)
+        else:
+            left[r] = left.get(r, 0) - v
+
+
+def hull_weights(data, ranks):
+    """Ship name -> factor on its candidates' gain, from the hull standings of out/ship_ranks.json."""
+    up = data.settings['upgrades']
+    favor = float(up.get('rank_favor', 0.0)) if ranks else 0.0
+    low = float(up.get('rank_unranked', 0.1))
+    return {n: 1 + 2 * favor * (ranks.get(s.hull, {}).get('standing', low) - 0.5) for n, s in data.ships.items()}
+
+
+def replay(data, state, L):
+    """Put a line of out/upgrades.json into the state (not the data files). False if its ship has no such item."""
+    if L['kind'] == 'hull':
+        state.level[L['ship']] = L['to']
+        return True
+    for u in state.on[L['ship']]:
+        if state.item(u).type.name == L['item'] and state.ilvl[u] == L['from']:
+            if L['kind'] == 'convert':
+                data.items[u] = Item(u, data.catalog[L['into']], L['to'])
+            state.ilvl[u] = L['to']
+            return True
+    return False
+
+
+def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ranks=None, spent=(), base=None):
+    """spent: costs already paid out of the budget (lines kept from an earlier list); base: each fleet's value the
+    gains are weighed against (default: now; for kept lines, the value before them, so the order stays the same)."""
+    st = data.settings
+    weight = hull_weights(data, ranks or {})
+    W = {int(k): float(v) for k, v in st['fleet_weights'].items()}
+    base = base or {f: max(ev.fleet_value(state, f), 1e-9) for f in data.admirals}
+    fph = float(st['upgrades'].get('fluid_per_hyperfluid', 4.0))
+    cph = float(st['upgrades'].get('cube_per_hypercube', 8.0))
+    left = dict(budget) if budget else None
+    for cost in spent:
+        _spend(cost, left)
+    convert = bool(budget) and which != 'hull' and any(budget.get(r) for r in list(ALLOY.values()) + [COMMON])
+    prio = {n: W[p[0]] * weight[n] for n, p in state.place.items()} \
+        if which != 'hull' and st['upgrades'].get('fit_spares', True) else None
+    pkgs = bool(st['upgrades'].get('packages', True))
+    def price_of(c):
+        if c[0] == 'pkg':
+            return sum(price_of(q) for q in c[6])
+        cost = c[5]
+        if c[0] in ('item', 'fit'):
+            return cost['hyperfluid'] + cost['fluid'] / fph if cost['hyperfluid'] else cost['fluid'] / fph
+        return cost['hypercube'] + cost['cube'] / cph if cost['hypercube'] else cost['cube'] / cph
+    picks = []
+    cache = {}
+    came_off = {}                             # uid -> the ship a fit took it off (it waits in spare for a later fit)
+    for step in range(max_steps):
+        best = None
+        if prio is not None:
+            prio = {n: W[p[0]] * weight[n] for n, p in state.place.items()}
+        for c in candidates(data, state, convert, prio, pkgs):
+            kinds = {q[0] for q in c[6]} if c[0] == 'pkg' else {c[0]}
+            if which != 'both' and kinds != {which} and not (which == 'item' and kinds <= {'item', 'convert', 'fit'}):
+                continue
+            cost = c[5]
+            if left is not None:
+                if not _affordable(cost, left):
+                    continue
+                price = _price(cost, budget)
+            else:
+                price = price_of(c)
+            if price <= 0:
+                if c[0] != 'fit':
+                    continue
+                price = 1e-9                    # free: before anything that costs
+            f = state.place[c[1]][0]
+            key = (c[0], c[1], c[2], c[3], c[4], c[6][1].name if c[0] in ('convert', 'fit') else
+                   tuple((q[0], q[2], q[3], q[4]) for q in c[6]) if c[0] == 'pkg' else None, state.lineup_sig(f))
+            if key not in cache:            # valued once per line-up of its own fleet: its gain across all fleets then
+                b0 = ev.battle(state)
+                _apply(state, c)
+                b1 = ev.battle(state)
+                _apply(state, c, back=True)
+                cache[key] = (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W))
+            g, wg = cache[key]
+            if wg <= 0:
+                continue
+            ratio = wg * weight[c[1]] / price
+            if best is None or ratio > best[0]:
+                best = (ratio, c, g, wg, f)
+        if best is None:
+            break
+        _, c, g, wg, f = best
+        if c[0] == 'pkg':                       # its parts one by one, each with what it adds after the ones before
+            if left is not None:
+                _spend(c[5], left)
+            for q in c[6]:
+                b0 = ev.battle(state)
+                t0 = state.item(q[2]).type if q[2] is not None else None
+                _apply(state, q)
+                b1 = ev.battle(state)
+                picks.append({'kind': q[0], 'ship': q[1], 'item': t0.name if t0 else None, 'score': t0.score if t0 else None,
+                              'into': None, 'from': q[3], 'to': q[4], 'cost': dict(q[5]), 'fleet': f,
+                              'gain': b1[f] / b0[f] - 1, 'wgain': sum(W[h] * (b1[h] - b0[h]) / base[h] for h in b0 if h in W),
+                              'package': c[7]})
+                if log:
+                    log('  %s' % line(picks[-1]))
+            continue
+        before = state.item(c[2]).type if c[2] is not None else None
+        _apply(state, c)
+        if left is not None:
+            _spend(c[5], left)
+        p = {'kind': c[0], 'ship': c[1], 'item': before.name if before else None,
+             'score': before.score if before else None, 'into': c[6][1].name if c[0] == 'convert' else None,
+             'from': c[3], 'to': c[4], 'cost': dict(c[5]), 'fleet': f, 'gain': g, 'wgain': wg}
+        if c[0] == 'fit':
+            p.update(item=c[6][1].name, score=c[6][1].score, out=before.name, out_level=c[6][2],
+                     src=came_off.pop(c[6][0], None))
+            came_off[c[2]] = c[1]
+        picks.append(p)
+        if log:
+            log('  %s' % line(picks[-1]))
+    return picks
+
+
+def amounts(cost):
+    """'150 weapon alloy, 117 Fluid back'"""
+    return ', '.join('%s %s%s' % (format(abs(round(v)), ','), LABEL[r], ' back' if v < 0 else '')
+                     for r, v in cost.items() if round(v))
+
+
+def line(p):
+    if p['kind'] == 'fit':
+        what = '%s %s %d%s from %s, for %s (fit)' % (p['ship'], p['item'], p['from'],
+                                                        ' → %d' % p['to'] if p['to'] != p['from'] else '',
+                                                        p.get('src') or 'spare', item_label(p['out'], p['out_level']))
+    elif p['kind'] == 'convert':
+        what = '%s %s %d → %s %d (convert)' % (p['ship'], p['item'], p['from'], p['into'], p['to'])
+    elif p['kind'] == 'item':
+        what = '%s %s %d → %d' % (p['ship'], p['item'], p['from'], p['to']) + (' (score %s)' % p['score'] if p.get('score') else '')
+    else:
+        what = '%s %d → %d' % (p['ship'], p['from'], p['to'])
+    return '%s: Fleet %d %+.2f%% (%s)%s' % (what, p['fleet'], p['gain'] * 100, amounts(p['cost']) or 'free',
+                                          ' [package %s]' % p['package'] if p.get('package') else '')
+
+
+def merge(picks):
+    """Consecutive picks of the same item or hull become one line."""
+    out = []
+    for p in picks:
+        q = out[-1] if out else None
+        if q and q['kind'] == p['kind'] and p['kind'] in ('item', 'hull') and q['ship'] == p['ship'] \
+                and q['item'] == p['item'] and q['to'] == p['from'] and q.get('package') == p.get('package'):
+            q['to'] = p['to']
+            q['gain'] = (1 + q['gain']) * (1 + p['gain']) - 1
+            q['wgain'] += p['wgain']
+            for r, v in p['cost'].items():
+                q['cost'][r] = q['cost'].get(r, 0) + v
+        else:
+            out.append({k: (dict(v) if isinstance(v, dict) else v) for k, v in p.items()})
+    return out

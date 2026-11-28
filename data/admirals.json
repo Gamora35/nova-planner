@@ -1,0 +1,273 @@
+{
+ "_note": "Per fleet: the admiral, memory (the Memory Expansion Packs you hold, for admirals-upgrade), level (the admiral's level: the leadership cap is worked out from it, see \"leadership\"), fleet_bonus (what the in-fleet ship screen includes), skills (what the admiral's skills do in a fight, like a ship's skills in ships.json, with their level: fixed stats as written, per_level times the level, by_level a list with the value at each level; level 0 = not learned; target is the whole fleet unless given, condition as for ship skills, times_with {\"ships>=9\": 1.5} multiplies the effect while that holds ({\"ships>=9\": {\"damage\": 2}}: only those stats)), the classes each formation slot takes (left to right), the row bonus per Formation Perks level and the current row levels. When you level a skill or a row, change its level here.",
+ "fleets": {
+  "1": {
+   "admiral": "Jane",
+   "level": 50,
+   "fleet_bonus": {"armor_pct": 0.14},
+   "skills": {
+    "Steady Output": {
+     "level": 7,
+     "per_level": {"damage": 0.01},
+     "_note": "fleet damage +1% per level (skill screen, Nov 7: 4.0% at 4, 5.0% at 5)"
+    },
+    "Safeguard: Cruiser": {
+     "level": 5,
+     "condition": "has:CL",
+     "per_level": {"armor_pct": 0.015},
+     "_note": "fleet armor +1.5% per level while the fleet has a cruiser (skill screen, Nov 7: 7.5% at 5, 9.0% at 6)"
+    },
+    "Beam Volley": {
+     "level": 8,
+     "per_level": {"damage": 0.006, "attack.beam": 0.006},
+     "times_with": {"ships>=9": 1.5},
+     "_note": "damage and beam attack +0.6% per level, x1.5 with 9 ships (skill screen, Nov 7: 3.0% at 5, 3.6% at 6)"
+    }
+   },
+   "slots": {
+    "Front": ["CL/BB/DN", "any", "DD/CL/BB"],
+    "Main": ["DD/CL/BB", "any"],
+    "Rear": ["CL/BB/DN", "any", "DD/CL/BB"],
+    "Flagship": ["any"]
+   },
+   "row_bonus_per_level": {
+    "Front": {"armor_pct": 0.02, "hp_pct": 0.014},
+    "Main": {"attack.beam": 0.026},
+    "Rear": {"attack.beam": 0.02},
+    "Flagship": {"attack": 0.04}
+   },
+   "row_levels": {"Rear": 13, "Flagship": 17, "Main": 14, "Front": 13},
+   "memory": 53
+  },
+  "2": {
+   "admiral": "Elena",
+   "level": 47,
+   "fleet_bonus": {"shd_pct": 0.24},
+   "skills": {
+    "Steady Output": {
+     "level": 6,
+     "per_level": {"damage": 0.01},
+     "_note": "fleet damage +1% per level (skill screen, Nov 7: 6.0% at 6, 7.0% at 7)"
+    },
+    "Precision: Frigate": {
+     "level": 3,
+     "condition": "has:FF",
+     "per_level": {"acu": 40},
+     "_note": "fleet accuracy +40 per level while the fleet has a frigate (skill screen, Nov 7: 120 at 3, 160 at 4)"
+    },
+    "Power Augmentation": {
+     "level": 6,
+     "per_level": {"damage": 0.006, "dmg_taken": -0.006},
+     "times_with": {"ships>=9": 1.5},
+     "_note": "damage +0.6% and damage taken -0.6% per level, x1.5 with 9 ships (skill screen, Nov 7: 3.0% at 5, 3.6% at 6)"
+    }
+   },
+   "slots": {
+    "Front": ["FF/DD/CL", "any", "DD/CL/BB"],
+    "Main": ["DD/CL/BB", "any"],
+    "Rear": ["FF/DD/CL", "FF/DN", "DD/CL/BB"],
+    "Flagship": ["any"]
+   },
+   "row_bonus_per_level": {
+    "Front": {"shd_pct": 0.035, "armor_pct": 0.016},
+    "Main": {"hp_pct": 0.016},
+    "Rear": {"acu": 50, "attack": 0.022},
+    "Flagship": {"attack": 0.022}
+   },
+   "row_levels": {"Rear": 8, "Flagship": 11, "Main": 9, "Front": 8},
+   "memory": 15
+  },
+  "3": {
+   "admiral": "Morpheus",
+   "level": 44,
+   "fleet_bonus": {"attack": 0.08},
+   "skills": {
+    "Steady Output": {
+     "level": 5,
+     "per_level": {"damage": 0.01},
+     "_note": "fleet damage +1% per level (skill screen, Nov 7: 4.0% at 4, 5.0% at 5)"
+    },
+    "Repulse: Destroyer": {
+     "level": 5,
+     "condition": "has:DD",
+     "per_level": {"evd": 40},
+     "_note": "fleet evasion +40 per level while the fleet has a destroyer (skill screen, Nov 7: 160 at 4, 200 at 5)"
+    },
+    "Kinetic Volley": {
+     "level": 5,
+     "per_level": {"damage": 0.006, "attack.kin": 0.006},
+     "times_with": {"ships>=9": 1.5},
+     "_note": "damage and kinetic attack +0.6% per level, x1.5 with 9 ships (skill screen, Nov 7: 3.0% at 5, 3.6% at 6)"
+    }
+   },
+   "slots": {
+    "Front": ["FF/DD/BB", "any", "DD/CL/BB"],
+    "Main": ["DD/CL/BB", "any", "DD/CL/BB", "DD"],
+    "Rear": ["FF/CL/BB"],
+    "Flagship": ["any"]
+   },
+   "row_bonus_per_level": {
+    "Front": {"shd_pct": 0.035, "evd": 35},
+    "Main": {"attack.kin": 0.03, "evd": 30},
+    "Rear": {"hp_pct": 0.02},
+    "Flagship": {"acu": 40}
+   },
+   "row_levels": {"Rear": 9, "Flagship": 11, "Main": 8, "Front": 11},
+   "memory": 17
+  },
+  "4": {
+   "admiral": "Mary",
+   "level": 40,
+   "fleet_bonus": {"evd": 500},
+   "skills": {
+    "Steady Output": {
+     "level": 4,
+     "per_level": {"damage": 0.01},
+     "_note": "fleet damage +1% per level (skill screen, Nov 7: 4.0% at 4, 5.0% at 5)"
+    },
+    "Resistance: Dreadnought": {
+     "level": 4,
+     "condition": "has:DN",
+     "per_level": {"res_pct": 0.015},
+     "_note": "fleet resistance +1.5% per level while the fleet has a dreadnought (skill screen, Nov 7: 6.0% at 4, 7.5% at 5)"
+    },
+    "Guerrilla Master": {
+     "level": 4,
+     "per_level": {"damage": 0.007, "dmg_taken": -0.007},
+     "times_with": {"ships>=9": 1.5},
+     "_note": "damage +0.7% and damage taken -0.7% per level, x1.5 with 9 ships (skill screen, Nov 7: 2.8% at 4, 3.5% at 5)"
+    }
+   },
+   "slots": {
+    "Front": ["CL/BB/DN", "any", "CL/BB/DN", "BB/DN"],
+    "Main": ["any", "CL/BB/DN"],
+    "Rear": ["any", "any"],
+    "Flagship": ["any"]
+   },
+   "row_bonus_per_level": {
+    "Front": {"res_pct": 0.02, "attack": 0.015},
+    "Main": {"evd": 50, "hp_pct": 0.008},
+    "Rear": {"attack": 0.02, "acu": 50},
+    "Flagship": {"attack": 0.018}
+   },
+   "row_levels": {"Rear": 5, "Flagship": 5, "Main": 5, "Front": 6},
+   "memory": 0
+  },
+  "5": {
+   "admiral": "Sergeyev",
+   "level": 40,
+   "fleet_bonus": {"res_pct": 0.12},
+   "skills": {
+    "Steady Output": {
+     "level": 3,
+     "per_level": {"damage": 0.01},
+     "_note": "fleet damage +1% per level (skill screen, Nov 7: 3.0% at 3, 4.0% at 4)"
+    },
+    "Defense: Battleship": {
+     "level": 2,
+     "condition": "has:BB",
+     "per_level": {"res_pct": 0.0155},
+     "_note": "fleet resistance while the fleet has a battleship (skill screen, Nov 7: 3.1% at 2, 4.7% at 3); 1.55% per level fits both (4.65 shown rounded)"
+    },
+    "Shield Destruction": {
+     "level": 4,
+     "per_level": {"dmg_taken_shd": -0.015, "damage": 0.008},
+     "times_with": {"ships>=9": {"damage": 2}},
+     "_note": "damage to our shields -1.5% and damage +0.8% per level; the damage part x2 with 9 ships (skill screen, Nov 7: 4.5%/2.4% at 3, 6.0%/3.2% at 4)"
+    }
+   },
+   "slots": {
+    "Front": ["CL/BB/DN", "any", "BB/DN"],
+    "Main": ["DD/CL/BB", "any", "CL/BB/DN"],
+    "Rear": ["FF/DD/BB", "CL/BB/DN"],
+    "Flagship": ["any"]
+   },
+   "row_bonus_per_level": {
+    "Front": {"res_pct": 0.016, "armor_pct": 0.01},
+    "Main": {"attack": 0.015, "res_pct": 0.015},
+    "Rear": {"attack": 0.028, "shd_pct": 0.02},
+    "Flagship": {"attack": 0.015}
+   },
+   "row_levels": {"Rear": 7, "Flagship": 7, "Main": 5, "Front": 5},
+   "memory": 132
+  }
+ },
+ "leadership": {
+  "base": 60,
+  "per_level": 15,
+  "other": 100,
+  "_note": "leadership cap = base + per_level x the admiral's level (the Admirals tab: Jane lv45 735, Elena lv46 750, Morpheus and Mary lv37 615, Sergeyev lv35 585) + the leadership in research.json (Commanding Link) + other + the fleet's leadership_bonus (optional). other: what the caps need beyond those (worked out from them; a starting bonus?)"
+ },
+ "reserve": {
+  "Sophia": {
+   "admiral": "Sophia",
+   "level": 20,
+   "memory": 30,
+   "skills": {
+    "Steady Output": {"level": 3, "per_level": {"damage": 0.01}},
+    "Power: Dreadnought": {
+     "level": 2,
+     "condition": "has:DN",
+     "per_level": {"dmg_taken": -0.01},
+     "_note": "fleet damage taken -1% per level with a dreadnought (2.0% at 2, 3.0% at 3)"
+    },
+    "Missile Volley": {
+     "level": 0,
+     "per_level": {"damage": 0.006, "attack.mis": 0.006},
+     "times_with": {"count:DN>=2": 1.5},
+     "_note": "unlocks at admiral level 21; x1.5 with 2+ dreadnoughts"
+    }
+   },
+   "slots": {
+    "Front": ["CL/BB/DN", "any", "any", "DD/CL/BB"],
+    "Main": ["DD/CL/BB", "any", "BB/DN", "CL/BB/DN"],
+    "Flagship": ["any"]
+   },
+   "row_bonus_per_level": {"Front": {"attack": 0.01, "hp_pct": 0.015}, "Main": {"attack.mis": 0.028, "evd": 25}, "Flagship": {"acu": 25}},
+   "row_levels": {"Flagship": 7, "Main": 5, "Front": 5},
+   "_note": "idle (no fleet, no formation): Sophia Ednak, Ballistic Virtuoso. Not used by the planner until she leads a fleet."
+  }
+ },
+ "upgrade_costs": {
+  "_note": "What one level costs, by the level it starts from (Nov 8 screens). skill: per skill, the admiral's Memory Expansion Pack (memory) and the same number of Nerve Implant Slots (nerve), and coins; seen from levels 2 to 6, the rest extrapolated (+30 memory a level, coins x1.45). formation: per formation slot of the row (a row with 3 slots costs 3 times this): memory 5 x level - 15, Commanding Configuration 5 x level + 10, RC as in the table (seen at 5, 6, 7, 8, 12, 13; the rest in between or extrapolated). skill_needs_admiral_level: a skill's level n needs the admiral at level 5 x (n - 1) (Sophia: level 4 needs 15); an assumption from one screen.",
+  "skill": {
+   "1": {"memory": 20, "nerve": 20, "coins": 5000},
+   "2": {"memory": 40, "nerve": 40, "coins": 7300},
+   "3": {"memory": 70, "nerve": 70, "coins": 10600},
+   "4": {"memory": 110, "nerve": 110, "coins": 15400},
+   "5": {"memory": 140, "nerve": 140, "coins": 22400},
+   "6": {"memory": 170, "nerve": 170, "coins": 32600},
+   "7": {"memory": 200, "nerve": 200, "coins": 47300},
+   "8": {"memory": 230, "nerve": 230, "coins": 68600},
+   "9": {"memory": 260, "nerve": 260, "coins": 99500},
+   "10": {"memory": 290, "nerve": 290, "coins": 144300},
+   "11": {"memory": 320, "nerve": 320, "coins": 209200},
+   "12": {"memory": 350, "nerve": 350, "coins": 303300},
+   "13": {"memory": 380, "nerve": 380, "coins": 439800},
+   "14": {"memory": 410, "nerve": 410, "coins": 637700}
+  },
+  "skill_needs_admiral_level": {"per_level": 5, "offset": -5},
+  "formation_per_slot": {
+   "1": {"memory": 5, "config": 15, "rc": 500},
+   "2": {"memory": 5, "config": 20, "rc": 750},
+   "3": {"memory": 5, "config": 25, "rc": 1000},
+   "4": {"memory": 5, "config": 30, "rc": 1250},
+   "5": {"memory": 10, "config": 35, "rc": 1750},
+   "6": {"memory": 15, "config": 40, "rc": 2500},
+   "7": {"memory": 20, "config": 45, "rc": 3750},
+   "8": {"memory": 25, "config": 50, "rc": 5000},
+   "9": {"memory": 30, "config": 55, "rc": 8750},
+   "10": {"memory": 35, "config": 60, "rc": 12500},
+   "11": {"memory": 40, "config": 65, "rc": 16250},
+   "12": {"memory": 45, "config": 70, "rc": 20000},
+   "13": {"memory": 50, "config": 75, "rc": 25000},
+   "14": {"memory": 55, "config": 80, "rc": 30000},
+   "15": {"memory": 60, "config": 85, "rc": 35000},
+   "16": {"memory": 65, "config": 90, "rc": 40000},
+   "17": {"memory": 70, "config": 95, "rc": 45000},
+   "18": {"memory": 75, "config": 100, "rc": 50000},
+   "19": {"memory": 80, "config": 105, "rc": 55000},
+   "20": {"memory": 85, "config": 110, "rc": 60000}
+  }
+ }
+}

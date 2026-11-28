@@ -1,0 +1,947 @@
+#!/usr/bin/env python3
+"""Nova Space Armada fleet planner. Run 'python nsa.py --help'; README.md explains the data files."""
+import argparse, json, multiprocessing as mp, os, queue, shutil, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from nsalib.data import Data, DataError, write_json, item_label, RESEARCH_STATS, Research
+from nsalib.state import State
+from nsalib.model import our_strength, Evaluator
+from nsalib.search import Search, explore_worker, load_dump, dump
+from nsalib import report, upgrades, calibrate, admirals as admiral_plan, research_order
+from nsalib import readouts as RO
+from nsalib import names
+
+DATA = os.path.join(HERE, 'data')
+OUT = os.path.join(HERE, 'out')
+
+
+def load(args):
+    try:
+        return Data(args.data)
+    except DataError as e:
+        sys.exit('Data error: %s' % e)
+
+
+WORDS = {'armor_pct': 'armor', 'shd_pct': 'shield', 'res_pct': 'resistance', 'hp_pct': 'HP', 'acu': 'accuracy', 'evd': 'evasion',
+         'dmg_taken': 'damage taken', 'dmg_taken_hp': 'HP damage taken', 'dmg_taken_shd': 'shield damage taken',
+         'attack.beam': 'beam attack', 'attack.kin': 'kinetic attack', 'attack.mis': 'missile attack',
+         'damage.beam': 'beam damage', 'damage.kin': 'kinetic damage', 'damage.mis': 'missile damage'}
+
+
+GAME_WORDS = {stat: name.rstrip(' %') for name, (stat, _) in RESEARCH_STATS.items()}
+PLAIN = {stat for stat, f in RESEARCH_STATS.values() if f == 1}           # numbers, not percentages
+
+
+def effect_words(e):
+    """'armor +6% (has:CL)' for an effect row."""
+    w = WORDS.get(e.stat, e.stat.replace('_', ' '))
+    v = '%+g%%' % float('%.4g' % (e.value * 100)) if abs(e.value) < 5 else '%+g' % float('%.6g' % e.value)
+    c = ['has:' + c[1] if c[0] == 'has' else ('ships' if c[1] == '*' else 'count:' + c[1]) + c[2] + str(c[3]) if c[0] == 'count'
+         else 'shield up' for c in e.conds]
+    t = '' if e.target in ('fleet', 'all') else ' to ' + e.target
+    return '%s %s%s%s' % (w, v, t, ' (%s)' % ', '.join(c) if c else '')
+
+
+def admiral_lines(d):
+    """One line per fleet: its admiral's fleet bonus and skills as the model uses them."""
+    out = []
+    for f in sorted(d.admirals):
+        name = d.admirals[f].get('admiral', '')
+        parts = {}
+        for e in d.effects:
+            if e.owner_kind == 'fleet' and e.owner == f:
+                nm = e.note[len(name) + 1:] if name and e.note.startswith(name + ' ') else e.note
+                nm, more, _ = nm.partition(' (with ')
+                parts.setdefault(nm, []).append(('another ' if more else '') + effect_words(e))
+        out.append('Fleet %d %s: %s' % (f, name, '; '.join('%s: %s' % (k, ', '.join(v)) for k, v in parts.items()) or 'none'))
+    return out
+
+
+def cmd_check(args):
+    d = load(args)
+    st = State(d)
+    pr = st.problems()
+    print('Data in %s: %d ships, %d items (%d spare), %d blueprint items you can make, %d effects, %d fight reports, '
+          'calibration: %s' % (args.data, len(d.ships), len(d.items) - len(d.virtual),
+                               sum(1 for u in st.on['spare'] if u not in d.virtual), len(d.blueprint_copies), len(d.effects),
+                               len(d.fights), d.calibration['fitted'] if d.calibration else 'none'))
+    for s in d.ships.values():
+        if s.check:
+            print('  check %s: %s' % (s.name, s.check))
+    print('Problems:' if pr else 'No problems found.')
+    for p in pr:
+        print('  ' + p)
+    print('\nAdmirals (fleet bonus and skills at their levels; has:CL = the fleet starts with a cruiser):')
+    for x in admiral_lines(d):
+        print('  ' + x)
+    if not d.readouts:
+        return
+    print('\nModel against readouts.json (model/shown, and how far outside the shown value):')
+    n_ok = n_close = 0
+    for r in d.readouts:
+        n = r['ship']
+        if n not in d.ships:
+            print('  readouts.json: unknown ship %s' % n); continue
+        if d.ships[n].destroyed:
+            continue
+        if not d.ships[n].ready:
+            print('  %-26s not ready' % n); continue
+        v, t, diff, a = RO.compare(d, r)
+        mine = sorted(st.items_sig(n))
+        theirs = sorted((ty.name, lv) for ty, lv in RO.items_of(d, r))
+        note = '' if mine == theirs else '  (the readout was taken with other items than items.json has)'
+        if not diff:
+            n_ok += 1
+        elif max(x[3] for x in diff) <= args.close:
+            n_close += 1
+        if (diff and (args.all or max(x[3] for x in diff) > args.close)) or note:
+            print('  %-26s %s%s' % (n, '  '.join('%s %s/%s %.2f%%' % (k, m, w, g * 100) for k, m, w, g in diff) or 'matches', note))
+    print('  %d of %d readouts match exactly, %d more within %.1f%% (one display step or so)%s.' % (
+        n_ok, len(d.readouts), n_close, args.close * 100, '' if args.all else '; --all lists those too'))
+
+
+def pct(k, v):
+    """'HP +5.4%' / 'accuracy +240' for one stat, by its research.json name ('laser attack +7.5%')."""
+    w = GAME_WORDS.get(k) or WORDS.get(k, k.replace('_', ' ').replace('.', ' '))
+    if k in PLAIN or (k not in GAME_WORDS and abs(v) >= 5):
+        return '%s %+g' % (w, round(v, 1))
+    return '%s %+g%%' % (w, float('%.4g' % (v * 100)))
+
+
+def cmd_bonuses(args):
+    """Research, talents, manuals and the admirals' leadership, with their levels and totals."""
+    d = load(args)
+    st = State(d)
+    if d.research:
+        title = {kind: t for t, kind in Research.SECTIONS.values()}
+        width = max(len(e['name']) for e in d.research.entries) + 2
+        last = None
+        for e in d.research.entries:
+            t = title[e['kind']]
+            grp = t if e['group'] == t else t + ' / ' + e['group']
+            if grp != last:
+                print('\n%s' % grp); last = grp
+            lv = '' if e['level'] is None else 'lv %d%s' % (int(e['level']), '/%d' % int(e['max']) if e['max'] else '')
+            to = e['applies_to'] if len(e['applies_to']) <= 4 else e['applies_to'][:3] + ['... %d hulls' % len(e['applies_to'])]
+            to = '' if e['applies_to'] in (['all'], ['admirals']) else ' (%s)' % ', '.join(to)
+            where = ' in fight' if e['in'] == 'fight' else ''
+            vals = ', '.join(pct(k, v) for k, v in e['given'].items()) or 'nothing'
+            off = ' (off: not counted)' if e['off'] else ''
+            print('  %-*s%-9s%s%s%s%s' % (width, e['name'], lv, vals, to, where, off))
+        tot = d.research.screen('', '')
+        if tot:
+            print('\nEvery ship, ship screen: ' + ', '.join(pct(k, v) for k, v in sorted(tot.items())))
+    else:
+        print('No data/research.json yet: python3 archive/migrate_research.py makes it from settings.json and effects.json.')
+    print('\nAdmirals (leadership)')
+    tc = tu = 0
+    for f in sorted(d.admirals):
+        adm = d.admirals[f]; cap = adm['leadership_cap']; used = st.leadership(f)
+        parts = d.leadership_parts.get(f)
+        how = ' = ' + ' + '.join('%g %s' % (v, k) for k, v in parts) if parts else ' (leadership_cap as given)'
+        print('  Fleet %d %-10s lv %-3s cap %4d%s; in use %d, free %d' % (
+            f, adm.get('admiral', ''), adm.get('level', '?'), cap, how, used, cap - used))
+        tc += cap; tu += used
+    print('  Total: cap %d, in use %d, free %d' % (tc, tu, tc - tu))
+
+
+def cmd_admirals_upgrade(args):
+    """Best skill and formation upgrades per admiral for the Memory Expansion Packs given: Jane=500 Elena=200 ..."""
+    d = load(args)
+    st = State(d)
+    if args.from_plan:
+        p = os.path.join(args.out, 'plan.json')
+        if not os.path.exists(p):
+            sys.exit('No %s yet: run optimize first, or leave out --from-plan.' % p)
+        load_dump(st, json.load(open(p)))
+    by_name = {}
+    for f, adm in d.admirals.items():
+        by_name[adm['admiral'].lower()] = f
+    budgets = {}
+    for spec in args.budget or []:
+        name, _, n = spec.partition('=')
+        f = by_name.get(name.strip().lower())
+        if f is None:
+            reserve = d.admirals_doc.get('reserve', {})
+            if name.strip().lower() in (k.lower() for k in reserve):
+                print('%s leads no fleet: her upgrades help no fleet now, skipped.' % name); continue
+            sys.exit('No admiral %r: use %s' % (name, ', '.join(a['admiral'] for a in d.admirals.values())))
+        try:
+            budgets[f] = int(float(n)) if n else int(d.admirals[f].get('memory', 0))
+        except ValueError:
+            sys.exit('%s: give a number of Memory Expansion Packs, as Jane=500' % spec)
+    if not budgets:
+        budgets = {f: int(a.get('memory', 0)) for f, a in d.admirals.items()}
+        print('No budgets given: using the memory packs in admirals.json (' +
+              ', '.join('%s %d' % (d.admirals[f]['admiral'], v) for f, v in sorted(budgets.items())) + ').')
+    shared = {k: getattr(args, k) for k in admiral_plan.SHARED if getattr(args, k) is not None}
+    ev = Evaluator(d)
+    print('Planning admiral upgrades...')
+    plans = admiral_plan.plan(d, ev, st, budgets, shared, log=print)
+    L = ['# Admiral upgrades', '', 'Made %s. Each line: what it adds to the admiral\'s own fleet in the fight simulation, '
+         'its cost, the memory packs left. In buying order per admiral: the best gain per memory pack first. Once you have '
+         'done some in the game, `python nsa.py apply-admirals 1-3` (their numbers) writes them into data/admirals.json.'
+         % time.strftime('%Y-%m-%d %H:%M'), '']
+    tot = {}
+    lines = []
+    for f in sorted(plans):
+        adm = d.admirals[f]
+        rows = admiral_plan.merge(plans[f])
+        g = 1.0
+        for p in plans[f]:
+            g *= 1 + p['gain']
+        L.append('## Fleet %d · %s (lv %d, %d memory packs) · fleet %+.2f%%' % (f, adm['admiral'], adm['level'], budgets[f], (g - 1) * 100))
+        L.append('')
+        if not rows:
+            L.append('Nothing affordable that helps this fleet.')
+        for p in rows:
+            lines.append(dict(n=len(lines) + 1, fleet=f, admiral=adm['admiral'], **p))
+            what = '%s %s %d → %d' % (p['name'], 'skill' if p['kind'] == 'skill' else 'formation row', p['from'], p['to'])
+            cost = ', '.join('%s %s' % (format(round(v), ','), admiral_plan.LABEL[c]) for c, v in p['cost'].items() if v)
+            L.append('%d. %s: fleet %+.2f%% (%s); %d memory packs left.' % (len(lines), what, p['gain'] * 100, cost,
+                                                                           p['memory_left']))
+            for c, v in p['cost'].items():
+                if c != 'memory':
+                    tot[c] = tot.get(c, 0) + v
+        L.append('')
+    if tot:
+        L.append('Shared resources for all of it: ' + ', '.join('%s %s' % (format(round(v), ','), admiral_plan.LABEL[c]) for c, v in tot.items()) + '.')
+    os.makedirs(args.out, exist_ok=True)
+    path = os.path.join(args.out, 'admiral_upgrades.md')
+    old = os.path.join(args.out, 'admiral_upgrades.json')
+    if os.path.exists(old):                 # a list nobody applied: keep it, its lines may be done in the game already
+        prev = json.load(open(old, encoding='utf-8'))
+        open_lines = [str(x['n']) for x in prev.get('lines', []) if not x.get('applied')]
+        if open_lines:
+            for ext in ('md', 'json'):
+                src = os.path.join(args.out, 'admiral_upgrades.' + ext)
+                if os.path.exists(src):
+                    shutil.copy(src, os.path.join(args.out, 'admiral_upgrades.prev.' + ext))
+            print('The previous list (%s) has lines not applied: %s. Kept as admiral_upgrades.prev.md; if you did them in '
+                  'the game, apply them with "python nsa.py apply-admirals <numbers> --prev" and run this again.'
+                  % (prev.get('made', '?'), ', '.join(open_lines)))
+    open(path, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    for x in lines:
+        x['gain'] = round(x['gain'], 9)
+    write_json(os.path.join(args.out, 'admiral_upgrades.json'),
+               {'_note': 'The list in admiral_upgrades.md, for "python nsa.py apply-admirals": applied marks the lines '
+                         'already written into data/admirals.json.',
+                'made': time.strftime('%Y-%m-%d %H:%M'), 'budgets': {str(f): v for f, v in budgets.items()}, 'lines': lines})
+    print('Wrote %s and admiral_upgrades.json' % path)
+
+
+def cmd_apply_admirals(args):
+    """Write lines of out/admiral_upgrades.json that you've done in the game into data/admirals.json: the skill or row
+    level, and the admiral's memory packs left after it."""
+    from nsalib.edit import parse_lines
+    from nsalib.data import read_json
+    path = os.path.join(args.out, 'admiral_upgrades.prev.json' if args.prev else 'admiral_upgrades.json')
+    if not os.path.exists(path):
+        sys.exit('No %s: run "python nsa.py admirals-upgrade ..." first (the same packs give the same list again).' % path)
+    doc = read_json(path)
+    lines = doc['lines']
+    def show(L):
+        what = '%s: %s %s %d → %d' % (L['admiral'], L['name'], 'skill' if L['kind'] == 'skill' else 'formation row',
+                                      L['from'], L['to'])
+        return '%3d. %-52s %s' % (L['n'], what, ('applied ' + L['applied']) if L.get('applied') else '')
+    if not args.lines:
+        print('The list from %s:' % doc.get('made', '?'))
+        for L in lines:
+            print(show(L))
+        print('Nothing written: give the numbers you have done, as python nsa.py apply-admirals 1-3   (or "all").')
+        return
+    try:
+        want = parse_lines(args.lines, len(lines))
+    except ValueError as e:
+        sys.exit(str(e))
+    ap = os.path.join(args.data, 'admirals.json')
+    adoc = read_json(ap)
+    done, failed = [], []
+    for k in want:
+        L = lines[k - 1]
+        if L.get('applied') and not args.again:
+            print('%3d. already applied on %s (--again to apply it once more)' % (k, L['applied'])); continue
+        adm = adoc['fleets'].get(str(L['fleet']))
+        if adm is None or adm.get('admiral') != L['admiral']:
+            print('%3d. fleet %s has no admiral %s now  -> not applied' % (k, L['fleet'], L['admiral'])); failed.append(k); continue
+        if L['kind'] == 'skill':
+            e = (adm.get('skills') or {}).get(L['name'])
+            now = e.get('level') if isinstance(e, dict) else None
+        else:
+            e, now = adm.get('row_levels', {}), adm.get('row_levels', {}).get(L['name'])
+        if now is None:
+            print('%3d. %s has no %s  -> not applied' % (k, L['admiral'], L['name'])); failed.append(k); continue
+        if now >= L['to']:
+            print('%3d. %s %s already at %d' % (k, L['admiral'], L['name'], now))
+        elif now < L['from']:
+            print('%3d. %s %s is at %d, the line starts at %d: check it  -> not applied' % (k, L['admiral'], L['name'], now, L['from']))
+            failed.append(k); continue
+        else:
+            if L['kind'] == 'skill':
+                e['level'] = L['to']
+            else:
+                e[L['name']] = L['to']
+            print('%3d. %s %s %d → %d' % (k, L['admiral'], L['name'], now, L['to']))
+        adm['memory'] = L['memory_left']
+        done.append(L)
+    if done:
+        shutil.copy(ap, ap + '.bak')
+        write_json(ap, adoc)
+        stamp = time.strftime('%Y-%m-%d %H:%M')
+        for L in done:
+            L['applied'] = stamp
+        write_json(path, doc)
+        left = {L['admiral']: L['memory_left'] for L in done}
+        print('data/admirals.json updated (the previous version in admirals.json.bak); memory packs left: %s.' %
+              ', '.join('%s %d' % kv for kv in left.items()))
+    if failed:
+        print('Not applied: %s.' % ', '.join(map(str, failed)))
+
+
+def cmd_apply_computers(args):
+    """Write steps of out/computer_plan.json that you've done in the game into data/: the enhancement switched on in
+    ships.json (and out/plan_ships.json), the computers it took off computers.json, the spare hulls it destroyed."""
+    from nsalib.edit import parse_lines
+    from nsalib.data import read_json
+    path = os.path.join(args.out, 'computer_plan.json')
+    if not os.path.exists(path):
+        sys.exit('No %s: run "python computer_plan.py" first.' % path)
+    doc = read_json(path)
+    lines = doc['lines']
+    def show(L):
+        return '%3d. %-55s %s' % (L['n'], '%s: %s (%s)' % (L['ship'], L['enhancement'], L['how']),
+                                  ('applied ' + L['applied']) if L.get('applied') else '')
+    if not args.lines:
+        print('The list from %s:' % doc.get('made', '?'))
+        for L in lines:
+            print(show(L))
+        print('Nothing written: give the numbers you have done, as python nsa.py apply-computers 1-2   (or "all").')
+        return
+    try:
+        want = parse_lines(args.lines, len(lines))
+    except ValueError as e:
+        sys.exit(str(e))
+    sp, cp, ip = (os.path.join(args.data, f) for f in ('ships.json', 'computers.json', 'items.json'))
+    sdoc, cdoc = read_json(sp), read_json(cp)
+    by = {r['name']: r for r in sdoc['ships']}
+    psp = os.path.join(args.out, 'plan_ships.json')
+    pdoc = read_json(psp) if os.path.exists(psp) else None
+    today = time.strftime('%Y-%m-%d')
+    done, failed, gone = [], [], set()
+    for k in want:
+        L = lines[k - 1]
+        if L.get('applied') and not args.again:
+            print('%3d. already applied on %s (--again to apply it once more)' % (k, L['applied'])); continue
+        e = (by.get(L['ship']) or {}).get('enhancements', {}).get(L['enhancement'])
+        if e is None:
+            print('%3d. %s has no %s now  -> not applied' % (k, L['ship'], L['enhancement'])); failed.append(k); continue
+        if e.get('enabled'):
+            print('%3d. %s %s is on already: computers left as they are' % (k, L['ship'], L['enhancement']))
+        else:
+            e['enabled'] = True; e['since'] = today
+            for kind in ('held', 'universal'):
+                pool = cdoc[kind].setdefault(L['rarity'], {})
+                for x, n in L.get(kind, {}).items():
+                    pool[x] = pool.get(x, 0) + n
+                    if pool[x] < 0:
+                        print('     %s %s %s goes below 0 (%d): check data/computers.json' % (kind, L['rarity'], x, pool[x]))
+                    if pool[x] == 0:
+                        del pool[x]
+            gone.update(L.get('destroy', []))
+            print('%3d. %s: %s on%s' % (k, L['ship'], L['enhancement'],
+                                       '; destroyed ' + ', '.join(L['destroy']) if L.get('destroy') else ''))
+        if pdoc:
+            for r in pdoc['ships']:
+                pe = r['name'] == L['ship'] and r.get('enhancements', {}).get(L['enhancement'])
+                if pe and not pe.get('enabled'):
+                    pe['enabled'] = True; pe['since'] = today
+        done.append(L)
+    if done:
+        items = read_json(ip)
+        if gone:
+            dismantle(load(args), sdoc, items, gone, destroy=True)
+            if pdoc:
+                for r in pdoc['ships']:
+                    if r['name'] in gone:
+                        r['destroyed'] = True; r['fleet'] = r['position'] = None
+        for f in (sp, cp, ip) + ((psp,) if pdoc else ()):
+            shutil.copy(f, f + '.bak')
+        write_json(sp, sdoc); write_json(cp, cdoc)
+        if gone:
+            write_json(ip, items)
+        if pdoc:
+            write_json(psp, pdoc)
+        stamp = time.strftime('%Y-%m-%d %H:%M')
+        for L in done:
+            L['applied'] = stamp
+        write_json(path, doc)
+        print('data/ships.json and computers.json updated (the previous versions in *.bak).')
+    if failed:
+        print('Not applied: %s.' % ', '.join(map(str, failed)))
+
+
+def cmd_research_order(args):
+    """The research levels in their best order for the fleets (research.json "step" per level): out/research_order.md."""
+    d = load(args)
+    st = State(d)
+    if args.from_plan:
+        p = os.path.join(args.out, 'plan.json')
+        if not os.path.exists(p):
+            sys.exit('No %s yet: run optimize first, or leave out --from-plan.' % p)
+        load_dump(st, json.load(open(p)))
+    print('Ordering research levels...')
+    try:
+        picks, now, apart = research_order.plan(d, st, args.steps, log=print)
+    except DataError as e:
+        sys.exit('Data error: %s' % e)
+    fl = sorted(d.admirals)
+    pc = lambda x: '%+.2f%%' % (x * 100)
+    txt = research_order.stat_text
+    L = ['# Research order', '',
+         'Made %s for the fleets of %s. Each research level is valued by what it adds to the fleets in the fight '
+         'simulation, weighted as settings.json fleet_weights (%s); after each level the others are valued again. '
+         'Research costs, times, lab limits and unlock rules are not in the data: the order is by gain per level. '
+         'A level you can\'t do yet (lab level, another research first) doesn\'t change much for the lines after it: '
+         'take the next one. `"lab_limit"` and `"requires"` in research.json hold one back for good (README).' % (
+             time.strftime('%Y-%m-%d %H:%M'), 'out/plan.json' if args.from_plan else 'data/',
+             ', '.join('F%d %g' % (f, float(d.settings['fleet_weights'][str(f)])) for f in fl)), '',
+         '## Next level of each research', '', 'What one more level gives now, best first.', '']
+    L += report.md_table(['Research', 'Level', 'Next level'] + ['F%d' % f for f in fl] + ['Weighted'],
+                         [[x['name'], '%d → %d' % (x['level'], x['level'] + 1), txt(x['stat'], x['step'])] +
+                          [pc(x['gains'][f]) for f in fl] + [pc(x['weighted'])] for x in now],
+                         right=range(3, 4 + len(fl)))
+    L += ['', '## Order', '', 'Levels of one research in a row are one line; the fleet columns are what those levels add, '
+          'the last column the weighted gain of everything up to there.', '']
+    rows = []
+    for n, (a, b, k) in enumerate(research_order.merge(picks), 1):
+        g = {f: sum(p['gains'][f] for p in picks[picks.index(a):picks.index(b) + 1]) for f in fl}
+        rows.append([n, a['name'], '%d → %d' % (a['frm'], b['to']), txt(a['stat'], a['value_from'], b['value_to'])] +
+                    [pc(g[f]) for f in fl] + [pc(b['total'])])
+    L += report.md_table(['#', 'Research', 'Levels', 'Gives'] + ['F%d' % f for f in fl] + ['Total so far'], rows,
+                         right=[0] + list(range(4, 5 + len(fl))))
+    if picks:
+        L += ['', 'All %d levels: %s; weighted %s.' % (len(picks), ', '.join('F%d %s' % (f, pc(picks[-1]['fleet_total'][f])) for f in fl),
+                                                       pc(picks[-1]['total']))]
+    if apart:
+        L += ['', '## Not in the order', ''] + ['- %s: %s' % x for x in apart]
+    os.makedirs(args.out, exist_ok=True)
+    md = os.path.join(args.out, 'research_order.md')
+    open(md, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    for a, b, k in research_order.merge(picks)[:10]:
+        print('  %s %d → %d (%s), weighted total %s' % (a['name'], a['frm'], b['to'], txt(a['stat'], a['value_from'], b['value_to']), pc(b['total'])))
+    print('Wrote %s (%d levels).' % (md, len(picks)))
+
+
+def cmd_simulate(args):
+    d = load(args)
+    st = State(d)
+    ev = Evaluator(d)
+    for k, sc in enumerate(ev.scen):
+        fl = ev.fleets_in(k)
+        print('%s (weight %.2g): %s against one opponent of %.2fM strength (%.2g x yours), its fire not wearing down: '
+              'each fleet\'s damage before it falls.' % (
+                  sc['name'], ev.wts[k], 'all fleets' if len(fl) == len(d.admirals) else 'Fleets ' + ', '.join(map(str, fl)),
+                  ev.foes[k]['strength'] / 1e6, ev.foes[k]['strength'] / our_strength(d)))
+    for f in sorted(d.admirals):
+        if args.fleet and f != args.fleet:
+            continue
+        v, det = ev.fleet_value(st, f, detail=True)
+        print('\nFleet %d (%s): %s' % (f, d.admirals[f]['admiral'], ', '.join('%s %.3gM damage, %s' % (
+            nm, r['damage'] / 1e6, 'still there at the end (%.0f s)' % max(r['life']) if any(sim.alive) else 'wiped at %.0f s' % max(r['life']))
+            for nm, sim, r in det)))
+        for line in report.fleet_table(d, ev, st, f):
+            print(line)
+
+
+def cmd_calibrate(args):
+    d = load(args)
+    calibrate.run(d, args.out, log=lambda m: None if m.strip().startswith('step') else print(m))
+
+
+def load_ranks(out):
+    """Hull standings from out/ship_ranks.json (python rank_ships.py), or None."""
+    p = os.path.join(out, 'ship_ranks.json')
+    return json.load(open(p, encoding='utf-8'))['hulls'] if os.path.exists(p) else None
+
+
+def write_plan(d, ev, start, best, out, title='Fleet plan', ranks=None):
+    s = Search(d, ev, start, ranks=ranks)
+    s.prune(best)
+    os.makedirs(out, exist_ok=True)
+    md = report.plan_markdown(d, ev, s, start, best, title)
+    open(os.path.join(out, 'plan.md'), 'w', encoding='utf-8').write(md)
+    report.write_state_files(d, best, out, 'plan_')
+    json.dump(dump(best), open(os.path.join(out, 'plan.json'), 'w'))
+    return s.objective(best)
+
+
+def data_mtime(folder):
+    m = 0
+    for root, _, files in os.walk(folder):
+        for f in files:
+            if f != 'calibration.json':
+                m = max(m, os.path.getmtime(os.path.join(root, f)))
+    return m
+
+
+def cmd_optimize(args):
+    while True:
+        d = load(args)
+        start = State(d)
+        pr = start.problems()
+        if pr:
+            print('Fix these first (python nsa.py check):'); [print('  ' + p) for p in pr]; return
+        ev = Evaluator(d)
+        ranks = load_ranks(args.out) if not args.no_ranks else None
+        s0 = Search(d, ev, start, ranks=ranks)
+        if s0.priority:
+            print('Favouring hulls by their ship ranking (rank_priority %g in settings.json; --no-ranks leaves it out).' % s0.priority)
+        print('Searching with %d worker%s%s. Ctrl+C stops; the best plan so far is always in %s.' % (
+            args.workers, 's' if args.workers > 1 else '', ' for %g minutes' % args.minutes if args.minutes else '',
+            os.path.join(args.out, 'plan.md')))
+        t0 = time.time(); mt = data_mtime(args.data)
+        best_obj, best = s0.objective(start), None
+        base_obj = best_obj
+        ctx = mp.get_context('spawn')
+        q = ctx.Queue()
+        procs = [ctx.Process(target=explore_worker, args=(args.data, 1000 + i, None, args.minutes, q, ranks), daemon=True)
+                 for i in range(args.workers)]
+        for p in procs:
+            p.start()
+        changed = False; last_tick = 0
+        try:
+            while any(p.is_alive() for p in procs) or not q.empty():
+                try:
+                    kind, seed, obj, dmp = q.get(timeout=2)
+                except queue.Empty:
+                    kind = None
+                if kind == 'best' and obj > best_obj + 1e-7:
+                    best_obj = obj
+                    best = start.copy(); load_dump(best, dmp)
+                    o = write_plan(d, ev, start, best, args.out, ranks=ranks)
+                    gains = ', '.join('F%d %+.2f%%' % (f, (ev.fleet_value(best, f) / s0.base[f] - 1) * 100) for f in s0.fleets)
+                    print('[%5.0f s] better plan: %s (weighted %+.3f)' % (time.time() - t0, gains, best_obj - base_obj), flush=True)
+                if time.time() - last_tick > 60:
+                    last_tick = time.time()
+                    print('[%5.0f s] searching...' % (time.time() - t0), flush=True)
+                if args.watch and time.time() - t0 > 5 and data_mtime(args.data) != mt:
+                    print('Data changed: restarting with the new data.'); changed = True
+                    break
+        except KeyboardInterrupt:
+            print('\nStopped.')
+        finally:
+            for p in procs:
+                p.terminate()
+        if best is None:
+            write_plan(d, ev, start, start.copy(), args.out, ranks=ranks)
+            print('No better plan found; %s lists the current fleets.' % os.path.join(args.out, 'plan.md'))
+        else:
+            print('Best plan: %s (moves to make at the top, then the fleets).' % os.path.join(args.out, 'plan.md'))
+        if not changed:
+            return
+
+
+def cmd_upgrades(args):
+    d = load(args)
+    st = State(d)
+    before, shown, old = [], [], None
+    if args.redo_from:
+        from nsalib.data import read_json
+        jp = os.path.join(args.out, 'upgrades.json')
+        if not os.path.exists(jp):
+            sys.exit('No %s to plan again from.' % jp)
+        old = read_json(jp)
+        before = [L for L in old['lines'] if L['n'] < args.redo_from]
+        if len(before) != args.redo_from - 1 or args.redo_from > len(old['lines']) + 1:
+            sys.exit('upgrades.json has lines 1-%d: --redo-from takes 2-%d.' % (len(old['lines']), len(old['lines']) + 1))
+        args.from_plan = old.get('from_plan')
+    if args.from_plan:
+        p = os.path.join(args.out, 'plan.json')
+        if not os.path.exists(p):
+            sys.exit('No %s yet: run optimize first, or leave out --from-plan.' % p)
+        load_dump(st, json.load(open(p)))
+    ev = Evaluator(d)
+    budget = {r: getattr(args, r) for r in upgrades.RES if getattr(args, r) is not None}
+    if old and not budget:
+        budget = dict(old['budget'])
+    if budget:
+        for r in upgrades.RES:
+            budget.setdefault(r, 0)
+    which = {'items': 'item', 'hulls': 'hull'}.get(args.only, 'both')
+    if not budget and which == 'both':
+        sys.exit('Give your budget (--fluid, --hyperfluid, --cube, --hypercube, and Molten Alloy with --alloy-weapons, '
+                 '--alloy-engine, --alloy-units, --alloy-armor, --alloy-common), or --only items / --only hulls for a ranking.')
+    rp = os.path.join(args.out, 'ship_ranks.json')
+    ranks = load_ranks(args.out) if not args.no_ranks else None
+    if ranks:
+        print('Favouring hulls by their ship ranking (%s, rank_favor %s in settings.json).' % (rp, d.settings['upgrades'].get('rank_favor', 0)))
+    md = os.path.join(args.out, 'upgrades.md')
+    base = None
+    if before:                                # the kept lines you haven't applied yet: as if done, for the plan
+        base = {f: max(ev.fleet_value(st, f), 1e-9) for f in d.admirals}
+        for L in before:
+            if not L.get('applied') and not upgrades.replay(d, st, L):
+                sys.exit('Line %d: %s has no %s %d now: apply-upgrades the lines you have done, or plan again '
+                         'without --redo-from.' % (L['n'], L['ship'], L['item'], L['from']))
+        shown = report.still_listed(d, open(md, encoding='utf-8').read(), before) if os.path.exists(md) else []
+        print('Keeping lines 1-%d (%d still listed in upgrades.md), planning again from %d...' % (
+            len(before), len(shown), args.redo_from))
+    else:
+        print('Planning upgrades...')
+    steps = args.steps or (100000 if budget else 200)   # with a budget: until it runs out
+    picks = upgrades.plan(d, ev, st, budget or None, steps, which, log=print, ranks=ranks,
+                          spent=[L['cost'] for L in before], base=base)
+    os.makedirs(args.out, exist_ok=True)
+    open(md, 'w', encoding='utf-8').write(
+        report.upgrades_markdown(d, picks, budget, upgrades.hull_weights(d, ranks) if ranks else None,
+                                 before, shown, args.redo_from))
+    lines = [dict({'n': k, 'kind': p['kind'], 'ship': p['ship'], 'item': p['item'], 'from': p['from'], 'to': p['to'],
+                   'cost': {r: v for r, v in p['cost'].items() if v}, 'fleet': p['fleet'], 'gain': round(p['gain'], 9)},
+                  **({'into': p['into']} if p['kind'] == 'convert' else
+                     dict({'out': p['out'], 'out_level': p['out_level']}, **({'src': p['src']} if p.get('src') else {}))
+                     if p['kind'] == 'fit' else {}), **({'package': p['package']} if p.get('package') else {}))
+             for k, p in enumerate(upgrades.merge(picks), len(before) + 1)]
+    lines = before + lines
+    write_json(os.path.join(args.out, 'upgrades.json'),
+               {'_note': 'The list in upgrades.md, for "python nsa.py apply-upgrades": applied marks the lines already written into the data.',
+                'made': time.strftime('%Y-%m-%d %H:%M'), 'from_plan': bool(args.from_plan), 'budget': budget, 'lines': lines})
+    print('Wrote %s and upgrades.json' % os.path.join(args.out, 'upgrades.md'))
+
+
+def cmd_apply_upgrades(args):
+    """Write lines of out/upgrades.json that you've done in the game into data/items.json and data/ships.json."""
+    from nsalib.edit import Edits, parse_lines
+    from nsalib.data import read_json
+    path = os.path.join(args.out, 'upgrades.json')
+    if not os.path.exists(path):
+        sys.exit('No %s: run "python nsa.py upgrades ..." first (the same budget gives the same list again).' % path)
+    doc = read_json(path)
+    lines = doc['lines']
+    def show(L):
+        what = '%s %s %d → %d' % (L['ship'], L['item'], L['from'], L['to']) if L['kind'] == 'item' else \
+               '%s %s %d → %s %d' % (L['ship'], L['item'], L['from'], L['into'], L['to']) if L['kind'] == 'convert' else \
+               '%s %s %s from %s for %s' % (L['ship'], L['item'], L['from'] if L['from'] == L['to'] else
+                                            '%d → %d' % (L['from'], L['to']), L.get('src') or 'spare',
+                                            item_label(L['out'], L['out_level'])) \
+               if L['kind'] == 'fit' else '%s hull %d → %d' % (L['ship'], L['from'], L['to'])
+        return '%3d. %-52s %s' % (L['n'], what, ('applied ' + L['applied']) if L.get('applied') else '')
+    if not args.lines:
+        print('The list from %s%s:' % (doc.get('made', '?'), ' (made from out/plan.json)' if doc.get('from_plan') else ''))
+        for L in lines:
+            print(show(L))
+        print('Give the numbers you have done: python nsa.py apply-upgrades 1-5,8   (or "all").')
+        return
+    try:
+        want = parse_lines(args.lines, len(lines))
+    except ValueError as e:
+        sys.exit(str(e))
+    d = load(args)
+    ed = Edits(d)
+    spent = {}; done = []; failed = []
+    for k in want:
+        L = lines[k - 1]
+        if L.get('applied') and not args.again:
+            print('%3d. already applied on %s (--again to apply it once more)' % (k, L['applied'])); continue
+        if L['kind'] == 'item':
+            ok, msg = ed.item(L['ship'], L['item'], L['from'], L['to'])
+        elif L['kind'] == 'convert':
+            ok, msg = ed.convert(L['ship'], L['item'], L['from'], L['into'], L['to'])
+        elif L['kind'] == 'fit':
+            ok, msg = ed.fit(L['ship'], L['item'], L['from'], L['to'], L['out'], L['out_level'])
+        else:
+            ok, msg = ed.hull(L['ship'], L['from'], L['to'])
+        print('%3d. %s%s' % (k, msg, '' if ok else '  -> not applied'))
+        if ok:
+            done.append(L)
+            for r, v in L['cost'].items():
+                spent[r] = spent.get(r, 0) + v
+        else:
+            failed.append(k)
+    files = ed.changed_files()
+    if done and ed.save():
+        stamp = time.strftime('%Y-%m-%d %H:%M')
+        for L in done:
+            L['applied'] = stamp
+        write_json(path, doc)
+        print('%s updated (the previous version in *.bak). These lines cost %s.' % (files, upgrades.amounts(spent) or 'nothing'))
+        names.sync(args.data, args.out)
+    elif done:
+        stamp = time.strftime('%Y-%m-%d %H:%M')
+        for L in done:
+            L['applied'] = stamp
+        write_json(path, doc)
+        print('Nothing to change in the data; the lines are marked applied.')
+    if failed:
+        print('Not applied: %s. Fix the data or use set-level for what you actually did.' % ', '.join(map(str, failed)))
+
+
+def cmd_set_level(args):
+    """One level change done in the game: an item ("Gemini GRG 12", or "Capricornus GRG 14 ×3" for three copies) or a hull."""
+    from nsalib.edit import Edits
+    from nsalib.data import parse_item
+    d = load(args)
+    ed = Edits(d)
+    if args.item:
+        n, lv, k = parse_item(args.item)
+        if lv is None:
+            sys.exit('Give the item with its current level, as items.json writes it: "Gemini GRG 12".')
+        ok, msg = ed.item(args.ship, n, lv, args.to, k)
+    else:
+        ok, msg = ed.hull(args.ship, None, args.to)
+    print(msg)
+    if not ok:
+        sys.exit(1)
+    files = ed.changed_files()
+    if ed.save():
+        print('%s updated (the previous version in *.bak).' % files)
+        names.sync(args.data, args.out)
+
+
+def cmd_fit(args):
+    """Set base evd/acu and, where the Hulls tab doesn't give it, the hull's resistance from the readouts."""
+    d = load(args)
+    if not d.readouts:
+        sys.exit('No readouts in data/readouts.json: see README.md, "New hulls and readouts".')
+    path = os.path.join(args.data, 'ships.json')
+    doc = json.load(open(path, encoding='utf-8'))
+    rows = {r['name']: r for r in doc['ships']}
+    n_fit = 0
+    for r in d.readouts:
+        n = r['ship']
+        if args.ship and n not in args.ship:
+            continue
+        if n not in d.ships:
+            print('readouts.json: unknown ship %s' % n); continue
+        s = d.ships[n]
+        if s.hull_lv1[0] <= 0:
+            print('%s: no hull_lv1 in ships.json, skipped' % n); continue
+        row = rows[n]
+        for _ in range(3):                       # base evd/acu and resistance feed each other's in-fleet values
+            o = RO.fit(d, r)
+            b = row.setdefault('base', {})
+            for k in ('evd', 'acu'):
+                if k in o:
+                    b[k] = o[k]
+            if 'wr' in o:
+                row['hull_lv1']['wr'] = round(o['wr'], 4)
+            d.ships[n] = type(s)(row, d.stats); s = d.ships[n]
+        v, t, diff, a = RO.compare(d, r)
+        n_fit += 1
+        msg = '  '.join('%s %s/%s' % x[:3] for x in diff)
+        if 'wr' in o and not o.get('wr_ok'):
+            msg += '  (no hull resistance gives all three shown values%s)' % (
+                ' inside the Hulls tab value' if s.raw.get('hull_wr_shown') else '')
+        print('fitted %-26s %s' % (n, msg or 'all shown values match'))
+    shutil.copy(path, path + '.bak')
+    write_json(path, doc)
+    print('Updated %d ships in ships.json (old copy in ships.json.bak).' % n_fit)
+
+
+def dismantle(d, ships_doc, items, names, destroy=False):
+    """Take the ships `names` apart in the ships.json doc and move their items in the items.json doc to spare: the hull
+    leaves its fleet and stays as a spare hull the planner can place again. destroy: the hull is gone too, marked
+    destroyed (it stays in ships.json for old fight reports, never placed). Returns the items moved."""
+    from collections import Counter
+    from nsalib.data import parse_item, item_label, SECTIONS
+    cnt, moved = Counter(), []
+    for txt in items.get('spare', []):
+        n, lv, k = parse_item(txt)
+        cnt[(n, lv)] += k
+    for r in ships_doc['ships']:
+        if r['name'] not in names:
+            continue
+        if destroy:
+            r['destroyed'] = True
+        r['fleet'] = r['position'] = None
+        for txt in items.get('ships', {}).pop(r['name'], []):
+            n, lv, k = parse_item(txt)
+            cnt[(n, lv)] += k
+            moved.append(txt)
+    def order(k):
+        t = d.catalog[k[0]]
+        return SECTIONS.index(t.section), t.rarity == 'reactor', k[0], -(k[1] or 0)
+    items['spare'] = [item_label(n, lv, c) for (n, lv), c in sorted(cnt.items(), key=lambda x: order(x[0]))]
+    return moved
+
+
+def cmd_dismantle(args):
+    """Ships you dismantled in the game: their items go to spare, the hull stays as a spare hull. As the destroy
+    command: hulls you destroyed, which the planner no longer uses."""
+    from nsalib.data import read_json
+    d = load(args)
+    bad = [n for n in args.ships if n not in d.ships]
+    if bad:
+        sys.exit('No ship %s in ships.json' % ', '.join(repr(n) for n in bad))
+    sp, ip = os.path.join(args.data, 'ships.json'), os.path.join(args.data, 'items.json')
+    doc, items = read_json(sp), read_json(ip)
+    placed = [r['name'] for r in doc['ships'] if r['name'] in args.ships and r.get('fleet')]
+    destroy = args.cmd == 'destroy'
+    moved = dismantle(d, doc, items, set(args.ships), destroy)
+    shutil.copy(ip, ip + '.bak'); shutil.copy(sp, sp + '.bak')
+    write_json(ip, items); write_json(sp, doc)
+    print('%s %s; to spare: %s (old files in *.bak).' % ('Destroyed' if destroy else 'Dismantled', ', '.join(args.ships),
+                                                    ', '.join(moved) or 'no items'))
+    if placed:
+        print('%s left %s fleet: run optimize again.' % (', '.join(placed), 'its' if len(placed) == 1 else 'their'))
+
+
+def cmd_apply(args):
+    """Make out/plan_items.json and out/plan_ships.json the data: once you've made the plan's moves in the game."""
+    from collections import Counter
+    from nsalib.data import parse_item, read_json
+    pi = os.path.join(args.out, 'plan_items.json'); ps = os.path.join(args.out, 'plan_ships.json')
+    for x in (pi, ps):
+        if not os.path.exists(x):
+            sys.exit('No %s: run optimize first.' % x)
+    d = load(args)
+    plan_items, plan_ships = read_json(pi), read_json(ps)
+    keep = args.keep_items or []
+    if keep:                                  # moves you didn't make: those ships keep their items as data/items.json has them
+        now = read_json(os.path.join(args.data, 'items.json'))
+        bad = [n for n in keep if n not in d.ships]
+        if bad:
+            sys.exit('--keep-items: no ship %s in ships.json' % ', '.join(repr(n) for n in bad))
+        for n in keep:
+            if now.get('ships', {}).get(n):
+                plan_items['ships'][n] = now['ships'][n]
+            else:
+                plan_items['ships'].pop(n, None)
+        print('Keeping the items of %s as data/items.json has them.' % ', '.join(keep))
+    def count(inv):
+        c = Counter()
+        for lst in list(inv.get('ships', {}).values()) + [inv.get('spare', [])]:
+            for txt in lst:
+                n, lv, k = parse_item(txt)
+                c[(n, lv)] += k
+        return c
+    have, want = count(read_json(os.path.join(args.data, 'items.json'))), count(plan_items)
+    for c in (have, want):                    # blueprint items: the plan may fit more than you hold (you make them)
+        for k in [k for k in c if k[0] in d.catalog and d.catalog[k[0]].blueprint]:
+            del c[k]
+    if have != want and not args.force:
+        print('The plan was made from other items than data/items.json has now (levelled or added since?):')
+        for k in sorted(set(have) | set(want), key=str):
+            if have[k] != want[k]:
+                print('  %-28s data %d, plan %d' % ('%s %s' % (k[0], '' if k[1] is None else k[1]), have[k], want[k]))
+        if keep:
+            print('With --keep-items the item moves must stay among the ships you keep: the counts above are the items that '
+                  'moved between a kept ship and another one (keep that one too, or make its moves).')
+        sys.exit('Nothing changed. Run optimize again, or --force to take the plan as it is.')
+    from nsalib.calibrate import stamp_setups
+    stamp_setups(d, State(d))                 # the fight reports keep the line-up they were fought with
+    path = os.path.join(args.data, 'ships.json')
+    doc = read_json(path)
+    planned = {r['name']: r for r in plan_ships['ships']}
+    gone = {r['name'] for r in doc['ships']                # hulls the plan takes out of a fleet: you dismantle them
+            if r['name'] in planned and r.get('fleet') and not planned[r['name']].get('fleet')}
+    gone |= {r['name'] for r in doc['ships'] if r.get('destroyed')}
+    moved = 0
+    for r in doc['ships']:
+        p = planned.get(r['name'])
+        if not p:
+            continue
+        new = (p.get('fleet'), p.get('position'), p.get('level', r['level']))
+        if new != (r.get('fleet'), r.get('position'), r['level']):
+            moved += 1
+        r['fleet'], r['position'], r['level'] = new
+    ip = os.path.join(args.data, 'items.json')
+    shutil.copy(ip, ip + '.bak'); shutil.copy(path, path + '.bak')
+    items = read_json(ip)
+    items['ships'], items['spare'] = plan_items['ships'], plan_items['spare']
+    to_spare = dismantle(d, doc, items, gone)
+    write_json(ip, items)
+    write_json(path, doc)
+    stale = [r['ship'] for r in d.readouts if r['ship'] not in gone and
+             count({'ships': {0: r.get('items', [])}}) != count({'ships': {0: plan_items['ships'].get(r['ship'], [])}})]
+    print('data/items.json and data/ships.json now hold the plan (%d hulls placed differently; old files in *.bak).' % moved)
+    new_gone = sorted(n for n in gone if not d.ships[n].destroyed)
+    if new_gone:
+        print('Dismantled %s (out of the fleets in the plan; the hulls stay as spares); to spare: %s.' % (
+            ', '.join(new_gone), ', '.join(to_spare) or 'no items'))
+    if stale:
+        print('Readouts taken with other items, to retake when you can: ' + ', '.join(stale))
+    names.sync(args.data, args.out)
+
+
+def cmd_rename(args):
+    """Name the copies of each hull by their levels (nsalib/names.py), in data/ and out/."""
+    if not names.sync(args.data, args.out):
+        print('Every ship name matches its level already.')
+
+
+def main():
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors='replace')
+        except Exception:
+            pass
+    ap = argparse.ArgumentParser(description='Nova Space Armada fleet planner')
+    ap.add_argument('--data', default=DATA, help='data folder (default: data)')
+    ap.add_argument('--out', default=OUT, help='output folder (default: out)')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    p = sub.add_parser('check', help='check the data files and compare the model with data/readouts.json')
+    p.add_argument('--all', action='store_true', help='list every readout that differs, also the near ones')
+    p.add_argument('--close', type=float, default=0.003, help='share that counts as near (default 0.003 = 0.3%%)')
+    p = sub.add_parser('simulate', help='fight simulation of the current fleets')
+    p.add_argument('--fleet', type=int)
+    sub.add_parser('calibrate', help='fit the opponent model to data/fights/*.json')
+    sub.add_parser('bonuses', help='research, talents, manuals and admiral leadership, with levels and totals')
+    p = sub.add_parser('research-order', help='which research level to do next, in order, for the fleets')
+    p.add_argument('--steps', type=int, help='at most this many levels (default: all that help)')
+    p.add_argument('--from-plan', action='store_true', help='for the fleets of out/plan.json instead of the current ones')
+    p = sub.add_parser('optimize', help='search for better line-ups and fittings')
+    p.add_argument('--minutes', type=float, default=0, help='stop after this many minutes (default: run until Ctrl+C)')
+    p.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    p.add_argument('--watch', action='store_true', help='restart when a data file changes')
+    p.add_argument('--no-ranks', action='store_true', help='ignore out/ship_ranks.json: fleets by damage alone')
+    p = sub.add_parser('upgrades', help='what to level next')
+    for r in upgrades.RES:
+        p.add_argument('--' + r.replace('_', '-'), dest=r, type=float, help='%s you have' % upgrades.LABEL[r])
+    p.add_argument('--only', choices=['items', 'hulls'])
+    p.add_argument('--steps', type=int, help='at most this many level-ups (default: until the budget runs out; 200 '
+                   'for a ranking without budget)')
+    p.add_argument('--from-plan', action='store_true', help='start from out/plan.json instead of the current fleets')
+    p.add_argument('--no-ranks', action='store_true', help='ignore out/ship_ranks.json: value upgrades by fleet gain alone')
+    p.add_argument('--redo-from', type=int, metavar='N', help='keep lines before N of out/upgrades.json (as done, their '
+                   'costs paid) and plan the rest again with its budget, e.g. after a rule changed')
+    for nm in ('admirals-upgrade', 'admirals_upgrade'):
+        p = sub.add_parser(nm, help='best skill and formation upgrades per admiral: admirals-upgrade Jane=500 Elena=200' if nm == 'admirals-upgrade' else None)
+        p.add_argument('budget', nargs='*', metavar='ADMIRAL=PACKS', help='Memory Expansion Packs per admiral (default: memory in admirals.json)')
+        for r in admiral_plan.SHARED:
+            p.add_argument('--' + r, type=float, help='%s you have (default: enough)' % admiral_plan.LABEL[r])
+        p.add_argument('--from-plan', action='store_true', help='plan for the fleets of out/plan.json')
+    p = sub.add_parser('apply-plan', help='make out/plan_items.json and plan_ships.json the data, once the moves are made')
+    p.add_argument('--force', action='store_true', help='apply even if data/items.json changed since the plan was made')
+    p.add_argument('--keep-items', nargs='+', metavar='SHIP', help='ships whose item moves you skipped: they keep their '
+                   'items as data/items.json has them (their moves must only be among these ships)')
+    p = sub.add_parser('apply-admirals', help='write lines of out/admiral_upgrades.md you have done into data/admirals.json')
+    p.add_argument('lines', nargs='?', help='line numbers, e.g. 1-3, or all; without it, the list and what is applied')
+    p.add_argument('--again', action='store_true', help='apply a line even if it is marked applied')
+    p.add_argument('--prev', action='store_true', help='the lines of admiral_upgrades.prev.json, the list before the last '
+                   'admirals-upgrade run, kept when it had lines not applied')
+    p = sub.add_parser('apply-computers', help='write steps of out/computer_plan.md you have done into data/')
+    p.add_argument('lines', nargs='?', help='step numbers, e.g. 1-2, or all; without it, the list and what is applied')
+    p.add_argument('--again', action='store_true', help='apply a step even if it is marked applied')
+    p = sub.add_parser('dismantle', help='ships you dismantled in the game: their items go to spare, the hull stays a spare')
+    p.add_argument('ships', nargs='+', metavar='SHIP', help='ship names as in ships.json')
+    p = sub.add_parser('destroy', help='hulls you destroyed in the game: the planner no longer uses them')
+    p.add_argument('ships', nargs='+', metavar='SHIP', help='ship names as in ships.json')
+    p = sub.add_parser('apply-upgrades', help='write lines of out/upgrades.md you have done in the game into the data')
+    p.add_argument('lines', nargs='?', help='line numbers, e.g. 1-5,8, or all; without it, the list and what is applied')
+    p.add_argument('--again', action='store_true', help='apply a line even if it is marked applied')
+    p = sub.add_parser('set-level', help='write one level-up into the data: set-level SHIP ["ITEM LEVEL"] NEW_LEVEL')
+    p.add_argument('ship', help='ship name as in ships.json, or spare for a spare item')
+    p.add_argument('item', nargs='?', help='the item with its current level, as items.json writes it: "Gemini GRG 12" ("... ×2" for two copies)')
+    p.add_argument('to', type=int, help='the new level')
+    sub.add_parser('rename-hulls', help='name copies of one hull by their levels (set-level, apply-upgrades and apply-plan do it too)')
+    p = sub.add_parser('fit-readouts', help='set base evasion, accuracy and hull resistance from data/readouts.json')
+    p.add_argument('--ship', nargs='*', help='only these ships (default: every readout)')
+    args = ap.parse_args()
+    {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
+     'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename}[args.cmd](args)
+
+
+if __name__ == '__main__':
+    main()

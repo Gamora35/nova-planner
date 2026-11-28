@@ -1,0 +1,2000 @@
+{
+ "_note": "Your hulls. hull_lv1: the hull primaries at level 1 (they grow in a straight line, the same past 60); chips: shield from chips, added to the hull. enhancements: all of the hull's enhancements, each with enabled (set it to true when you activate one) and what it adds on the ship screen (hp_pct 0.15 = +15% to the HP multiplier; attack.beam/kin/mis for directionality; evd/acu flat); promotes replaces the named enhancement's value; skill replaces values of that skill while enabled; entries with only a _note aren't modelled. skills: what the ship does in a fight, without enhancements, only while it lives (target self unless given: fleet, fleet:DD, self+fleet:FF; condition: count:DD==3, has:CL, shield_up, ships>=9); flagship_skill: only from the flagship slot. base: evasion and accuracy of the hull itself, fitted to your readouts. adjust: small corrections to a multiplier where the readout disagrees with the rules. hull_wr_shown: the hull resistance the Hulls tab shows at a level. A ship without base or hull_lv1 is not used.",
+ "ships": [
+  {
+   "name": "Undead Zeus",
+   "hull": "Undead Zeus",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": 1,
+   "position": "Flagship",
+   "leadership": 100,
+   "slots": {"Engine": "1M", "Weapons": "2L 2M 1S", "Armor": "1L 2M", "Units": "1L 1M 2S"},
+   "hull_lv1": {"hp": 26040.9, "shd": 14350.2, "armor": 134.09, "wr": 0.0216},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.2},
+    "Radar Precision": {"enabled": true, "acu": 2000.0, "since": "2026-11-04"},
+    "Enhance Speeding Strike skill": {
+     "enabled": true,
+     "skill": "Speeding Strike",
+     "damage.beam": 0.16,
+     "damage": 0.18,
+     "_note": "fleet Laser Damage +8% → +16%, overall +9% → +18%",
+     "since": "2026-11-22"
+    },
+    "Beam Directionality": {"enabled": false, "attack.beam": 1.1},
+    "Standard Interference": {"enabled": false, "evd": 2000.0},
+    "Enhance Synced Volley skill": {
+     "enabled": false,
+     "skill": "Synced Volley",
+     "volley": 0.3444,
+     "_note": "every 9 s instead of 18 s (from the enhancement page)"
+    }
+   },
+   "skills": {
+    "Synced Volley": {"volley": 0.1722, "_note": "extra strike with all weapons every 18 s at 310% of weapon damage"},
+    "Bidirection Restraint": {"damage_vs.CL": 0.51, "damage_vs.BB": 0.51},
+    "Energy Track": {
+     "acu.beam": 1900,
+     "_note": "accuracy +1,900 for this ship's laser weapons (confirmed in the game, Nov 2; the Hulls tab spells it Enery Track)"
+    }
+   },
+   "flagship_skill": {"Speeding Strike": {"target": "fleet", "damage.beam": 0.08, "damage": 0.09}},
+   "adjust": {
+    "res_pct": 0.0095,
+    "_note": "its readout 203/805/323 needs resistance x1.2695 instead of the rules' 1.26 (items confirmed Nov 1); cause unknown"
+   },
+   "base": {"evd": 0.0, "acu": 456.0},
+   "check": ""
+  },
+  {
+   "name": "Nebula Lv75",
+   "hull": "Nebula",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": 3,
+   "position": "Rear 1",
+   "leadership": 92,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 18971.9, "shd": 17605.9, "armor": 164.13, "wr": 0.0099},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.85},
+    "Enhance Tangible Layer skill": {"enabled": true, "skill": "Tangible Layer", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5, "_note": "Shield +100%; the game shows +150% (you, Nov 1)"},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Tangible Layer": {"armor_pct": 0.28}},
+   "flagship_skill": {"Photon Guidance": {"target": "fleet", "damage.beam": 0.08}},
+   "base": {"evd": 5.0, "acu": 241.0},
+   "check": ""
+  },
+  {
+   "name": "Hunter",
+   "hull": "Hunter",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": 1,
+   "position": "Front 2",
+   "leadership": 140,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M 1S", "Armor": "1L 2M 2S", "Units": "1L 2M 1S"},
+   "hull_lv1": {"hp": 29296, "shd": 19285.6, "armor": 159.04, "wr": 0.0683},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.85},
+    "Enhance Calculated Interception skill": {"enabled": false, "skill": "Calculated Interception", "evd": 2000.0, "_note": "Evasion +900 → +2,000 in combat"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-11-24"},
+    "Standard Interference": {"enabled": false, "evd": 1300.0},
+    "Enhance Tangible Layer skill": {"enabled": false, "skill": "Tangible Layer", "armor_pct": 1.0, "_note": "Armor +46% → +100% in combat"}
+   },
+   "skills": {
+    "Tangible Layer": {"armor_pct": 0.46},
+    "Calculated Interception": {"evd": 900.0},
+    "Forced Invasion": {"target": "fleet:DD", "final_damage": 0.28}
+   },
+   "flagship_skill": {"Cruiser Dissection": {"target": "fleet", "damage_vs.CL": 0.08}},
+   "base": {"evd": 480.0, "acu": 5.0},
+   "check": ""
+  },
+  {
+   "name": "Musca Borealis",
+   "hull": "Musca Borealis",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": 2,
+   "position": "Front 3",
+   "leadership": 92,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 24815.4, "shd": 10570.4, "armor": 114.9, "wr": 0.0109},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8},
+    "Enhance Guidance System skill": {"enabled": true, "skill": "Guidance System", "acu": 1600.0, "_note": "Accuracy +800 → +1,600 in combat"},
+    "Adjustable Fibre": {"enabled": true, "res_pct": 1.0},
+    "Radar Disruptor": {"enabled": true, "evd": 650.0, "acu": 650.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.42,
+     "_note": "HP damage taken −23% → −42% in combat",
+     "since": "2026-11-02"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Engine Preload": {"_note": "fleet FTL +12%: travel speed, no effect in a fight"}},
+   "base": {"evd": 5.0, "acu": 245.0},
+   "check": ""
+  },
+  {
+   "name": "Ophion (enhanced)",
+   "hull": "Ophion",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": null,
+   "position": null,
+   "leadership": 54,
+   "slots": {"Engine": "1M", "Weapons": "2M 5S", "Armor": "2M 3S", "Units": "1M 4S"},
+   "hull_lv1": {"hp": 15505.2, "shd": 35911.7, "armor": 83.68, "wr": 0.0236},
+   "enhancements": {
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8},
+    "Enhance Guidance System skill": {"enabled": true, "skill": "Guidance System", "acu": 1600.0, "_note": "Accuracy +800 → +1,600 in combat"},
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
+    "Radar Disruptor": {"enabled": true, "evd": 650.0, "acu": 650.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −23% → −40% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Interconnected Matrix": {"target": "fleet", "damage.mis": 0.08}},
+   "base": {"evd": 0.0, "acu": 295.0},
+   "check": "",
+   "destroyed": true
+  },
+  {
+   "name": "Yz",
+   "hull": "Yz",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 65,
+   "fleet": 3,
+   "position": "Flagship",
+   "leadership": 110,
+   "slots": {"Engine": "1M", "Weapons": "2L 2M 3S", "Armor": "1L 2M 1S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 18654.7, "shd": 45155, "armor": 162.71, "wr": 0.0553},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.0},
+    "Beam Directionality": {"enabled": false, "attack.beam": 1.1},
+    "Enhance Impaling Force": {
+     "enabled": false,
+     "skill": "Impaling Force, fleet part",
+     "final_damage": 0.22,
+     "_note": "armor penetration +28% (as now) and +22% final damage for the fleet's frigates, destroyers and cruisers"
+    },
+    "Standard Interference": {"enabled": false, "evd": 1600.0},
+    "Radar Precision": {"enabled": false, "acu": 2000.0},
+    "Enhance Energy Amplification skill": {
+     "enabled": false,
+     "skill": "Energy Amplification",
+     "damage.beam": 1.3,
+     "_note": "Laser Damage +40% → +130% in combat"
+    }
+   },
+   "skills": {
+    "Energy Amplification": {"damage.beam": 0.4},
+    "Impaling Force": {"armor_pen": 0.28},
+    "Comprehensive Protection": {"dmg_taken_hp": -0.4, "dmg_taken_shd": -0.55},
+    "Impaling Force, fleet part": {"target": "fleet:FF/DD/CL", "_note": "with its enhancement"}
+   },
+   "flagship_skill": {"Force Deflection": {"target": "fleet", "dmg_taken": -0.07}},
+   "base": {"evd": 475.0, "acu": 3.6},
+   "check": ""
+  },
+  {
+   "name": "Kthaw'keth Lv70",
+   "hull": "Kthaw'keth",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 70,
+   "fleet": 1,
+   "position": "Rear 1",
+   "leadership": 85,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 12630.4, "shd": 28140.6, "armor": 65.85, "wr": 0.0335},
+   "enhancements": {
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.7},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.2},
+    "Efficient Firepower": {"enabled": true, "attack": 0.55},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 2.4},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 1.1},
+    "Enhance Tripled Firepower skill": {
+     "enabled": true,
+     "skill": "Tripled Firepower",
+     "final_damage": 0.34,
+     "_note": "all DD Final Damage +12% → +34% if exactly 3 DD"
+    }
+   },
+   "skills": {
+    "Tripled Firepower": {
+     "target": "fleet:DD",
+     "condition": "count:DD==3",
+     "final_damage": 0.12,
+     "_note": "(enhanced): exactly 3 destroyers"
+    },
+    "Entirety Shield": {"target": "fleet:DD", "dmg_taken_from.CL": -0.12, "dmg_taken_from.BB": -0.12, "dmg_taken_from.DN": -0.12}
+   },
+   "flagship_skill": {"Cruiser Dissection": {"target": "fleet", "damage_vs.CL": 0.06}},
+   "base": {"evd": 0.0, "acu": 2.5},
+   "check": ""
+  },
+  {
+   "name": "Pyxis",
+   "hull": "Pyxis",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": 1,
+   "position": "Main 1",
+   "leadership": 56,
+   "slots": {"Engine": "1M", "Weapons": "4M 1S", "Armor": "2M 2S", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 19354.8, "shd": 5354.4, "armor": 81.22, "wr": 0.0074},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8},
+    "Shield Refill": {"enabled": true, "shd_pct": 2.2},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.28,
+     "_note": "HP damage taken −16% → −28% in combat"
+    },
+    "Radar Disruptor": {"enabled": true, "evd": 650.0, "acu": 650.0},
+    "Enhance Quantum Fire Control skill": {
+     "enabled": true,
+     "skill": "Quantum Fire Control",
+     "damage": 1.1,
+     "_note": "Damage +40% → +110% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {
+    "Quantum Fire Control": {"damage": 0.4},
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.16},
+    "Solidified Shield": {"shd_pct": 0.6}
+   },
+   "flagship_skill": {"Directed Attack": {"target": "fleet", "damage_vs.CL": 0.08, "damage_vs.BB": 0.08}},
+   "base": {"evd": 480.0, "acu": 5.0},
+   "check": ""
+  },
+  {
+   "name": "Argo Lv80 #2",
+   "hull": "Argo",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 80,
+   "fleet": 1,
+   "position": "Main 2",
+   "leadership": 60,
+   "slots": {"Engine": "1M", "Weapons": "4M 1S", "Armor": "3M", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 13441.1, "shd": 7839.8, "armor": 159.32, "wr": 86.1602},
+   "hull_wr_shown": {"level": 80, "wr": 300},
+   "chips": {"shd": 25000, "_note": "5 chips: 25k basic shield, added before the shield multiplier"},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.5},
+    "Beam Directionality": {"enabled": true, "attack.beam": 1.2},
+    "Radar Precision": {"enabled": true, "acu": 2000.0},
+    "Enhance Neutron Ray": {
+     "enabled": true,
+     "skill": "Neutron Ray",
+     "armor_pen.beam": 0.3,
+     "res_pen.beam": 0.3,
+     "_note": "laser armor and resistance penetration +30% in combat"
+    },
+    "Shield Refill": {"enabled": true, "shd_pct": 2.0},
+    "Enhance Laser Subcannon skill": {
+     "enabled": true,
+     "skill": "Laser Subcannon",
+     "strike_every.beam": 13,
+     "_note": "a strike every 13 laser attacks instead of 28"
+    }
+   },
+   "skills": {
+    "Laser Subcannon": {
+     "strike.beam": 28000,
+     "strike_per_level.beam": 2090,
+     "strike_every.beam": 28,
+     "_note": "guaranteed subweapon strike of 28,000 + 2,090 per ship level laser damage after every 28 laser attacks of the ship (all laser slots counted together); damage bonuses count, attack bonuses not"
+    },
+    "Neutron Ray": {"armor_pen.beam": 0.3, "_note": "enhanced", "res_pen.beam": 0.3},
+    "Gritted Control": {"damage_vs.FF": 0.62, "damage_vs.DD": 0.62, "damage_vs.CL": 0.62},
+    "Chips (level 5)": {"damage": 0.25, "_note": "chips level 5", "dmg_taken": -0.2}
+   },
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.08}},
+   "base": {"evd": 0.0, "acu": 3.0},
+   "check": ""
+  },
+  {
+   "name": "Apollo-Indus",
+   "hull": "Apollo-Indus",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": true,
+   "level": 61,
+   "fleet": 3,
+   "position": "Main 3",
+   "leadership": 62,
+   "slots": {"Engine": "1M", "Weapons": "3M 3S", "Armor": "2M 1S", "Units": "2M 3S"},
+   "hull_lv1": {"hp": 15575.4, "shd": 26740, "armor": 87.05, "wr": 0.0371},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.6},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 1.2, "_note": "Damage +45% → +120% in combat"},
+    "Efficient Firepower": {"enabled": true, "attack": 1.0, "_note": "Attack +100%; Hulls tab, active (you, Nov 1)"},
+    "Enhance Damage Link skill": {
+     "enabled": false,
+     "skill": "Damage Link",
+     "damage": 1.0,
+     "_note": "Damage +30% → +100% with 2+ destroyers in the fleet"
+    },
+    "Shield Refill": {"enabled": true, "shd_pct": 2.5, "since": "2026-11-23"},
+    "Unlock Specialized Defense skill": {
+     "enabled": false,
+     "skill": "Specialized Defense",
+     "dmg_taken_from.CL": -0.15,
+     "dmg_taken_from.BB": -0.15,
+     "dmg_taken_from.DN": -0.15,
+     "_note": "the fleet's destroyers take 15% less damage from cruisers, battleships and dreadnoughts"
+    }
+   },
+   "skills": {
+    "Enhanced Firepower": {"damage": 0.45},
+    "Damage Link": {"condition": "count:DD>=2", "damage": 0.3},
+    "Specialized Defense": {"target": "fleet:DD", "_note": "unlocked by its enhancement"}
+   },
+   "flagship_skill": {"Group Ambush": {"target": "fleet", "acu": 400}},
+   "base": {"evd": 5.0, "acu": 383.3},
+   "check": ""
+  },
+  {
+   "name": "Gloon Lv44",
+   "hull": "Gloon",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 44,
+   "fleet": 2,
+   "position": "Front 1",
+   "leadership": 83,
+   "slots": {"Engine": "1L", "Weapons": "2L 1M 1S", "Armor": "1L 1M 2S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 11400.7, "shd": 6031, "armor": 112.41, "wr": 0.0551},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.6},
+    "Efficient Firepower": {"enabled": true, "attack": 0.55},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 1.1},
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.7},
+    "Promote Appendant Armor": {"enabled": true, "promotes": "Appendant Armor", "armor_pct": 1.4},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −20% → −40% in combat"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.2},
+    "Combined Powder": {"target": "self+fleet:FF", "condition": "count:FF>=2", "final_damage": 0.15}
+   },
+   "flagship_skill": {"Directed Attack": {"target": "fleet", "damage_vs.DD": 0.06, "damage_vs.CL": 0.06}},
+   "base": {"evd": 5.0, "acu": 5.0},
+   "check": ""
+  },
+  {
+   "name": "Crescent",
+   "hull": "Crescent",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 60,
+   "fleet": 1,
+   "position": "Front 1",
+   "leadership": 162,
+   "slots": {"Engine": "1L", "Weapons": "2L 1M 2S", "Armor": "2L 3M", "Units": "1L 3M 1S"},
+   "hull_lv1": {"hp": 30309.8, "shd": 7629.7, "armor": 201.59, "wr": 0.0464},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.9},
+    "Efficient Firepower": {"enabled": true, "attack": 1.1, "since": "2026-11-19"},
+    "Enhance Strategic Maneuver skill": {
+     "enabled": false,
+     "skill": "Strategic Maneuver",
+     "evd": 719.5556,
+     "_note": "+9 → +19 Evasion per 10 Comprehensive Rating"
+    },
+    "Standard Interference": {"enabled": false, "evd": 1500.0},
+    "Defense Optimization": {"enabled": false, "armor_pct": 0.45, "res_pct": 0.45},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 1.3, "_note": "Damage +50% → +130% in combat"}
+   },
+   "skills": {
+    "Enhanced Firepower": {"damage": 0.5},
+    "Strategic Maneuver": {"evd": 604, "_note": "500 + 9 per 10 Comprehensive Rating: +104 at level 40 (you, Nov 2); grows with the rating"},
+    "Tangible Layer": {"armor_pct": 0.48}
+   },
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.08}},
+   "base": {"evd": 410.0, "acu": 3.0},
+   "check": ""
+  },
+  {
+   "name": "Caelum Lv45",
+   "hull": "Caelum",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 45,
+   "fleet": 3,
+   "position": "Main 2",
+   "leadership": 54,
+   "slots": {"Engine": "1M", "Weapons": "4M", "Armor": "2M 2S", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 13826.4, "shd": 12809.8, "armor": 119.65, "wr": 57.1412},
+   "hull_wr_shown": {"level": 45, "wr": 136},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0},
+    "Kinetic Directionality": {"enabled": true, "attack.kin": 0.85},
+    "Enhance Calculated Interception skill": {"enabled": true, "skill": "Calculated Interception", "evd": 1900.0, "_note": "Evasion +845 → +1,900 in combat"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 845.0}},
+   "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.08}},
+   "base": {"evd": 5.0, "acu": 0.0},
+   "check": ""
+  },
+  {
+   "name": "Lam Lv30 #1",
+   "hull": "Lam",
+   "class": "BB",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": 4,
+   "position": "Main 2",
+   "leadership": 118,
+   "slots": {"Engine": "1L", "Weapons": "2L 2M 1S", "Armor": "2L 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 15601.6, "shd": 12448.2, "armor": 116.21, "wr": 0.1463},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Shield Refill": {"enabled": true, "shd_pct": 0.9},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.5},
+    "Promote Beam Directionality": {"enabled": true, "promotes": "Beam Directionality", "attack.beam": 1.0},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.5, "_note": "Damage +20% → +50% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.05}},
+   "base": {"evd": 5.0, "acu": 7.0},
+   "check": ""
+  },
+  {
+   "name": "Puck Lv60",
+   "hull": "Puck",
+   "class": "FF",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 60,
+   "fleet": 4,
+   "position": "Front 2",
+   "leadership": 37,
+   "slots": {"Engine": "1S", "Weapons": "2M 3S", "Armor": "2M 1S", "Units": "2M"},
+   "hull_lv1": {"hp": 15505.3, "shd": 6230.6, "armor": 58.27, "wr": 0.0521},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.2},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8},
+    "Radar Precision": {"enabled": true, "acu": 1200.0},
+    "Enhance Guidance System skill": {"enabled": true, "skill": "Guidance System", "acu": 1600.0, "_note": "Accuracy +800 → +1,600 in combat"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.1},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.42,
+     "_note": "HP damage taken −23% → −42% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Group Ambush": {"target": "fleet", "acu": 400}},
+   "base": {"evd": 5.0, "acu": 247.0},
+   "check": ""
+  },
+  {
+   "name": "Desolate Nesoi",
+   "hull": "Desolate Nesoi",
+   "class": "FF",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 65,
+   "fleet": 2,
+   "position": "Rear 1",
+   "leadership": 48,
+   "slots": {"Engine": "1S", "Weapons": "4M 2S", "Armor": "1M 1S", "Units": "2M 3S"},
+   "hull_lv1": {"hp": 9903.7, "shd": 31082, "armor": 77.5, "wr": 71.6993},
+   "hull_wr_shown": {"level": 42, "wr": 164},
+   "enhancements": {
+    "Shield Refill": {"enabled": true, "shd_pct": 1.8},
+    "Kinetic Directionality": {"enabled": true, "attack.kin": 1.0},
+    "Radar Precision": {"enabled": true, "acu": 1400.0},
+    "Capacitance Augmentation": {"enabled": true, "hp_pct": 1.0, "shd_pct": 1.0},
+    "Enhance Weakness Assault skill": {
+     "enabled": false,
+     "skill": "Weakness Assault",
+     "damage_vs.unshielded": 1.1,
+     "_note": "Damage +40% → +110% to ships without shields"
+    },
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 1.1, "_note": "Damage +40% → +110% in combat"}
+   },
+   "skills": {
+    "Enhanced Firepower": {"damage": 0.4},
+    "Weakness Assault": {"damage_vs.unshielded": 0.4},
+    "Agile Maneuver": {"dmg_taken_from.CL": -0.35, "dmg_taken_from.BB": -0.35}
+   },
+   "flagship_skill": {"Gunforce Dominance": {"target": "fleet", "damage.M": 0.12, "_note": "medium weapons"}},
+   "base": {"evd": 5.0, "acu": -1.0},
+   "check": ""
+  },
+  {
+   "name": "Demeter Lv65",
+   "hull": "Demeter",
+   "class": "FF",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 65,
+   "fleet": 2,
+   "position": "Rear 2",
+   "leadership": 37,
+   "slots": {"Engine": "1S", "Weapons": "1M 5S", "Armor": "1M 4S", "Units": "1M 4S"},
+   "hull_lv1": {"hp": 8855.6, "shd": 21594.7, "armor": 80.51, "wr": 68.7004},
+   "hull_wr_shown": {"level": 40, "wr": 153},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.2},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8},
+    "Enhance Safety Sanctuary skill": {"enabled": true, "skill": "Safety Sanctuary", "damage": 0.59, "_note": "Damage +26% → +59% if Shield active"},
+    "Radar Precision": {"enabled": true, "acu": 1200.0},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.1},
+    "Enhance Enhanced Firepower skill": {
+     "enabled": true,
+     "skill": "Enhanced Firepower",
+     "damage": 0.55,
+     "_note": "Damage +25% → +55% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {
+    "Enhanced Firepower": {"damage": 0.25},
+    "Safety Sanctuary": {"condition": "shield_up", "damage": 0.26, "_note": "(enhanced): while its shield holds"}
+   },
+   "flagship_skill": {"Rallied Firepower": {"target": "fleet", "damage": 0.04}},
+   "base": {"evd": 5.0, "acu": 3.3},
+   "check": ""
+  },
+  {
+   "name": "Mycenae",
+   "hull": "Mycenae",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 38,
+   "fleet": 1,
+   "position": "Front 3",
+   "leadership": 151,
+   "slots": {"Engine": "1L", "Weapons": "2L 3M 2S", "Armor": "1L 3M 1S", "Units": "1L 2M 2S"},
+   "hull_lv1": {"hp": 24710.3, "shd": 6616.1, "armor": 260.77, "wr": 0.0039},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 0.9},
+    "Kinetic Directionality": {"enabled": false, "attack.kin": 1.0},
+    "Enhance Ultra-defense Protocol skill": {
+     "enabled": false,
+     "skill": "Ultra-defense Protocol",
+     "res_pct": 0.82,
+     "_note": "Overall resistance +36% → +82% in combat"
+    },
+    "Radar Precision": {"enabled": false, "acu": 1800.0},
+    "Adjustable Fibre": {"enabled": false, "res_pct": 1.1},
+    "Enhance Kinetic Entanglement skill": {
+     "enabled": false,
+     "skill": "Kinetic Entanglement",
+     "damage.kin": 1.35,
+     "_note": "Kinetic damage +60% → +135% in combat"
+    }
+   },
+   "skills": {
+    "Kinetic Entanglement": {"damage.kin": 0.6},
+    "Ultra-defense Protocol": {"res_pct": 0.36},
+    "Mega Cannon": {"mega_cannon": 2.889, "_note": "every 9 s 260 damage per 10 kinetic resistance"}
+   },
+   "flagship_skill": {"Force Deflection": {"target": "fleet", "dmg_taken": -0.04}},
+   "base": {"evd": 0.0, "acu": 299.3},
+   "check": ""
+  },
+  {
+   "name": "Vida Lv30 #1",
+   "hull": "Vida",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": 5,
+   "position": "Front 1",
+   "leadership": 80,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 15932.3, "shd": 6031, "armor": 65.84, "wr": 0.0635},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Promote Airtight Structure": {"enabled": true, "promotes": "Airtight Structure", "hp_pct": 1.0},
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Radar Disruptor": {"enabled": true, "evd": 350.0, "acu": 350.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken -19% → -38% in combat (the ship screen; the enhancement page says -30%)"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.19, "_note": "HP damage taken -19% in combat"},
+    "Guidance System": {"acu": 800}
+   },
+   "flagship_skill": {"Rapid Response": {"target": "fleet", "evd": 350}},
+   "base": {"evd": 5.0, "acu": 3.0},
+   "check": ""
+  },
+  {
+   "name": "Troy",
+   "hull": "Troy",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 75,
+   "fleet": 2,
+   "position": "Main 1",
+   "leadership": 62,
+   "slots": {"Engine": "1M", "Weapons": "1L 2M 2S", "Armor": "1L 1M 1S", "Units": "2M 2S"},
+   "hull_lv1": {"hp": 18690.5, "shd": 51502.4, "armor": 84.12, "wr": 0.0609},
+   "enhancements": {
+    "Standard Interference": {"enabled": true, "evd": 2000.0, "since": "2026-11-22"},
+    "Missile Directionality": {"enabled": true, "attack.mis": 1.2, "since": "2026-11-27"},
+    "Enhance Interference Overdrive skill": {
+     "enabled": false,
+     "skill": "Interference Overdrive",
+     "evd_pct": 0.065,
+     "evd_pct_per_level": 0.004,
+     "_note": "evasion +6.5% + 0.4% per ship level in combat"
+    },
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.3},
+    "Radar Precision": {"enabled": false, "acu": 2000.0},
+    "Enhance Missile Subcannon skill": {
+     "enabled": false,
+     "skill": "Missile Subcannon",
+     "strike_every.mis": 9,
+     "_note": "a strike every 9 missile attacks instead of 20"
+    }
+   },
+   "skills": {
+    "Missile Subcannon": {
+     "strike.mis": 70000,
+     "strike_per_level.mis": 5090,
+     "strike_every.mis": 20,
+     "_note": "guaranteed subweapon strike of 70,000 + 5,090 per ship level missile damage after every 20 missile attacks of the ship (all missile slots counted together); damage bonuses count, attack bonuses not"
+    },
+    "Interference Overdrive": {"evd_pct": 0.03, "evd_pct_per_level": 0.0014, "_note": "evasion +3% + 0.14% per ship level in combat"},
+    "Missile Sanction": {"damage_hp_shielded.mis": 0.8, "_note": "missile damage to HP +80% while the target's shield holds"}
+   },
+   "flagship_skill": {"Battleship Dissection": {"target": "fleet", "damage_vs.BB": 0.08}},
+   "base": {"evd": 352.0, "acu": 1.0},
+   "check": ""
+  },
+  {
+   "name": "Ophion Lv42",
+   "hull": "Ophion",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 42,
+   "fleet": 3,
+   "position": "Front 2",
+   "leadership": 54,
+   "slots": {"Engine": "1M", "Weapons": "2M 5S", "Armor": "2M 3S", "Units": "1M 4S"},
+   "hull_lv1": {"hp": 15503.2, "shd": 35911.7, "armor": 83.81, "wr": 0.0878},
+   "enhancements": {
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8},
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
+    "Radar Disruptor": {"enabled": true, "evd": 650.0, "acu": 650.0},
+    "Enhance Guidance System skill": {
+     "enabled": true,
+     "skill": "Guidance System",
+     "acu": 1600.0,
+     "_note": "Accuracy +800 → +1,600 in combat",
+     "since": "2026-11-22"
+    },
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −23% → −40% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Interconnected Matrix": {"target": "fleet", "damage.mis": 0.08}},
+   "base": {"evd": -3.0, "acu": 182.1},
+   "check": ""
+  },
+  {
+   "name": "Agony Hecate",
+   "hull": "Agony Hecate",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 72,
+   "fleet": 3,
+   "position": "Front 3",
+   "leadership": 156,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M 1S", "Armor": "1L 2M", "Units": "2L 2M 2S"},
+   "hull_lv1": {"hp": 23660.6, "shd": 54425, "armor": 221.42, "wr": 0.0321},
+   "enhancements": {
+    "Shield Refill": {"enabled": false, "shd_pct": 2.0},
+    "Beam Directionality": {"enabled": false, "attack.beam": 1.1},
+    "Enhance Weakness Assault skill": {
+     "enabled": false,
+     "skill": "Weakness Assault",
+     "damage_vs.unshielded": 0.9,
+     "_note": "Damage +40% → +90% to ships without shields"
+    },
+    "Radar Disruptor": {"enabled": false, "evd": 1400.0, "acu": 1900.0},
+    "Capacitance Augmentation": {"enabled": false, "hp_pct": 1.0, "shd_pct": 2.0},
+    "Enhance Energy Amplification skill": {
+     "enabled": false,
+     "skill": "Energy Amplification",
+     "damage.beam": 1.2,
+     "_note": "laser damage +50% → +120% in combat"
+    }
+   },
+   "skills": {
+    "Energy Amplification": {"damage.beam": 0.5},
+    "Weakness Assault": {"damage_vs.unshielded": 0.4},
+    "Self-adaptive Shield": {"dmg_taken_shd": -0.75, "dmg_taken_hp": -0.2}
+   },
+   "flagship_skill": {"Advanced Defense": {"target": "fleet", "dmg_taken_shd": -0.12}},
+   "base": {"evd": 280.0, "acu": 85.0},
+   "check": ""
+  },
+  {
+   "name": "Chthonians",
+   "hull": "Chthonians",
+   "class": "DD",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 32,
+   "fleet": 5,
+   "position": "Main 1",
+   "leadership": 45,
+   "slots": {"Engine": "1M", "Weapons": "3M 1S", "Armor": "2M 1S", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 9195, "shd": 7325, "armor": 68.5, "wr": 0.4619},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Shield Refill": {"enabled": true, "shd_pct": 0.9},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Radar Precision": {"enabled": true, "acu": 700.0},
+    "Promote Radar Precision": {"enabled": true, "promotes": "Radar Precision", "acu": 1400.0},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.4, "_note": "Damage +20% → +40% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Energy Counteraction": {"target": "fleet", "damage.beam": 0.06}},
+   "base": {"evd": 5.0, "acu": 5.0},
+   "check": ""
+  },
+  {
+   "name": "Posvist",
+   "hull": "Posvist",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": null,
+   "position": null,
+   "leadership": 80,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 12602.1, "shd": 10050.9, "armor": 93.81, "wr": 0.0616},
+   "enhancements": {
+    "Radar Precision": {"enabled": true, "acu": 700.0},
+    "Missile Directionality": {"enabled": true, "attack.mis": 0.5},
+    "Promote Missile Directionality": {"enabled": true, "promotes": "Missile Directionality", "attack.mis": 1.0},
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.5},
+    "Promote Appendant Armor": {"enabled": true, "promotes": "Appendant Armor", "armor_pct": 1.0},
+    "Enhance Enhanced Firepower skill": {
+     "enabled": true,
+     "skill": "Enhanced Firepower",
+     "damage": 0.5,
+     "_note": "Damage +25% → +50% in combat (confirmed Nov 5)"
+    }
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Visualized Trajectory": {"target": "fleet", "damage.mis": 0.06}},
+   "base": {"evd": 5.0, "acu": 2.5},
+   "check": ""
+  },
+  {
+   "name": "Athena",
+   "hull": "Athena",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 34,
+   "fleet": 4,
+   "position": "Rear 2",
+   "leadership": 97,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 3S", "Armor": "1L 1M 2S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 19602.2, "shd": 65665, "armor": 114.74, "wr": 0.9678},
+   "enhancements": {
+    "Shield Refill": {"enabled": false, "shd_pct": 2.0},
+    "Efficient Firepower": {"enabled": false, "attack": 1.0},
+    "Enhance Armor Render": {
+     "enabled": false,
+     "skill": "Armor Render",
+     "armor_pen.kin": 0.25,
+     "res_pen.kin": 0.3,
+     "_note": "kinetic armor penetration +25% and resistance penetration +30% in combat"
+    },
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.3},
+    "Radar Precision": {"enabled": false, "acu": 1400.0},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 1.3, "_note": "Damage +50% → +130% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.5}, "Armor Render": {"armor_pen.kin": 0.25}, "Guidance System": {"acu": 1400}},
+   "flagship_skill": {"Cruiser Dissection": {"target": "fleet", "damage_vs.CL": 0.08}},
+   "base": {"evd": 305.0, "acu": 4.7},
+   "check": ""
+  },
+  {
+   "name": "Dogoda Lv33",
+   "hull": "Dogoda",
+   "class": "DD",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 33,
+   "fleet": 5,
+   "position": "Rear 1",
+   "leadership": 45,
+   "slots": {"Engine": "1M", "Weapons": "3M 1S", "Armor": "2M 1S", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 11611.1, "shd": 4410.5, "armor": 48.22, "wr": 0.1925},
+   "enhancements": {
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Promote Airtight Structure": {"enabled": true, "promotes": "Airtight Structure", "hp_pct": 1.0},
+    "Radar Disruptor": {"enabled": true, "evd": 350.0, "acu": 350.0},
+    "Promote Radar Disruptor": {"enabled": true, "promotes": "Radar Disruptor", "evd": 700.0, "acu": 700.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken -19% → -38% in combat (the ship screen; the enhancement page says -30%)"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.19, "_note": "HP damage taken -19% in combat"},
+    "Guidance System": {"acu": 800}
+   },
+   "flagship_skill": {"Frigate Dissection": {"target": "fleet", "damage_vs.FF": 0.06}},
+   "base": {"evd": 5.0, "acu": 0.0},
+   "check": ""
+  },
+  {
+   "name": "Nebula Lv31",
+   "hull": "Nebula",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 31,
+   "fleet": 4,
+   "position": "Front 1",
+   "leadership": 92,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 18970.9, "shd": 17604.8, "armor": 164.08, "wr": 0.0475},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.85},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0},
+    "Enhance Tangible Layer skill": {"enabled": true, "skill": "Tangible Layer", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5, "_note": "Shield +100%; the game shows +150% (you, Nov 1)"},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Tangible Layer": {"armor_pct": 0.28}},
+   "flagship_skill": {"Photon Guidance": {"target": "fleet", "damage.beam": 0.08}},
+   "base": {"evd": 5.0, "acu": 137.0},
+   "check": ""
+  },
+  {
+   "name": "Puck Lv35",
+   "hull": "Puck",
+   "class": "FF",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 35,
+   "fleet": 4,
+   "position": "Flagship",
+   "leadership": 37,
+   "slots": {"Engine": "1S", "Weapons": "2M 3S", "Armor": "2M 1S", "Units": "2M"},
+   "hull_lv1": {"hp": 15507.1, "shd": 6231.8, "armor": 58.12, "wr": 0.2027},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.2},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8, "_note": "Attack +80%; assumed from its reported DPS: please confirm"},
+    "Enhance Guidance System skill": {"enabled": false, "skill": "Guidance System", "acu": 1600.0, "_note": "Accuracy +800 → +1,600 in combat"},
+    "Appendant Armor": {"enabled": false, "armor_pct": 1.1},
+    "Radar Precision": {"enabled": false, "acu": 1200.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.42,
+     "_note": "HP damage taken −23% → −42% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Group Ambush": {"target": "fleet", "acu": 400}},
+   "base": {"evd": 2.0, "acu": 179.0},
+   "check": "Efficient Firepower +80% assumed from its reported DPS: confirm on its Hulls entry"
+  },
+  {
+   "name": "Sceptrum Lv37",
+   "hull": "Sceptrum",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 37,
+   "fleet": 2,
+   "position": "Main 2",
+   "leadership": 137,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M", "Armor": "1L 2M 2S", "Units": "1L 2M 1S"},
+   "hull_lv1": {"hp": 29679.2, "shd": 13056.6, "armor": 152.39, "wr": 51.6574},
+   "hull_wr_shown": {"level": 30, "wr": 98},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
+    "Kinetic Directionality": {"enabled": true, "attack.kin": 0.85},
+    "Enhance Guidance System skill": {
+     "enabled": true,
+     "skill": "Guidance System",
+     "acu": 1600.0,
+     "_note": "Accuracy +800 → +1,600 in combat",
+     "since": "2026-11-22"
+    },
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5},
+    "Radar Precision": {"enabled": true, "acu": 1200.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.42,
+     "_note": "HP damage taken −23% → −42% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.08}},
+   "base": {"evd": 2.0, "acu": -2.5},
+   "check": ""
+  },
+  {
+   "name": "Mechanical",
+   "hull": "Mechanical",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 60,
+   "fleet": 1,
+   "position": "Rear 2",
+   "leadership": 95,
+   "slots": {"Engine": "1M", "Weapons": "2L 2M", "Armor": "1L 2M", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 19706.2, "shd": 58625, "armor": 102.6, "wr": 71.3786},
+   "hull_wr_shown": {"level": 32, "wr": 141},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85, "since": "2026-11-22"},
+    "Appendant Armor": {"enabled": false, "armor_pct": 1.0},
+    "Enhance Calculated Interception skill": {"enabled": false, "skill": "Calculated Interception", "evd": 1900.0, "_note": "Evasion +845 → +1,900 in combat"},
+    "Shield Refill": {"enabled": false, "shd_pct": 2.2},
+    "Standard Interference": {"enabled": false, "evd": 1300.0},
+    "Enhance Enhanced Shield skill": {"enabled": false, "skill": "Solidified Shield", "shd_pct": 1.2, "_note": "Shield +40% → +120% in combat"}
+   },
+   "skills": {
+    "Solidified Shield": {"shd_pct": 0.4},
+    "Calculated Interception": {"evd": 845.0},
+    "Forced Invasion": {"target": "fleet:DD", "final_damage": 0.27}
+   },
+   "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.08}},
+   "base": {"evd": 0.0, "acu": -2.5},
+   "check": ""
+  },
+  {
+   "name": "Dygra",
+   "hull": "Dygra",
+   "class": "BB",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": 4,
+   "position": "Front 3",
+   "leadership": 118,
+   "slots": {"Engine": "1L", "Weapons": "2L 2M 1S", "Armor": "2L 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 19169.6, "shd": 7468.9, "armor": 86.87, "wr": 0.042},
+   "enhancements": {
+    "Standard Interference": {"enabled": true, "evd": 700.0},
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Shield Refill": {"enabled": true, "shd_pct": 0.9},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken −19% → −38% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.19}, "Guidance System": {"acu": 800}},
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.04}},
+   "base": {"evd": 5.0, "acu": 5.0},
+   "check": ""
+  },
+  {
+   "name": "Tigris Lv44",
+   "hull": "Tigris",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 44,
+   "fleet": 3,
+   "position": "Front 1",
+   "leadership": 137,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M", "Armor": "1L 2M 2S", "Units": "1L 2M 1S"},
+   "hull_lv1": {"hp": 22750.8, "shd": 65309.9, "armor": 203.18, "wr": 0.0236},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
+    "Missile Directionality": {"enabled": true, "attack.mis": 0.85},
+    "Enhance Precise Protection skill": {"enabled": true, "skill": "Precise Protection", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0},
+    "Enhance Quantum Fire Control skill": {
+     "enabled": true,
+     "skill": "Quantum Fire Control",
+     "damage": 0.55,
+     "_note": "Damage +25% → +55% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {"Quantum Fire Control": {"damage": 0.25}, "Precise Protection": {"armor_pct": 0.28}},
+   "flagship_skill": {"Interconnected Matrix": {"target": "fleet", "damage.mis": 0.08}},
+   "base": {"evd": 2.0, "acu": 115.5},
+   "check": ""
+  },
+  {
+   "name": "Sceptrum Lv31",
+   "hull": "Sceptrum",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 31,
+   "fleet": 4,
+   "position": "Front 4",
+   "leadership": 137,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M", "Armor": "1L 2M 2S", "Units": "1L 2M 1S"},
+   "hull_lv1": {"hp": 29679.2, "shd": 13056.6, "armor": 152.39, "wr": 50.6064},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85, "since": "2026-11-22"},
+    "Kinetic Directionality": {"enabled": false, "attack.kin": 0.85},
+    "Enhance Guidance System skill": {"enabled": false, "skill": "Guidance System", "acu": 1600.0, "_note": "Accuracy +800 → +1,600 in combat"},
+    "Shield Refill": {"enabled": false, "shd_pct": 1.5},
+    "Radar Precision": {"enabled": false, "acu": 1200.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.42,
+     "_note": "HP damage taken −23% → −42% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.08}},
+   "base": {"evd": 2.0, "acu": 0.0},
+   "check": "hull resistance taken from its readout (274 shown needs about 97 at level 30); the Hulls tab shows 98, which fits the Airtight one"
+  },
+  {
+   "name": "Ctoggha",
+   "hull": "Ctoggha",
+   "class": "FF",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 31,
+   "fleet": null,
+   "position": null,
+   "leadership": 31,
+   "slots": {"Engine": "1S", "Weapons": "2M 3S", "Armor": "1M 3S", "Units": "1M 2S"},
+   "hull_lv1": {"hp": 7417.7, "shd": 5910.4, "armor": 55.21, "wr": 0.0115},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Shield Refill": {"enabled": true, "shd_pct": 0.9},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.4, "_note": "Damage +20% → +40% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.2}},
+   "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.06}},
+   "base": {"evd": 5.0, "acu": 7.0},
+   "check": ""
+  },
+  {
+   "name": "Dogoda Lv32",
+   "hull": "Dogoda",
+   "class": "DD",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 32,
+   "fleet": null,
+   "position": null,
+   "leadership": 45,
+   "slots": {"Engine": "1M", "Weapons": "3M 1S", "Armor": "2M 1S", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 11611.1, "shd": 4410.5, "armor": 48.22, "wr": 0.1925},
+   "enhancements": {
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Promote Airtight Structure": {"enabled": true, "promotes": "Airtight Structure", "hp_pct": 1.0},
+    "Radar Disruptor": {"enabled": true, "evd": 350.0, "acu": 350.0},
+    "Promote Radar Disruptor": {"enabled": true, "promotes": "Radar Disruptor", "evd": 700.0, "acu": 700.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken -19% → -38% in combat (the ship screen; the enhancement page says -30%)"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.19, "_note": "HP damage taken -19% in combat"},
+    "Guidance System": {"acu": 800}
+   },
+   "flagship_skill": {"Frigate Dissection": {"target": "fleet", "damage_vs.FF": 0.06}},
+   "base": {"evd": 5.0, "acu": 97.5},
+   "check": ""
+  },
+  {
+   "name": "Leshy",
+   "hull": "Leshy",
+   "class": "FF",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": null,
+   "position": null,
+   "leadership": 34,
+   "slots": {"Engine": "1S", "Weapons": "3M 1S", "Armor": "2M 1S", "Units": "1M 2S"},
+   "hull_lv1": {"hp": 6785, "shd": 1175, "armor": 69.5, "wr": 0.2101},
+   "enhancements": {
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.6},
+    "Promote Beam Directionality": {"enabled": true, "promotes": "Beam Directionality", "attack.beam": 1.2},
+    "Radar Precision": {"enabled": true, "acu": 900.0},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.2},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 2.4},
+    "Enhance Synced Volley skill": {
+     "enabled": true,
+     "skill": "Synced Volley",
+     "volley": 0.0682,
+     "_note": "value unverified: check the enhancement page before switching it on (the skill is 90% every 24 s)",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {"Synced Volley": {"volley": 0.0375, "_note": "extra strike with every gun every 24 s at 90%"}},
+   "flagship_skill": {"Armed Nucleus": {"target": "fleet", "damage": 0.035}},
+   "base": {"evd": 5.0, "acu": 112.5},
+   "check": ""
+  },
+  {
+   "name": "Lura",
+   "hull": "Lura",
+   "class": "DN",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 34,
+   "fleet": 2,
+   "position": "Front 2",
+   "leadership": 185,
+   "slots": {"Engine": "1L", "Weapons": "3L 2M", "Armor": "2L 2M", "Units": "2L 1M"},
+   "hull_lv1": {"hp": 27161.9, "shd": 25201.7, "armor": 235.13, "wr": 0.0111},
+   "enhancements": {
+    "Shield Refill": {"enabled": false, "shd_pct": 1.5},
+    "Efficient Firepower": {"enabled": false, "attack": 0.8},
+    "Enhance Tangible Layer skill": {"enabled": false, "skill": "Tangible Layer", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
+    "Adjustable Fibre": {"enabled": false, "res_pct": 1.0},
+    "Airtight Structure": {"enabled": false, "hp_pct": 0.85},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Tangible Layer": {"armor_pct": 0.28}},
+   "flagship_skill": {"Group Barrier": {"target": "fleet", "damage_to_shield": 0.16}},
+   "base": {"evd": 117.0, "acu": 597.5},
+   "check": ""
+  },
+  {
+   "name": "Byagoona",
+   "hull": "Byagoona",
+   "class": "FF",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 31,
+   "fleet": null,
+   "position": null,
+   "leadership": 31,
+   "slots": {"Engine": "1S", "Weapons": "2M 3S", "Armor": "1M 3S", "Units": "1M 2S"},
+   "hull_lv1": {"hp": 9361.2, "shd": 3542.3, "armor": 38.83, "wr": 0.1867},
+   "enhancements": {
+    "Shield Refill": {"enabled": true, "shd_pct": 0.9},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Efficient Firepower": {"enabled": true, "attack": 0.45, "since": "2026-11-22"},
+    "Promote Efficient Firepower": {"enabled": false, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Radar Precision": {"enabled": true, "acu": 700.0, "since": "2026-11-22"},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken −15% → −30% in combat"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.19, "_note": "you, Nov 2"},
+    "Guidance System": {"acu": 800, "_note": "you, Nov 2"}
+   },
+   "flagship_skill": {"Force Deflection": {"target": "fleet", "dmg_taken": -0.035}},
+   "base": {"evd": 5.0, "acu": 201.0}
+  },
+  {
+   "name": "Koliada",
+   "hull": "Koliada",
+   "class": "DD",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 32,
+   "fleet": 5,
+   "position": "Front 2",
+   "leadership": 49,
+   "slots": {"Engine": "1M", "Weapons": "3M 1S", "Armor": "3M", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 8525, "shd": 2945, "armor": 82.5, "wr": 0.0158},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.6},
+    "Promote Airtight Structure": {"enabled": true, "promotes": "Airtight Structure", "hp_pct": 1.2},
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.7},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.2, "since": "2026-11-22"},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 2.4, "since": "2026-11-22"},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −20% → −40% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.2},
+    "Fortified Shield": {"condition": "count:DD==3", "dmg_taken": -0.2, "_note": "exactly 3 destroyers"}
+   },
+   "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.06}},
+   "base": {"evd": 5.0, "acu": 407.5},
+   "check": ""
+  },
+  {
+   "name": "Kaunuzoth",
+   "hull": "Kaunuzoth",
+   "class": "DN",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": null,
+   "position": null,
+   "leadership": 157,
+   "slots": {"Engine": "1L", "Weapons": "2L 3M", "Armor": "2L 1M", "Units": "2L 1M"},
+   "hull_lv1": {"hp": 18045, "shd": 14405, "armor": 134.5, "wr": 0.036},
+   "enhancements": {
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Radar Disruptor": {"enabled": false, "evd": 350.0, "acu": 350.0},
+    "Promote Radar Disruptor": {"enabled": false, "promotes": "Radar Disruptor", "evd": 700.0, "acu": 700.0},
+    "Adjustable Fibre": {"enabled": true, "res_pct": 0.5},
+    "Promote Adjustable Fibre": {"enabled": false, "promotes": "Adjustable Fibre", "res_pct": 1.0},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 0.4, "_note": "Damage +20% → +40% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Group Ambush": {"target": "fleet", "acu": 350}},
+   "base": {"evd": 5.0, "acu": 225.0},
+   "check": ""
+  },
+  {
+   "name": "Inpesca",
+   "hull": "Inpesca",
+   "class": "DD",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 31,
+   "fleet": null,
+   "position": null,
+   "leadership": 49,
+   "slots": {"Engine": "1M", "Weapons": "3M 2S", "Armor": "2M 1S", "Units": "2M 2S"},
+   "hull_lv1": {"hp": 11285, "shd": 4415, "armor": 51.5, "wr": 0.126},
+   "enhancements": {
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.7},
+    "Promote Appendant Armor": {"enabled": true, "promotes": "Appendant Armor", "armor_pct": 1.4},
+    "Efficient Firepower": {"enabled": true, "attack": 0.55},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 1.1},
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.6, "since": "2026-11-22"},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −20% → −40% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.2, "_note": "you, Nov 2"},
+    "Parallel Gunforce": {
+     "condition": "count:CL>=2",
+     "damage": 0.22,
+     "_note": "while at least 2 cruisers are left in the fight (you, Nov 2)"
+    }
+   },
+   "flagship_skill": {},
+   "base": {"evd": 3.0, "acu": 408.0},
+   "check": ""
+  },
+  {
+   "name": "Nebula Lv30",
+   "hull": "Nebula",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 30,
+   "fleet": 5,
+   "position": "Main 2",
+   "leadership": 92,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 18970.9, "shd": 17604.8, "armor": 164.08, "wr": 0.0197},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.85},
+    "Enhance Tangible Layer skill": {"enabled": false, "skill": "Tangible Layer", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
+    "Appendant Armor": {"enabled": false, "armor_pct": 1.0},
+    "Shield Refill": {"enabled": false, "shd_pct": 1.5, "_note": "Shield +100%; the game shows +150% (you, Nov 1)"},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Tangible Layer": {"armor_pct": 0.28}},
+   "flagship_skill": {"Photon Guidance": {"target": "fleet", "damage.beam": 0.08}},
+   "base": {"evd": -3.0, "acu": 137.0},
+   "check": ""
+  },
+  {
+   "name": "Lam Lv30 #2",
+   "hull": "Lam",
+   "class": "BB",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": 5,
+   "position": "Rear 2",
+   "leadership": 118,
+   "slots": {"Engine": "1L", "Weapons": "2L 2M 1S", "Armor": "2L 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 15605, "shd": 12455, "armor": 115.5, "wr": 0.3546},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Shield Refill": {"enabled": true, "shd_pct": 0.9},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.5},
+    "Promote Beam Directionality": {"enabled": true, "promotes": "Beam Directionality", "attack.beam": 1.0},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.5, "_note": "Damage +20% → +50% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.05}},
+   "base": {"evd": 2.0, "acu": -31.0},
+   "check": ""
+  },
+  {
+   "name": "Caelum Lv30",
+   "hull": "Caelum",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 30,
+   "fleet": 4,
+   "position": "Rear 1",
+   "leadership": 54,
+   "slots": {"Engine": "1M", "Weapons": "4M", "Armor": "2M 2S", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 13826.4, "shd": 12809.8, "armor": 119.65, "wr": 57.1412},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0},
+    "Kinetic Directionality": {"enabled": true, "attack.kin": 0.85},
+    "Enhance Calculated Interception skill": {"enabled": true, "skill": "Calculated Interception", "evd": 1900.0, "_note": "Evasion +845 → +1,900 in combat"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-11-24"},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5, "since": "2026-11-22"},
+    "Enhance Enhanced Firepower skill": {
+     "enabled": true,
+     "skill": "Enhanced Firepower",
+     "damage": 0.55,
+     "_note": "Damage +25% → +55% in combat",
+     "since": "2026-11-27"
+    }
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 845.0}},
+   "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.08}},
+   "base": {"evd": 5.0, "acu": 0.0},
+   "check": "spare hull at level 30, not assembled (Nov 16): hull values, skills and base copied from Caelum (enhanced); Airtight Structure, Kinetic Directionality and Enhance Calculated Interception (Nov 20) on"
+  },
+  {
+   "name": "Kthaw'keth Lv30",
+   "hull": "Kthaw'keth",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": 5,
+   "position": "Main 3",
+   "leadership": 85,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 12630.4, "shd": 28140.6, "armor": 65.85, "wr": 0.0335},
+   "enhancements": {
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.7},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.2, "since": "2026-11-22"},
+    "Efficient Firepower": {"enabled": true, "attack": 0.55, "since": "2026-11-22"},
+    "Promote Shield Refill": {"enabled": true, "promotes": "Shield Refill", "shd_pct": 2.4, "since": "2026-11-22"},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 1.1, "since": "2026-11-22"},
+    "Enhance Tripled Firepower skill": {
+     "enabled": true,
+     "skill": "Tripled Firepower",
+     "final_damage": 0.34,
+     "_note": "all DD Final Damage +12% → +34% if exactly 3 DD",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {
+    "Tripled Firepower": {
+     "target": "fleet:DD",
+     "condition": "count:DD==3",
+     "final_damage": 0.12,
+     "_note": "(enhanced): exactly 3 destroyers"
+    },
+    "Entirety Shield": {"target": "fleet:DD", "dmg_taken_from.CL": -0.12, "dmg_taken_from.BB": -0.12, "dmg_taken_from.DN": -0.12}
+   },
+   "flagship_skill": {"Cruiser Dissection": {"target": "fleet", "damage_vs.CL": 0.06}},
+   "base": {"evd": 5.0, "acu": 2.5},
+   "check": "spare hull at level 1, not assembled (Nov 4): hull values, skills and base copied from Kthaw'keth; all enhancements off"
+  },
+  {
+   "name": "Vida Lv30 #2",
+   "hull": "Vida",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": 5,
+   "position": "Flagship",
+   "leadership": 80,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 15932.3, "shd": 6031, "armor": 65.84, "wr": 0.0635},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.5},
+    "Promote Airtight Structure": {"enabled": true, "promotes": "Airtight Structure", "hp_pct": 1.0},
+    "Efficient Firepower": {"enabled": true, "attack": 0.45},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Radar Disruptor": {"enabled": true, "evd": 350.0, "acu": 350.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken -19% → -38% in combat (the ship screen; the enhancement page says -30%)"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.19, "_note": "HP damage taken -19% in combat"},
+    "Guidance System": {"acu": 800}
+   },
+   "flagship_skill": {"Rapid Response": {"target": "fleet", "evd": 350}},
+   "base": {"evd": 5.0, "acu": 3.0},
+   "check": "spare hull at level 1, not assembled (Nov 4): hull values, skills and base copied from Vida; all enhancements off"
+  },
+  {
+   "name": "Posvist (spare)",
+   "hull": "Posvist",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 1,
+   "fleet": null,
+   "position": null,
+   "leadership": 80,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 12602.1, "shd": 10050.9, "armor": 93.81, "wr": 0.0616},
+   "enhancements": {
+    "Radar Precision": {"enabled": true, "acu": 700.0},
+    "Missile Directionality": {"enabled": true, "attack.mis": 0.5},
+    "Promote Missile Directionality": {"enabled": true, "promotes": "Missile Directionality", "attack.mis": 1.0},
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.5},
+    "Promote Appendant Armor": {"enabled": true, "promotes": "Appendant Armor", "armor_pct": 1.0},
+    "Enhance Enhanced Firepower skill": {
+     "enabled": true,
+     "skill": "Enhanced Firepower",
+     "damage": 0.5,
+     "_note": "Damage +25% → +50% in combat (confirmed Nov 5)"
+    }
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Visualized Trajectory": {"target": "fleet", "damage.mis": 0.06}},
+   "base": {"evd": 5.0, "acu": 2.5},
+   "check": "spare hull at level 1, not assembled (Nov 16): hull values, skills and base copied from Posvist; fully enhanced",
+   "destroyed": true
+  },
+  {
+   "name": "Dzta'madr",
+   "hull": "Dzta'madr",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 51,
+   "fleet": 2,
+   "position": "Rear 3",
+   "leadership": 102,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M 2S", "Units": "1L 1M 2S"},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.2, "_note": "needs 1 Dzta'madr Battle Computer"},
+    "Efficient Firepower": {"enabled": false, "attack": 0.85},
+    "Enhance System Coordination skill": {
+     "enabled": false,
+     "skill": "System Coordination",
+     "armor_pct": 0.2,
+     "_note": "enable together with the fleet part below"
+    },
+    "Enhance System Coordination skill, fleet part": {"enabled": false, "skill": "System Coordination, fleet part", "dmg_taken_hp": -0.16},
+    "Appendant Armor": {"enabled": false, "armor_pct": 1.2},
+    "Standard Interference": {"enabled": false, "evd": 2000.0},
+    "Enhance Directed Attack skill": {"enabled": false, "skill": "Directed Attack", "damage_vs.CL": 0.4, "damage_vs.BB": 0.4}
+   },
+   "skills": {
+    "Directed Attack": {"target": "fleet", "damage_vs.CL": 0.15, "damage_vs.BB": 0.15},
+    "System Coordination": {"condition": "count:CL>=3", "armor_pct": 0.1, "_note": "also the fleet part below"},
+    "System Coordination, fleet part": {"target": "fleet:CL", "condition": "count:CL>=3", "dmg_taken_hp": -0.08},
+    "Protection Force": {
+     "_note": "the fleet takes -50% damage for the first 12 s of a fight, while Dzta'madr can't attack; the planner's fight model can't express a timed skill, so it is not modelled"
+    }
+   },
+   "flagship_skill": {"Group Ambush": {"target": "fleet", "acu": 450}},
+   "check": "hull values from its assembled Lv1 screen (Nov 8; HP 24K, shield 6.77K, armor 297, resistance 35 = class only); base accuracy from its reference screen (6.15K at Lv80 less its guns' average). Engine size from its FTL of 111.",
+   "hull_lv1": {"hp": 16551.7, "shd": 3077.3, "armor": 250.84, "wr": 0.0},
+   "base": {"evd": 150.0, "acu": 0.0}
+  },
+  {
+   "name": "Gloon Lv30",
+   "hull": "Gloon",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 30,
+   "fleet": null,
+   "position": null,
+   "leadership": 83,
+   "slots": {"Engine": "1L", "Weapons": "2L 1M 1S", "Armor": "1L 1M 2S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 11400.7, "shd": 6031, "armor": 112.41, "wr": 0.0551},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.6},
+    "Efficient Firepower": {"enabled": true, "attack": 0.55},
+    "Promote Efficient Firepower": {"enabled": true, "promotes": "Efficient Firepower", "attack": 1.1, "since": "2026-11-22"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 0.7, "since": "2026-11-22"},
+    "Promote Appendant Armor": {"enabled": true, "promotes": "Appendant Armor", "armor_pct": 1.4, "since": "2026-11-22"},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −20% → −40% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.2},
+    "Combined Powder": {"target": "self+fleet:FF", "condition": "count:FF>=2", "final_damage": 0.15}
+   },
+   "flagship_skill": {"Directed Attack": {"target": "fleet", "damage_vs.DD": 0.06, "damage_vs.CL": 0.06}},
+   "base": {"evd": 5.0, "acu": 5.0},
+   "check": "spare hull at level 1 (Nov 8): hull values, skills and base copied from Gloon (enhanced); all enhancements off"
+  },
+  {
+   "name": "Shadow Nox",
+   "hull": "Shadow Nox",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 52,
+   "fleet": 2,
+   "position": "Flagship",
+   "leadership": 110,
+   "slots": {"Engine": "1L", "Weapons": "1L 3M 3S", "Armor": "1L 2M 2S", "Units": "1L 1M 2S"},
+   "hull_lv1": {"hp": 18372.0, "shd": 102800.0, "armor": 76.0, "wr": 0.0},
+   "enhancements": {
+    "Radar Disruptor": {"enabled": false, "evd": 600.0, "acu": 1600.0, "_note": "needs 1 Shadow Nox Battle Computer"},
+    "Shield Refill": {"enabled": false, "shd_pct": 2.0},
+    "Enhance Pivot Forcefield skill": {
+     "enabled": false,
+     "skill": "Pivot Forcefield",
+     "damage.mis": 0.18,
+     "dmg_taken": -0.12,
+     "_note": "Speeding Strike: missile damage +9% → +18%, damage taken -6% → -12%"
+    },
+    "Missile Directionality": {"enabled": false, "attack.mis": 1.2},
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.4},
+    "Enhance Moderate Firepower skill": {
+     "enabled": false,
+     "skill": "Moderate Firepower",
+     "damage.M": 1.9,
+     "_note": "M-weapon damage +80% → +190% in combat"
+    }
+   },
+   "skills": {
+    "Moderate Firepower": {"damage.M": 0.8, "_note": "this ship's M-sized weapons +80% damage in combat"},
+    "Bidirection Restraint": {"damage_vs.CL": 0.73, "damage_vs.BB": 0.73},
+    "Targeted Impulse": {"acu.mis": 1350, "_note": "accuracy +1,350 for this ship's missile weapons in combat"}
+   },
+   "flagship_skill": {
+    "Pivot Forcefield": {
+     "target": "fleet",
+     "damage.mis": 0.09,
+     "dmg_taken": -0.06,
+     "_note": "fleet missile damage +9%, FTL +10%, damage taken -6% while flagship"
+    }
+   },
+   "base": {"evd": 157.0, "acu": 1.0},
+   "check": "spare hull at level 1, not assembled in a fleet (Nov 8). Hull values from its Hulls entry and Lv1 screen (HP 26.64K, shield 226K, armor 90, evasion 887, resistance 35); base accuracy from its reference screen (7.65K at Lv80 less its missiles' 4.5K, Dorado FC 20 and Radar Disruptor)."
+  },
+  {
+   "name": "Musca Borealis (spare)",
+   "hull": "Musca Borealis",
+   "class": "CL",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 30,
+   "fleet": null,
+   "position": null,
+   "leadership": 92,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 24815.4, "shd": 10570.4, "armor": 114.9, "wr": 0.0109},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.0},
+    "Efficient Firepower": {"enabled": false, "attack": 0.8},
+    "Enhance Guidance System skill": {"enabled": false, "skill": "Guidance System", "acu": 1600.0, "_note": "Accuracy +800 → +1,600 in combat"},
+    "Adjustable Fibre": {"enabled": false, "res_pct": 1.0},
+    "Radar Disruptor": {"enabled": false, "evd": 650.0, "acu": 650.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.42,
+     "_note": "HP damage taken −23% → −42% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Engine Preload": {"_note": "fleet FTL +12%: travel speed, no effect in a fight"}},
+   "base": {"evd": 5.0, "acu": 245.0},
+   "check": "spare hull at level 1, not assembled (Nov 16): hull values, skills and base copied from Musca Borealis; all enhancements off",
+   "destroyed": true
+  },
+  {
+   "name": "Dygra (spare)",
+   "hull": "Dygra",
+   "class": "BB",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 1,
+   "fleet": null,
+   "position": null,
+   "leadership": 118,
+   "slots": {"Engine": "1L", "Weapons": "2L 2M 1S", "Armor": "2L 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 19169.6, "shd": 7468.9, "armor": 86.87, "wr": 0.042},
+   "enhancements": {
+    "Standard Interference": {"enabled": false, "evd": 700.0},
+    "Efficient Firepower": {"enabled": false, "attack": 0.45},
+    "Shield Refill": {"enabled": false, "shd_pct": 0.9},
+    "Promote Efficient Firepower": {"enabled": false, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Promote Shield Refill": {"enabled": false, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken −19% → −38% in combat"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.19}, "Guidance System": {"acu": 800}},
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.04}},
+   "base": {"evd": 5.0, "acu": 5.0},
+   "check": "spare hull at level 1, not assembled (Nov 16): hull values, skills and base copied from Dygra; all enhancements off",
+   "destroyed": true
+  },
+  {
+   "name": "Antu'valu",
+   "hull": "Antu'valu",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 30,
+   "fleet": 4,
+   "position": "Main 1",
+   "leadership": 153,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M 2S", "Armor": "1L 2M 2S", "Units": "1L 2M 3S"},
+   "hull_lv1": {"hp": 27230.0, "shd": 20334.0, "armor": 213.6, "wr": 0.4},
+   "enhancements": {
+    "Radar Disruptor": {"enabled": false, "evd": 1400.0, "acu": 750.0, "_note": "needs 1 Antu'valu Battle Computer (you have 0)"},
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.3},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.77,
+     "_note": "HP damage taken -30% → -77% in combat"
+    },
+    "Missile Directionality": {"enabled": false, "attack.mis": 1.0},
+    "Adjustable Fibre": {"enabled": false, "res_pct": 1.1},
+    "Enhance Huge Firepower skill": {"enabled": false, "skill": "Huge Firepower", "damage.L": 1.6, "_note": "L-weapon damage +67% → +160% in combat"}
+   },
+   "skills": {
+    "Huge Firepower": {"damage.L": 0.67, "_note": "this ship's L-sized weapons +67% damage in combat"},
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.3, "_note": "HP damage taken -30% in combat"},
+    "Hardened Bullet": {
+     "shield_pen.mis": 0.35,
+     "_note": "shield penetration +35% for this ship's missile weapons in combat (counted as +35 points on the gun's own)"
+    }
+   },
+   "flagship_skill": {
+    "Gunforce Dominance": {"target": "fleet", "damage.L": 0.12, "_note": "L-sized weapons in the fleet +12% damage, only as flagship"}
+   },
+   "base": {"evd": 140.0, "acu": 85.0},
+   "check": "new hull at level 1, not assembled (Nov 15, photos IMG_1209-1221). Hull values from its Hulls entry (HP 27.23K, shield 20.33K, armor 213, evasion 143, resistance 0) and Lv1 screen (HP 40.35K, shield 43.72K, armor 260, evasion 1.01K, resistance 40); base evd from that screen (fit-readouts), base acu copied from Agony Hecate (the screen shows no accuracy). Skills from its skill screens (Nov 15)."
+  },
+  {
+   "name": "Pacificator",
+   "hull": "Pacificator",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 42,
+   "fleet": 3,
+   "position": "Main 1",
+   "leadership": 150,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M 2S", "Armor": "1L 1M", "Units": "2L 2M 2S"},
+   "hull_lv1": {"hp": 30861.0, "shd": 88900.0, "armor": 177.0, "wr": 0.0},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 1.0},
+    "Beam Directionality": {"enabled": false, "attack.beam": 1.2},
+    "Enhance Reflective Armor skill": {"enabled": false, "_note": "every 10 laser resistance gives 5 armor in combat (2 without it); not modelled"},
+    "Radar Disruptor": {"enabled": false, "evd": 900.0, "acu": 900.0},
+    "Carbon Crystal Armor": {"enabled": false, "res_pct": 1.1},
+    "Enhance Energy Amplification skill": {
+     "enabled": false,
+     "skill": "Energy Amplification",
+     "damage.beam": 1.25,
+     "_note": "laser damage +50% → +125% in combat"
+    }
+   },
+   "skills": {
+    "Energy Amplification": {"damage.beam": 0.5, "_note": "this ship's laser damage +50% in combat"},
+    "Reflective Armor": {"_note": "every 10 laser resistance of this ship gives 2 armor in combat; not modelled"},
+    "Battleship Consolidation": {
+     "target": "self+fleet:BB",
+     "condition": "count:BB>=3",
+     "final_damage": 0.3,
+     "_note": "with 3+ battleships alive, the fleet's battleships +30% final damage"
+    }
+   },
+   "flagship_skill": {"Collaborative Defense": {"target": "fleet", "res_pct": 0.08, "_note": "fleet resistance +8%, only as flagship"}},
+   "base": {"evd": 0.0, "acu": 157.0},
+   "check": "new hull at level 1 (black market, Nov 22, photos IMG_1318-1334). Hull values from its Hulls entry (HP 30.02K, shield 88.9K, armor 177, accuracy 157, resistance 0); Lv1 screen without items: HP 44.74K, shield 191K, armor 216, accuracy 157, resistance 40. HP 30.86K fitted to the Lv1 screen (the Hulls entry's 30.02K gives 43.52K: some HP bonus of this hull is not in research.json). Base accuracy from the Hulls entry, evasion 0 (neither screen shows one); a readout with weapons fitted will fit both. Skills and enhancements from its screens; leadership 150 from the hull list."
+  },
+  {
+   "name": "Argo Lv80 #1",
+   "hull": "Argo",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 80,
+   "fleet": 1,
+   "position": "Rear 3",
+   "leadership": 60,
+   "slots": {"Engine": "1M", "Weapons": "4M 1S", "Armor": "3M", "Units": "2M 1S"},
+   "hull_lv1": {"hp": 13441.1, "shd": 7839.8, "armor": 159.32, "wr": 86.1602},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.5, "since": "2026-11-22"},
+    "Beam Directionality": {"enabled": true, "attack.beam": 1.2, "since": "2026-11-22"},
+    "Radar Precision": {"enabled": true, "acu": 2000.0, "since": "2026-11-22"},
+    "Enhance Neutron Ray": {
+     "enabled": false,
+     "skill": "Neutron Ray",
+     "armor_pen.beam": 0.3,
+     "res_pen.beam": 0.3,
+     "_note": "laser armor and resistance penetration +30% in combat"
+    },
+    "Shield Refill": {"enabled": false, "shd_pct": 2.0},
+    "Enhance Laser Subcannon skill": {
+     "enabled": false,
+     "skill": "Laser Subcannon",
+     "strike_every.beam": 13,
+     "_note": "a strike every 13 laser attacks instead of 28"
+    }
+   },
+   "skills": {
+    "Laser Subcannon": {
+     "strike.beam": 28000,
+     "strike_per_level.beam": 2090,
+     "strike_every.beam": 28,
+     "_note": "guaranteed subweapon strike of 28,000 + 2,090 per ship level laser damage after every 28 laser attacks of the ship (all laser slots counted together); damage bonuses count, attack bonuses not"
+    },
+    "Neutron Ray": {"armor_pen.beam": 0.3, "_note": "enhanced", "res_pen.beam": 0.3},
+    "Gritted Control": {"damage_vs.FF": 0.62, "damage_vs.DD": 0.62, "damage_vs.CL": 0.62}
+   },
+   "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.08}},
+   "base": {"evd": 0.0, "acu": 3.0},
+   "check": "second Argo hull (black market, Nov 22), assembled and levelled with what destroying Ophion (enhanced) gave back; hull values, skills and base copied from Argo, without its chips (level 5 chips skill and +25k shield). Level 75 assumed."
+  },
+  {
+   "name": "Ophion Lv43",
+   "hull": "Ophion",
+   "class": "DD",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 43,
+   "fleet": 3,
+   "position": "Main 4",
+   "leadership": 54,
+   "slots": {"Engine": "1M", "Weapons": "2M 5S", "Armor": "2M 3S", "Units": "1M 4S"},
+   "hull_lv1": {"hp": 15505.2, "shd": 35911.7, "armor": 83.68, "wr": 0.0236},
+   "enhancements": {
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5, "since": "2026-11-22"},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8, "since": "2026-11-22"},
+    "Enhance Guidance System skill": {
+     "enabled": true,
+     "skill": "Guidance System",
+     "acu": 1600.0,
+     "_note": "Accuracy +800 → +1,600 in combat",
+     "since": "2026-11-22"
+    },
+    "Airtight Structure": {"enabled": true, "hp_pct": 0.85, "since": "2026-11-22"},
+    "Radar Disruptor": {"enabled": true, "evd": 650.0, "acu": 650.0, "since": "2026-11-22"},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": true,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.4,
+     "_note": "HP damage taken −23% → −40% in combat",
+     "since": "2026-11-22"
+    }
+   },
+   "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.23}, "Guidance System": {"acu": 800.0}},
+   "flagship_skill": {"Interconnected Matrix": {"target": "fleet", "damage.mis": 0.08}},
+   "base": {"evd": 0.0, "acu": 295.0},
+   "check": "spare Ophion hull from the stash (Nov 22), levelled to 30 and fully enhanced with the computers of Ophion (enhanced); hull values, skills and base copied from Ophion (enhanced)."
+  },
+  {
+   "name": "Tigris Lv30",
+   "hull": "Tigris",
+   "class": "BB",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 30,
+   "fleet": 5,
+   "position": "Front 3",
+   "leadership": 137,
+   "slots": {"Engine": "1L", "Weapons": "3L 1M", "Armor": "1L 2M 2S", "Units": "1L 2M 1S"},
+   "hull_lv1": {"hp": 22750.8, "shd": 65309.9, "armor": 203.18, "wr": 0.0236},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 0.85},
+    "Missile Directionality": {"enabled": false, "attack.mis": 0.85},
+    "Enhance Precise Protection skill": {"enabled": false, "skill": "Precise Protection", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
+    "Shield Refill": {"enabled": false, "shd_pct": 1.5},
+    "Appendant Armor": {"enabled": false, "armor_pct": 1.0},
+    "Enhance Quantum Fire Control skill": {"enabled": false, "skill": "Quantum Fire Control", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {"Quantum Fire Control": {"damage": 0.25}, "Precise Protection": {"armor_pct": 0.28}},
+   "flagship_skill": {"Interconnected Matrix": {"target": "fleet", "damage.mis": 0.08}},
+   "base": {"evd": 2.0, "acu": 115.5},
+   "check": "spare hull from the black market (Nov 22), assembled, level 30, no enhancements; hull values, skills and base copied from Tigris"
+  },
+  {
+   "name": "Demeter Lv30",
+   "hull": "Demeter",
+   "class": "FF",
+   "rarity": "legendary",
+   "industrial": false,
+   "level": 30,
+   "fleet": null,
+   "position": null,
+   "leadership": 37,
+   "slots": {"Engine": "1S", "Weapons": "1M 5S", "Armor": "1M 4S", "Units": "1M 4S"},
+   "hull_lv1": {"hp": 8855.6, "shd": 21594.7, "armor": 80.51, "wr": 68.7004},
+   "hull_wr_shown": {"level": 40, "wr": 153},
+   "enhancements": {
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.2, "since": "2026-11-22"},
+    "Efficient Firepower": {"enabled": false, "attack": 0.8},
+    "Enhance Safety Sanctuary skill": {"enabled": false, "skill": "Safety Sanctuary", "damage": 0.59, "_note": "Damage +26% → +59% if Shield active"},
+    "Radar Precision": {"enabled": false, "acu": 1200.0},
+    "Shield Refill": {"enabled": false, "shd_pct": 1.1},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+   },
+   "skills": {
+    "Enhanced Firepower": {"damage": 0.25},
+    "Safety Sanctuary": {"condition": "shield_up", "damage": 0.26, "_note": "(enhanced): while its shield holds"}
+   },
+   "flagship_skill": {"Rallied Firepower": {"target": "fleet", "damage": 0.04}},
+   "base": {"evd": 5.0, "acu": 3.3},
+   "check": "spare hull from the black market (Nov 22), assembled, level 30, Airtight Structure on; hull values, skills and base copied from Demeter"
+  },
+  {
+   "name": "Lam Lv1",
+   "hull": "Lam",
+   "class": "BB",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 1,
+   "fleet": null,
+   "position": null,
+   "leadership": 118,
+   "slots": {"Engine": "1L", "Weapons": "2L 2M 1S", "Armor": "2L 1S", "Units": "1L 2M"},
+   "hull_lv1": {"hp": 15601.6, "shd": 12448.2, "armor": 116.21, "wr": 0.1463},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 0.5},
+    "Shield Refill": {"enabled": false, "shd_pct": 0.9},
+    "Promote Shield Refill": {"enabled": false, "promotes": "Shield Refill", "shd_pct": 1.8},
+    "Beam Directionality": {"enabled": false, "attack.beam": 0.5},
+    "Promote Beam Directionality": {"enabled": false, "promotes": "Beam Directionality", "attack.beam": 1.0},
+    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 0.5, "_note": "Damage +20% → +50% in combat"}
+   },
+   "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
+   "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.05}},
+   "base": {"evd": 5.0, "acu": 7.0},
+   "check": "spare hull from the black market (Nov 22), assembled, level 1, no enhancements; hull values, skills and base copied from Lam"
+  },
+  {
+   "name": "Vida Lv1",
+   "hull": "Vida",
+   "class": "CL",
+   "rarity": "epic",
+   "industrial": false,
+   "level": 1,
+   "fleet": null,
+   "position": null,
+   "leadership": 80,
+   "slots": {"Engine": "1M", "Weapons": "2L 1M 1S", "Armor": "1L 1M 1S", "Units": "1L 1M 1S"},
+   "hull_lv1": {"hp": 15932.3, "shd": 6031, "armor": 65.84, "wr": 0.0635},
+   "enhancements": {
+    "Airtight Structure": {"enabled": false, "hp_pct": 0.5},
+    "Promote Airtight Structure": {"enabled": false, "promotes": "Airtight Structure", "hp_pct": 1.0},
+    "Efficient Firepower": {"enabled": false, "attack": 0.45},
+    "Promote Efficient Firepower": {"enabled": false, "promotes": "Efficient Firepower", "attack": 0.9},
+    "Radar Disruptor": {"enabled": false, "evd": 350.0, "acu": 350.0},
+    "Enhance Advanced Ship Hull skill": {
+     "enabled": false,
+     "skill": "Advanced Ship Hull",
+     "dmg_taken_hp": -0.38,
+     "_note": "HP damage taken -19% → -38% in combat (the ship screen; the enhancement page says -30%)"
+    }
+   },
+   "skills": {
+    "Advanced Ship Hull": {"dmg_taken_hp": -0.19, "_note": "HP damage taken -19% in combat"},
+    "Guidance System": {"acu": 800}
+   },
+   "flagship_skill": {"Rapid Response": {"target": "fleet", "evd": 350}},
+   "base": {"evd": 5.0, "acu": 3.0},
+   "check": "spare hull from the black market (Nov 22), assembled, level 1, no enhancements; hull values, skills and base copied from Vida"
+  }
+ ]
+}

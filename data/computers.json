@@ -1,0 +1,40 @@
+{
+ "_note": "Hull computers (legendary hulls: Battle Computer) and battle chips (epic hulls: Battle Chip) you hold, the universal ones in stock, how the Production screen turns them into a universal one of a class,. The spare hulls are the ships of ships.json without a fleet; destroying one gives back destroy_gives of its computer or chip plus the ones its enhancements took. Each enhancement step takes per_enhancement of the hull's own computer or one universal of its class and rarity (a legendary universal only on legendary hulls, an epic one only on epic hulls). Read by computer_plan.py. Photos IMG_1310-1368, Nov 22.",
+ "destroy_gives": 1,
+ "per_enhancement": 1,
+ "held": {
+  "legendary": {"Ophion": 1, "Caelum": 1},
+  "_epic_note": "estimated, and before Gloon (spare), Inpesca, Leshy and Byagoona were enhanced (Nov 22): destroyed hulls added, Kthaw'keth (spare) 2 own + 3 universal CL (assumed 14 Posvist + 7 Vida), Koliada 1 own + 2 universal DD (14 Chthonians); send the real counts",
+  "epic": {"Ctoggha": 10, "Leshy": 1, "Chthonians": 2, "Dogoda": 10, "Vida": 2, "Lam": 13, "Dygra": 5}
+ },
+ "universal": {"legendary": {}, "epic": {"BB": 1}},
+ "conversion": {
+  "_note": "per class, the Production options: cost computers of the listed hulls (any mix) make one universal of the class",
+  "legendary": {
+   "FF": [{"cost": 7, "hulls": ["Demeter", "Puck", "Desolate Nesoi"]}],
+   "DD": [{"cost": 7, "hulls": ["Caelum", "Ophion", "Pyxis"]}, {"cost": 3, "hulls": ["Argo", "Troy", "Fury Zelos"]}],
+   "CL": [
+    {"cost": 7, "hulls": ["Nebula", "Musca Borealis", "Mechanical"]},
+    {"cost": 3, "hulls": ["Athena", "Undead Zeus", "Dzta'madr", "Shadow Nox", "Labarum", "Yz"]}
+   ],
+   "BB": [
+    {"cost": 7, "hulls": ["Tigris", "Sceptrum", "Hunter"]},
+    {
+     "cost": 3,
+     "hulls": ["Ares", "Mycenae", "Antu'valu", "Agony Hecate", "Pacificator", "Ner", "Grim Eclipse", "Crescent"]
+    }
+   ],
+   "DN": [
+    {"cost": 7, "hulls": ["Lura", "Honor", "Max"]},
+    {"cost": 3, "hulls": ["Spectral Aether", "Xin", "Flame Peak", "Heimdall"]}
+   ]
+  },
+  "epic": {
+   "FF": [{"cost": 7, "hulls": ["Ctoggha", "Byagoona", "Leshy"]}],
+   "DD": [{"cost": 7, "hulls": ["Chthonians", "Dogoda", "Koliada", "Inpesca"]}],
+   "CL": [{"cost": 7, "hulls": ["Posvist", "Vida", "Kthaw'keth", "Gloon"]}],
+   "BB": [{"cost": 7, "hulls": ["Lam", "Dygra"]}],
+   "DN": [{"cost": 7, "hulls": ["Kaunuzoth", "Krang"]}]
+  }
+ }
+}

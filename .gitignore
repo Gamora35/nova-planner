@@ -1,0 +1,14 @@
+# Python and macOS
+__pycache__/
+*.pyc
+.DS_Store
+
+# the game screenshots (about 130 MB): the fight reports in data/fights/ hold what they show
+photos/
+
+# the copies the commands keep of the files they change, and the hand-made snapshots: git's history holds them now
+*.bak
+backups/
+
+# tools/ocr.swift compiled
+tools/ocr

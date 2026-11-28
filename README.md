@@ -1,0 +1,524 @@
+# Nova Space Armada fleet planner
+
+A fight simulation of your five fleets, a search that keeps looking for better line-ups and fittings, and an upgrade
+planner for Fluid, Hyperfluid, Cube Fiber and Hypercube. Python 3.10 or newer, standard library only: nothing to
+install.
+
+## Quick start
+
+```
+python3 nsa.py check                      # reads data/, lists anything inconsistent
+python3 nsa.py bonuses                    # research, talents, manuals and admiral leadership with levels and totals
+python3 nsa.py admirals-upgrade Jane=500 Elena=200   # best skill/formation levels per admiral for its memory packs
+python3 nsa.py apply-admirals all                    # write the admiral lines you've done into data/admirals.json
+python3 nsa.py apply-computers all                   # write the computer_plan.md steps you've done into data/ships.json and computers.json
+python3 nsa.py research-order            # which research level to do next, in order (out/research_order.md)
+python3 nsa.py simulate                   # how each fleet's fight goes now
+python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 20 minutes)
+python3 nsa.py optimize --minutes 30      # searches; the best plan so far is always in out/plan.md
+python3 nsa.py upgrades --fluid 20000 --hyperfluid 1200 --cube 9000 --hypercube 3000
+python3 nsa.py upgrades --alloy-weapons 929 --alloy-engine 659 --alloy-units 947 --alloy-armor 1050 --alloy-common 572
+python3 rank_ships.py                     # ranks the configuration-reference ships as tanks and damage dealers
+python3 items_overview.py                 # every item the game has per slot type, against what you hold (out/items_overview.md)
+python3 wafer_report.py                   # where each spare wafer does most, which overload to Reconstruct first (out/wafer_report.md)
+python3 enhancement_pick.py DD            # which enhancement a destroyer computer should unlock (--rarity legendary, --from-plan; out/enhancement_pick.md)
+python3 computer_plan.py                  # hull computers and chips of data/computers.json: what to unlock, which spare hulls to destroy, what to convert to universal (out/computer_plan.md)
+python3 scrap_report.py                   # spare items no fit needs and what scrapping them gives back; spare hulls and what destroying them gives (--from-plan, --reserve-hulls N, --places; out/scrap_report.md)
+```
+
+data/computers.json holds the hull computers (legendary) and battle chips (epic) you have, the universal ones in stock,
+the Production options that turn them into a universal one of a class (7 of the common hulls' or 3 of the rarer ones'
+computers; chips 7). The spare hulls are the ships of ships.json without a fleet: an unassembled hull goes there
+too, with `"fleet": null`, so there is one list to keep. Update the counts when they change.
+
+python3 nsa.py upgrades --fluid 42390 --hyperfluid 1150 --cube 42620 --hypercube 954 --alloy-weapons 252 --alloy-engine 39 --alloy-units 20 --alloy-armor 122 --alloy-common 46
+
+`optimize` without `--minutes` runs until you press Ctrl+C. When out/ship_ranks.json exists (`python rank_ships.py`
+writes it), the search favours hulls that rank high: each fleet's value counts × (1 + rank_priority × the average
+standing of its hulls over its positions), rank_priority 0.3 in settings.json. A top-ranked hull is then worth about 3%
+of its fleet beyond the damage it does now, so a new one such as Dzta'madr at level 1 gets a slot and `upgrades` starts
+levelling it (upgrades only level hulls that are in a fleet). The gains plan.md shows stay the real ones; `--no-ranks`
+leaves the ranking out. `--workers N` sets how many processes search in parallel
+(default: all cores but one). `--watch` restarts the search whenever you save a data file, so it can run in the
+background while you update levels.
+
+Once you've made a plan's moves in the game, `python nsa.py apply-plan` writes them into data/items.json and the
+fleet, position and level of each hull into data/ships.json (everything else in ships.json stays; the old files go to
+\*.bak). It refuses if data/items.json holds other items or levels than the plan was made from, say after a level-up:
+then run optimize again, or add `--force`. If you skipped the item moves of some ships, name them:
+`python nsa.py apply-plan --keep-items "Troy" "Puck Lv60" "Dogoda Lv31"` keeps their items as
+data/items.json has them (their moves must only be among the ships you name, else it says which items don't add up). It lists the ships whose readouts were taken with other items.
+
+Hulls the plan takes out of a fleet count as dismantled, as in the game: apply-plan moves the items they still hold to
+spare and the hull stays in ships.json as a spare hull (`fleet: null`) that a later plan can place again. To dismantle
+a ship outside a plan: `python nsa.py dismantle "Nebula Lv30"`. A hull you destroyed in the game (it gives
+resources and is gone): `python nsa.py destroy "Nebula Lv30"` marks it `"destroyed": true`; it stays in ships.json
+so old fight reports can still be simulated, but the planner never places it again.
+
+`upgrades` without budgets: `--only items` ranks item levels per Hyperfluid, `--only hulls` hull levels per
+Hypercube. `--from-plan` plans upgrades for the fleets of out/plan.json instead of the current ones. With Molten Alloy
+(`--alloy-weapons`, `--alloy-engine`, `--alloy-units`, `--alloy-armor`, and `--alloy-common` for the gold alloy that
+stands in for any of them) it also suggests promoting fitted items one step up the ladder 100 → 125 → 156 → 195 → 244
+as far as your server has opened it (costs.json `conversion`, `open_to`: 125 now; a promoted item can be promoted again
+in a later line): the line costs the alloy,
+the refund of the old item's levels buys the new one up as far as it goes, and what is left over comes back ("117 Fluid
+back") for the levels after it. Give the alloy alone to spend only refunds, or with Fluid and Hyperfluid. When
+out/ship_ranks.json exists (`python rank_ships.py` writes it), the order leans towards the hulls that rank high as tank,
+damage dealer or flagship: each candidate's gain counts × (1 + 2 × rank_favor × (standing − 0.5)), rank_favor 1 in
+settings.json (`upgrades`), so the best hulls count double and weak ones a fifth; the gains shown stay the real ones.
+`--no-ranks` leaves the ranking out.
+
+Spare items are used too. A spare item that is at least as good as a fitted one of its kind in every stat once both are maxed, and better maxed or better now, is suggested in its place ("fit"): free when it is better already (Uroda SG 10 for a Uroda SG 3), or with the levels it needs to catch up (a legendary Lv1 for an epic Lv10: legendary and epic levels cost the same and the legendary gains more per level). Each spare copy is kept for the fitted item it beats on the ship that counts most (fleet weight × ranking), and that item gets no more levels while it waits, so no Fluid goes into an item that will be replaced. A fitted rare (a rare, blueprint item or reactor: no levels to compare) can be replaced by any spare epic or legendary of its section and size, also another gun type the ship takes, when the fleet gains and the ship's energy allows it (Morskoy Tsar CG for a Sturgeon CG). `fit_spares: false` in settings.json (`upgrades`) turns this off. apply-upgrades moves the items: the new one onto the ship, the old one to spare.
+
+With a budget the list goes on until nothing affordable helps any more (`--steps N` stops it after N level-ups). At the end, upgrades.md sums up each component from its level now to its last level in the list ("Lelia NA 3 → 10: 3,493 Fluid (lines 15, 66, ...)"), per ship, with the steps between left out.
+
+If a rule changes while you're working through the list, `python nsa.py upgrades --redo-from 39` keeps lines 1-38 of
+out/upgrades.json, counts them done with their costs paid, and plans the rest again with the same budget. The new lines
+start at 39. In upgrades.md it keeps the earlier lines you haven't deleted yet, under their upgrades.json numbers:
+apply-upgrades goes by those numbers, even if your editor renumbered the list.
+
+Once you've done some of out/upgrades.md's numbered lines in the game, `python nsa.py apply-upgrades 1-12` (or
+`1-5,8`, or `all`) writes them into data/items.json and data/ships.json and marks them applied in out/upgrades.json, so
+running it again for the same numbers changes nothing. Without numbers it lists the lines and which are applied. A
+line it can't match (the item isn't at that level on that ship) is left out and named. For anything off the list, or a
+line you did only part of: `python nsa.py set-level Pyxis "Capricornus GRG 14" 16` (`"... ×2"` for two copies,
+`spare` as the ship for a spare item) or `python nsa.py set-level Argo 80` for a hull. Both keep the previous files as
+\*.bak. The same budget on the same data gives the same list, so an upgrades run you didn't keep can be made again.
+After level changes, a plan made before them no longer matches: run optimize again before apply-plan.
+A hull level-up can rename the ship: copies of one hull are named by their level (`Ophion Lv42`, `Lam Lv30 #1` and
+`Lam Lv30 #2` when two share a level; a hull you hold one of keeps its plain name). `set-level`, `apply-upgrades` and
+`apply-plan` rename the ships whose level moved on, in data/ (ships, items, readouts, fight reports) and in out/'s plan
+and upgrades files, and print what they renamed; `python nsa.py rename-hulls` does the same on its own.
+
+`admirals-upgrade` (or `admirals_upgrade`) takes each admiral's Memory Expansion Packs (`Jane=500`; without any it uses
+`memory` in admirals.json) and lists, per admiral, which skill or formation row to level next: each pick is the best gain
+of that admiral's own fleet in the fight simulation per memory pack, until the packs run out. Costs are in admirals.json
+`upgrade_costs`: a skill by its level (memory, the same number of Nerve Implant Slots, coins), a formation row per slot
+it holds (memory 5 × level − 15, Commanding Configurations 5 × level + 10, RC); a skill's level n needs the admiral at
+level 5 × (n − 1). Nerve Implant Slots, Commanding Configurations, RC and coins are shared and taken as enough unless
+you give them (`--nerve 1177 --config 1430 --rc 377000 --coins 377245`). The list goes to out/admiral_upgrades.md (and
+.json), numbered across the admirals. Once you've done some lines in the game, `python nsa.py apply-admirals 1-3` (or
+`all`) writes those levels into data/admirals.json, and sets the admiral's `memory` to the packs the list says are
+left; without numbers it shows the list and what is applied, and writes nothing. A new `admirals-upgrade` run keeps a
+list that still has lines not applied as out/admiral_upgrades.prev.md (and .json) and says so; `apply-admirals 1-3
+--prev` applies its lines. `--from-plan` plans for out/plan.json's fleets.
+
+`research-order` lists the research levels in the order that adds most to the fleets: every entry of research.json's
+`Research` part with a `"step"` is tried one level up, the fight simulation values it (fleet_weights in settings.json,
+so mostly Fleet 1), the best is taken and the rest are valued again, until every research is at its max level (about a
+minute and a half for all of them). out/research_order.md starts with what one more level of each research gives now,
+best first, then the order, with levels of one research in a row on one line. Research costs, times, the research lab's
+limits and unlock rules are not in the data, so the order is by gain per level, not per cost: when the next line can't
+be done yet, take the one after it (they hardly depend on each other), or pick from the first table. A research your lab
+caps for now: `"lab_limit": 30` in its entry stops it there; one that needs another first: `"requires": {"Nano Plate":
+20}`. Commanding Link (leadership) is left out: it changes which ships fit, not a fight. The fleets stay as they are
+now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
+
+## The folder
+
+| Where                                    | What it is                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| nsa.py, nsalib/                          | The planner: every `python3 nsa.py ...` command                                                              |
+| computer_plan.py, enhancement_pick.py, items_overview.py, rank_ships.py, scrap_report.py, wafer_report.py | The other reports of the quick start                        |
+| data/                                    | What you have in the game (below), the fight reports in data/fights/ and their round logs in data/fights/rounds/ |
+| out/                                     | What the commands write; the apply commands read their lists from here                                       |
+| tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
+| archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
+
+The folder is a git repository. git leaves out photos/ (the screenshots: the fight reports hold what they show),
+backups/ and the *.bak copies the commands keep, since the history holds every earlier version. After an apply command,
+`git diff` shows what it changed; `git commit -am "apply-computers 1-2"` keeps that step, and `git checkout -- data/`
+takes data/ back to the last commit.
+
+## What you get
+
+| File                                     | What it is                                                                                                                                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| out/plan.md                              | The moves to make (hull moves, then item moves per ship), the gain per fleet, rares still fitted and why, open slots, and every fleet as the plan leaves it                                                                                     |
+| out/plan_items.json, out/plan_ships.json | items.json and ships.json as they'll be once you've made the moves: `python nsa.py apply-plan` makes them the data (below)                                                                                                                      |
+| out/upgrades.md, out/upgrades.json       | What to level, in buying order, numbered, with each step's gain and cost and running totals; the json is what apply-upgrades reads                                                                                                              |
+| out/research_order.md                    | `python nsa.py research-order`: what the next level of each research gives, and the order to do them in                                                                                                                                         |
+| out/calibration.md                       | The fitted opponent and, per ship, report against model: life and share of damage                                                                                                                                                               |
+| out/ship_tables.md                       | `python rank_ships.py`: the reference ships ranked as tanks (front row), damage dealers and flagships                                                                                                                                           |
+| out/items_overview.md                    | `python items_overview.py`: every item from rate 80 up per slot type (stats at level 30, where it comes from, how many you hold), the promotion ladder (closed steps marked) and the alloy Fleets 1-3 would need, as far as open and to the top |
+
+## How it works
+
+**Ship stats.** Each ship's screen is worked out the way the game does it, with the rules in settings.json (`stats`):
+
+- Hull primaries (HP, shield, armor, resistance) grow in a straight line from level 1: legendary hulls have 35% of their
+  level-60 value at level 1, epic 30%, and the same step per level continues past 60.
+- Items count at the whole number the game shows (the level-1 value x (1 + growth x (level - 1)), cut down; growth
+  0.09771 per level for legendary items, 0.14/1.14 for epic).
+- Every account-wide bonus is in research.json by its game name (research, alliance research and territory buffs,
+  base buildings, faction, the Gaia Manual, talents, titles) and adds into the multiplier of its stat:
+- HP = (hull + items) x (1 + research.json HP (Complex Hull, territory, Ship Center by class, Gaia) + enhancements +
+  breakthrough); breakthroughs (totals, they stack): legendary +15% at 60 and +33% at 70, epic +8% at 60 and +26% at 70.
+- Shield = (hull + chips + items) x (1 + research.json shield + enhancements). Armor = (hull + items) x (0.998 +
+  research.json armor + enhancements).
+- Resistance = research.json resistance (the hull improvement of the class: FF 70, DD 78, CL 35, BB 40) + (hull +
+  items) x (0.99 + research.json resistance % and that type's resistance % + enhancements).
+- DPS = sum over guns of ATK/CD x (1 + 0.059 + research.json attack (research, Radar Station, faction, Gaia, masteries
+  by class, talents, titles) + enhancements such as Efficient Firepower + 1% per level above 30 (epic 0.7%) +
+  breakthrough (legendary +15% at 65, +35% at 75; epic +8% at 65) + the gun type's research.json attack + directionality).
+- The 0.998, 0.99 and 0.059 (settings.json stats.base) are what research.json doesn't explain, fitted to your readouts.
+- Evasion and accuracy are sums: the hull's own (ships.json base) + research.json + enhancements + items; the screen's
+  accuracy adds the guns' average accuracy.
+- In a fleet the screen also includes the admiral's fleet bonus (Jane armor +14%, Elena shield +24%, Morpheus attack
+  +8%, Mary evasion +500, Sergeyev resistance +12%) and the row bonus. Admiral and ship skills don't show there.
+
+Only base evasion and accuracy, and the hull resistance where the Hulls tab doesn't show it, are fitted to your
+readouts; everything else follows from the rules. 38 of the 43 Plan readouts match exactly or within one display step.
+
+**In a fleet.** Admiral fleet bonuses and skills and Formation Perks row bonuses come from admirals.json, ship skills
+and flagship skills from ships.json, combat bonuses of research.json (the unique talent, an equipped title) and
+effects.json. Bonuses of one kind add up (attack with attack, damage with damage,
+final damage with final damage, damage taken with damage taken) and the kinds multiply. The same skill from two different hulls stacks
+(Hunter's and Mechanical's Forced Invasion both count); two copies of one hull (Nebula enhanced and basic, both Lams)
+give a buff for others only once, the better copy's, while either lives. So a beam gun on Argo gets
+Beam Directionality, Jane's rear-row beam attack, the beam research, Zeus's flagship laser damage and the talent, and
+the search sees that a beam is worth more there than a kinetic gun without being told.
+
+**The fight.** All five fleets fight one shared opponent at once, as in the game. Its strength is 1.1 times yours
+(settings.json `enemy.strength_ratio`; your strength is the latest fight report's, or `our_strength`), fixed while the
+planner works, so an upgrade makes you stronger against the same opponent. Its fire spreads over your living fleets by
+`fleet_pressure` (calibrate fits it; `"fit_fleet_pressure": false` in settings.json `enemy` keeps the settings' values instead: on Nov 17 an even split, as the game's fleets taking turns would give, matched the reports worse, with 4 of 8 results wrong against 1). In calibrate the opponent's fire drops as (what is left of it)^`fire_shape`; `"fit_fire_shape": true` (settings.json `enemy`) fits that power: your fire spread over its fleets kills few ships early and the last ones fast, so it keeps nearly all its fire until late (Nov 17: 0.17, 89% of its fire at half strength; with it the fitted shares came out near even, 1.0-1.4): when a fleet falls, the others take its share, so a sturdier Fleet 2 also shields Fleet 1. In
+`calibrate` the opponent also wears down with the damage it takes, its fire with it, as in your reports (you won half of
+them). The planner's opponent doesn't: in a fight you win, the damage dealt is exactly what it takes to destroy the
+opponent, so a weaker Fleet 2 would only leave more of it to Fleet 1. A fleet's score is the damage it deals before it
+falls, against fire that only grows as the other fleets fall. Within a fleet
+the fire is split by row as `calibrate` fits it from when your ships died (out/calibration.md, "Fire by row"): one split
+for Fleet 1 and one for Fleets 2-5, shared by the living ships of a row. The admiral screens state front 71%, main 15%,
+rear 11%, flagship 3% for most formations; settings.json's `row_share` is only where the fit starts (and what counts
+without a calibration). Hit chance, shield penetration, armor and resistance work as on the Game mechanics tab. The
+fight runs from event to event (a shield breaking, a ship dying, and at least every 3 s as the opponent wears down).
+Every skill of a ship stops when it dies, and conditions are re-checked at each event: Tripled Firepower needs exactly
+three living destroyers, Safety Sanctuary a standing shield. A fleet's score is the damage it deals in that fight,
+averaged over the scenarios in settings.json. There are two, at half weight each: "standard", all five fleets, and
+"Heaven's Veil", the event where only three fleets fight (its `fleets`: [1, 2, 3]). There Fleets 1-3 alone share the
+opponent's fire, so a strong tank in Fleet 4 no longer draws fire off Fleet 1, and Fleets 4-5 score nothing (they
+count only in the standard half). Its opponent is 1.0 x your whole strength (`strength_ratio`), since an opponent's
+top three fleets carry most of its fire. Raise its weight to favour Fleets 1-3 more. A scenario can also set its own
+`row_share` or `strength_ratio`, say for an Ann opponent or a 30% stronger one. Because the fleets share the fight, a move in one fleet changes the others'
+values a little too: the search weighs every fleet for every move, and `upgrades` counts a level's gain across all
+fleets.
+
+**Calibration.** `calibrate` fights each report marked `use_for_calibration` again, as one battle against an opponent
+of that report's strength (`opponent_strength`), and fits: the opponent's fire and the damage it takes per million
+strength, how its fire spreads over your fleets, how its fire splits over the rows (Fleet 1's own split, and one for
+Fleets 2-5), how often your shots meet unshielded targets, and one fire level per report around the common one (the
+reports are close fights: GT9904 at 11.86M beat you and Player5507131 at 11.89M lost, with the same line-up, so the
+opponent's make-up matters as much as its strength; the planner uses the common level). It matches how much of the
+opponent was destroyed (`opponent_lost`), each fleet's survival time and share of the damage, each ship's share of its
+fleet's damage and when each ship died. Each report's fire level is found by a scan first, then everything together,
+twice (about 5 minutes). The Oct 31 reports are left out (`use_for_calibration: false`): research.json isn't kept per
+report and your research has grown since, so they'd be simulated with stronger ships than you had. With
+`"use_ship_factors": true` each ship also gets two factors for what the reports show and the model misses: damage and
+focus (how much more fire it draws), shrunk towards 1 and capped (4x for damage, 2.5x for focus), each fleet's damage
+factors with a geometric mean of 1, fitted in turns with the opponent (seven rounds); they're off now.
+
+**The search.** Moves: swap two items of the same section and size between ships or with the spares (items on benched
+hulls count as spares); fill an empty slot; swap two hulls' positions (flagship included, across fleets too); move a hull
+to an empty position; bring a benched hull in, shifting a ship into an empty position of its fleet to make room if that
+helps. Every move keeps slot sizes, energy, leadership caps and the classes each admiral slot takes. A move is kept if
+it gains by the fleet weights, the fleet it helps most (of those whose line-up it changes: the shared fight also shifts the other fleets' scores a little, and Fleet 1's weight would make that count most) gains at least its `min_gain` (`min_gain_hull_move` for hulls),
+and no higher-ranked fleet loses (`protect_higher_fleets`). With `protect_own_strength` (on unless set to false) a move is
+also turned down when a fleet's own strength drops while a lower-ranked fleet's rises, unless the lower fleets gain at
+least the damage it loses (Fleet 1 at 10x Fleet 2: Fleet 1 −1% needs Fleet 2 +10%); own strength is the fleet's damage
+with the other fleets as they were at the start. The planner's opponent never wears down, so Fleet 1 always falls just
+after the others and its score counts mostly how long Fleets 2-5 last. Without the rule, the Nov 19 plan took armor from
+Fleet 1's tanks for Fleets 2-3: Fleet 1 +1.39%, made of its own ships −1.62% and Fleets 2-5 soaking fire +2.97%. A spare going in (into an empty slot or for a fitted item)
+needs no `min_gain`: it is one action and no other ship gives anything up. Rares last: a rare stays fitted only if no spare epic or
+legendary of that section and size exists, or energy is short even with a spare reactor in place of a unit. Blueprint
+items (`"blueprint": true` in item_catalog.json, the rares you can make any number of) are in the spares in as many
+copies as you hold rares of that slot type plus `blueprint_copies` (settings.json, 6): the search fits one wherever it
+is the best rare, and plan.md lists the copies to make under "Blueprint items to make" (and says when it used them all,
+so you can raise `blueprint_copies`). After the
+first climb it keeps kicking the best plan with a few random moves and climbing again; each worker does this with its
+own random order. With `protect_higher_fleets`, a kicked plan is only kept if no fleet loses while a lower-ranked one
+gains, by score and by own strength. Before writing, changes worth less than a fleet's `min_gain` are undone, so the move list stays short.
+
+Refits: where no single move helps, every fielded ship is offered the best items for a whole section at once (armor,
+units, weapons, armor+units+engine, everything) from the spares and lower-ranked fleets, judged as one move, and then
+the two best refits of different ships in one fleet together. A tank gains little from one better plate and much from
+a full set, and a tank that lives longer lets its fleet's damage dealers fire longer, so single swaps can miss both.
+"Best" goes by the items' stats (each as a share of the best item of that slot size); the simulation decides.
+`"refits": false` in settings.json turns them off.
+
+**Upgrades.** Every item level (+1) and every hull level up to the next level or breakthrough within 10 levels is a
+candidate, valued by the simulation and priced from costs.json. With budgets, each pick is the best gain per share of
+the budgets it uses; later picks see earlier ones. With alloy, so is promoting each fitted item on the ladder into each
+family of the next score and the same kind (costs.json `conversion`) that the ship's energy allows, at the level its
+refund buys; apply-upgrades writes such a line as the old item replaced by the new one at that level.
+
+Packages: one ship's level-ups bought together, valued and priced as a whole: its items +5 levels or to the top, the
+defence items (armor, units, engine) or the weapons to the top, the hull to the top level, the hull +10 with the items
++5, and the hull and every item to the top. A tank's worth grows faster than its levels (each level adds a few seconds
+of life; together they keep it alive to the end, and its fleet's damage dealers fire as long), so single steps
+undervalue it: Mycenae's hull 37 → 80 alone is Fleet 1 +1.1% and its items to the top +3.4%, both together +7.1%. A
+picked package is listed part by part, each with what it adds after the ones before and `[package Mycenae: ...]`, so
+apply-upgrades takes its lines like any other. `"packages": false` in settings.json (`upgrades`) leaves them out.
+
+**Ship ranking.** `python rank_ships.py` puts each ship of data/reference_ships.json (the configuration-reference
+screens, all at Lv80 with Lv20 items) into a standard fleet of your hulls at the same level and fights the calibrated
+opponent the same way. A ship's tank value is the fleet's extra damage with it in the front row (it holds while the
+others keep firing), its damage value the same in the main or rear row; soak is the opponent's raw damage it takes
+before it dies. Conditional skills count as met, with the value without them alongside. Your hulls are compared with Lv20
+score-125 items like the newer ships' references: their `items125` entries were computed with the planner from ships.json
+(all enhancements on, the kinds of items you fit), and rank_ships.py uses them instead of the reference screen. Heimdall is a mothership: its
+`carries` entry says which two of your ships it is assumed to carry; change them there.
+
+## The data files (data/)
+
+JSON files: open them in any text editor (VS Code shows mistakes as you type). Each starts with a `_note` saying what
+it holds. Keep the commas and quotes; `check` names the file and entry if something doesn't read.
+
+**ships.json**, one entry per hull you own. What you change: `level`, `fleet` (1-5, `null` for the bench) and
+`position` (`Front 1`, `Main 2`, `Rear 1`, `Flagship`; numbered left to right as on the formation screen). The rest:
+
+| Field                                    | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hull`                                   | the hull type (research.json's `ships` lists go by it). `name` tells copies of one hull apart by their level (`Nebula Lv31`; `Lam Lv30 #1` and `Lam Lv30 #2` when two share a level); a hull you hold one of keeps the hull's name. The commands that change levels rename them to match, and `python nsa.py rename-hulls` does it on its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `class`, `rarity`, `leadership`, `slots` | as in the game; `industrial: true` keeps a hull out of the hull-level list                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `weapon_types`                           | optional, for hulls whose weapon slots show a gun icon: `["mis"]`, `["beam"]` or `["kin"]` (a gun icon that only recommends a type is not a limit); the planner then fits only those guns. `leadership: null` keeps a hull out until you know it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `hull_lv1`                               | hull HP, shield, armor and resistance at level 1 (from the Hulls tab)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `hull_wr_shown`                          | the hull resistance the Hulls tab shows at a level; fit-readouts keeps the hull value within it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `chips`                                  | shield from chips, added to the hull's (Argo: 5 chips, 25k)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `enhancements`                           | all of the hull's enhancements, each with `"enabled": true` or `false` and what it adds on the ship screen: `"Airtight Structure": {"enabled": true, "hp_pct": 1.0}` = +100% HP, `"Radar Precision": {"enabled": false, "acu": 2000}`. Set `enabled` to true when you activate one in the game; every command uses it from then on. `"promotes": "Appendant Armor"` replaces that enhancement's value (+70% → +140%); `"skill": "Speeding Strike"` replaces that skill's values while enabled. Both replace, they don't add: write the new total, the number after the game's → (Efficient Firepower +45% → +90% is `"attack": 0.9`, Advanced Ship Hull −19% → −38% is `-0.38`); a stat the enhancement doesn't name keeps the skill's own value. An entry with only a `_note` isn't modelled. Older files without the flags: run `python3 archive/migrate_enhancements.py` once. After enabling one that shows on the ship screen, a new readout and `fit-readouts` keep `check` matching. `"since": "2026-11-04"` (optional): fight reports from before that day count it as off when `calibrate` writes their setup |
+| `skills`                                 | what the ship does in a fight, without enhancements (an enabled `Enhance ... skill` entry sets its enhanced value), only while it lives: `"Advanced Ship Hull": {"dmg_taken_hp": -0.23}`; `target` (default the ship itself: `fleet`, `fleet:DD`, `self+fleet:FF`) and `condition` (`count:DD==3`, `has:CL`, `shield_up`, `ships>=9`) where needed; several stats in one skill are fine. A subweapon strike of fixed damage after every N attacks of one weapon type: `"Missile Subcannon": {"strike.mis": 70000, "strike_per_level.mis": 5090, "strike_every.mis": 20}` (Troy, and Argo's Laser Subcannon with `.beam`; all the ship's slots of that weapon type count together, it never misses, damage bonuses count, attack bonuses and final damage don't). The per-level part counts (your PvE video shows Argo's strikes as jumps of 150k and more); `"strike_per_level_counts": false` in settings.json drops it. `extra_hits` (a strike that is a share of a shot) never misses either; `evd_pct_per_level` adds evasion % per ship level (Troy's Interference Overdrive)                             |
+| `flagship_skill`                         | the same, active only while the ship is the flagship                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `base`                                   | evasion and accuracy of the hull itself, without items or enhancements, fitted to the readouts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `adjust`                                 | a correction to a multiplier where the readout and the rules disagree (Undead Zeus resistance)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `check`                                  | what I couldn't verify                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+
+A ship without `base` isn't used. A spare hull (not assembled in the game) is a ship with `fleet: null`, no items in
+items.json and its enhancements as you have them: Caelum Lv30, Posvist (spare), Musca Borealis (spare) and
+Dygra (spare) copy their hull values, skills and base from the hull of the same type, and so do the benched Crescent (second),
+Tigris (second), Caelum (basic) and Ophion (basic). The search can bring any of them into a fleet with spare items.
+
+**items.json**: `ships` lists each ship's items as `"Phoebe GRG 15"`, with `" ×2"` for two; `spare` lists the rest.
+Moving an item: move its line. Levelling: change the number. Reactors and rares have no level (`"rare medium beam ×3"`).
+
+**item_catalog.json**, one entry per item family: `section`, `size`, `rarity` (`blue` for rate 65, levels to 20, `epic`,
+`legendary`, `rare`, `reactor`), `score` (how good the item is, as the Item list's Score column and the wiki's rate: epic
+80, legendary 100, Starburst GRG and Clotho GRG 110, Hicks AM and the other 125 families from the Nov 8 screens, the
+families above them from the wiki tables in allItems.md; it picks the cost table and breaks ties
+when two spares do equally well), `energy`,
+`gun` (beam, kin, mis), and the stats: `per_level` holds the level-1 values of the stats that grow
+(atk, hp, shd, armor, wr, acu, evd), `fixed` the ones that don't (cd, sp, acu of guns), `shown` levels where the game
+shows another number than the rule. `wr` is one number for all three resistances or `[kinetic, laser, missile]`. A new
+item: copy a family of its kind and put in its level-1 values (or a level-L value divided by 1 + growth x (L - 1)).
+`growth` on an entry replaces its rarity's (settings.json stats.item_growth_per_level) where the wiki's level-1 and
+level-30 values need another (Onyx GRG, Holzer GRG and a few research items). `source` (where it comes from) and `skill`
+(an item skill such as Battle Rending, not modelled) are for you; `_note` on an entry says its level was guessed (the
+wiki gave one value per stat). **item_wiki.json**: every item on the wiki as the wiki gives it, X-size items, legacy
+weapon arrays and incomplete rows too, with `in_catalog` naming the entry the planner uses.
+Rare stats are my estimates from your readouts, except the 17 with `"blueprint": true`, from their item screens (their
+energy isn't shown there: it is that of the other rares of the same slot type). A blueprint item you have made goes in
+items.json like any rare (`"Unicorn PL ×2"`); apply-plan adds the ones a plan made.
+
+**Wafers** (since Nov 20): every legendary hull has one wafer slot in its engine section (section `Wafer`, size `W`; the
+planner adds it, ships.json needs nothing). A wafer has no level and gives EVD 350 on the screen (`fixed`), an activation
+effect in a fight (`effects`, in the skills' terms: `damage`, `damage_vs.BB`, `armor_pct`, `shd_pct`, `dmg_taken_shd`,
+and `damage_vs.shielded.beam` / `.mis` for damage to ships with a shield) and a System Overload Impact (`overload`),
+which the planner counts as always on (`wafer_overload` in settings.json). The overload is rolled per wafer (your two
+Dreadnought Special Attack I have different ones) and Reconstruct rerolls it, so each wafer has its own catalog entry
+named with its overload in brackets: `"Republic Damage Boost Wafer I [missile -18%]"`. Effects outside a fight (FTL,
+repair and Maintenance Robot costs, subships of a mothership) are only in the entry's `_note`. After a Reconstruct, add
+an entry for the new roll and rename the wafer in items.json. The search moves wafers like any item (only into wafer
+slots); upgrades leave them alone. Any wafer fits any legendary hull; Republic and Scavenger wafers differ only in the
+effects they can roll. `python wafer_report.py` (`--from-plan` for out/plan.json) writes out/wafer_report.md: the best
+spots for each spare wafer, and the fitted overloads by what the fleets gain without them, the one to Reconstruct
+first at the top.
+
+Wafers come in tiers I, II and III with EVD 350, 600 and 1,000 (a tier II or III wafer: `"fixed": {"evd": 600}`).
+Reconstruct (reforging) takes Standard Wafer Calibrators for tiers I and II, Rare Wafer Calibrators for tier III. The
+effects a wafer can roll, and the stat to write under `effects` (in a fight, a share: 0.15 = 15%):
+
+| Effect | Republic | Scavenger | Stat |
+| --- | --- | --- | --- |
+| Damage in combat | I | I | `damage` |
+| Damage to enemy FFs / DDs / CLs / BBs / DNs | I | | `damage_vs.FF` ... `damage_vs.DN` |
+| Laser / kinetic / missile damage to ships with a shield | I | | `damage_vs.shielded.beam` / `.kin` / `.mis` |
+| Damage to ships without a shield | | I | `damage_vs.unshielded` |
+| Shield / armor / resistances in combat | I | I | `shd_pct` / `armor_pct` / `res_pct` |
+| Shield damage taken | I | I | `dmg_taken_shd` (negative) |
+| HP damage taken from FFs ... DNs | | I | `dmg_taken_from.FF` ... (negative; the model has no HP-only version, so it cuts shield damage too) |
+| Shield and HP damage taken | | III | `dmg_taken` (negative) |
+| L / M size weapon damage | III | | `damage.L` / `damage.M` |
+| Repair and robot costs, subships, FTL | I | I | not in a fight: `_note` only |
+
+The rest (Republic III: crit chance, an attack every 10 s by kinetic resistance, true damage of subweapons, missile
+cooldown, damage while shields are on, subship accuracy; Scavenger: resistances or armor when HP is low, damage the lower
+the HP, damage while shields are on, damage for the strongest ship, armor for one resistance type) need a condition or a
+mechanic the wafer entries can't express yet: tell me when you roll one.
+
+**research.json** holds every bonus your account gives, by its game name, in the parts the game has: `Research`,
+`Alliance research`, `Alliance buffs` (territory), `Base buildings`, `Faction`, `Manuals` (the Gaia Manual and its
+sub-manuals), `Talents` (with the unique talent) and `Titles`. A part may hold groups (a manual). An entry lists what it
+gives now, as the game shows it: `"Hyper Energy Theory": {"level": 5, "max_level": 50, "laser attack %": 7.5}`; when you
+level it, change the number and the level (`"step"` says by how much a level adds; research-order uses it, with
+`"level"` and `"max_level"`; elsewhere `"_per level"` is only a note). The stat
+names an entry can use are in the table below; a name it doesn't know is an error that lists them. `"ships"`: the hull types an entry is for (the
+Gaia sub-manuals); `"applies_to"`: `class:DD`, `rarity:legendary` or a list; default every ship. `"enabled": false`
+switches one off (a territory buff you lost). A title's stats are its unlocked bonus; `"equipped bonus"` counts while
+`"equipped": true`. Ship-screen stats work on the ship screen as the game shows them; damage, damage taken … in combat
+only (`"target"` and `"condition"` as in effects.json). What the file doesn't explain stays in settings.json
+`stats.base` (armor 0.998, resistance 0.99, attack 0.059: fitted to your readouts), each ship's base evasion and
+accuracy in ships.json (its hull's own) and admirals.json `leadership.other` (100). `python nsa.py bonuses` lists it all
+with the totals for every ship. Older files (lower-case research/talents/manuals, `"value"`) still read.
+
+Stat names for research.json. Those ending in `%` take percent (7.5 = +7.5%); the others are plain numbers. `beam`
+works the same as `laser` (`beam attack %`).
+
+| Stat                     | Where it works | What it is                                                             |
+| ------------------------ | -------------- | ---------------------------------------------------------------------- |
+| `HP %`                   | ship screen    | HP                                                                     |
+| `shield %`               | ship screen    | Shield                                                                 |
+| `armor %`                | ship screen    | Armor                                                                  |
+| `resistance %`           | ship screen    | All three resistances                                                  |
+| `laser resistance %`     | ship screen    | Laser resistance (kinetic resistance %, missile resistance % the same) |
+| `resistance`             | ship screen    | Resistance added as a number to all three (the hull improvements)      |
+| `attack %`               | ship screen    | Attack of every weapon                                                 |
+| `laser attack %`         | ship screen    | Attack of laser weapons (kinetic attack %, missile attack % the same)  |
+| `accuracy`               | ship screen    | Accuracy, a number                                                     |
+| `evasion`                | ship screen    | Evasion, a number                                                      |
+| `damage %`               | fight          | Damage dealt                                                           |
+| `laser damage %`         | fight          | Laser damage dealt (kinetic damage %, missile damage % the same)       |
+| `final damage %`         | fight          | Final damage, multiplies after damage %                                |
+| `damage vs CL %`         | fight          | Damage dealt to cruisers (FF, DD, CL, BB, DN)                          |
+| `damage taken %`         | fight          | Damage taken, -5 is 5% less                                            |
+| `HP damage taken %`      | fight          | Damage taken on HP only (shield damage taken % on shield only)         |
+| `damage taken from BB %` | fight          | Damage taken from battleships (FF, DD, CL, BB, DN)                     |
+| `evasion %`              | fight          | Evasion in percent                                                     |
+| `armor penetration %`    | fight          | Armor penetration (resistance penetration % the same)                  |
+| `leadership`             | admirals       | Added to every admiral's leadership cap                                |
+
+**effects.json**, the bonuses in a fight that are neither a ship's, an admiral's, nor research, talents or manuals. Ship skills are in ships.json and admiral skills in admirals.json; the stat, target and condition names below
+are the same there.
+
+| owner | `all` (research, talents); `fleet:N` and `ship:NAME` still work for an admiral or ship skill kept here (not for a fleet whose skills are in admirals.json) |
+| kind | free text: skill, flagship, admiral, research, talent |
+| condition | empty, or comma-separated: `flagship` (only while the owner is the flagship), `count:DD==3`, `count:FF>=2` (living ships of a class), `has:CL` (the fleet starts with a cruiser), `ships>=9` (the fleet starts with 9 ships), `shield_up` (while the receiving ship's shield holds) |
+| target | `self`, `fleet`, `fleet:DD` (or `fleet:DD/CL`), `self+fleet:FF`, `all` |
+| stat | `attack`, `attack.beam/kin/mis`, `damage`, `damage.beam/kin/mis`, `damage.L/M/S` (weapon size), `damage_vs.FF/DD/CL/BB/DN`, `damage_vs.unshielded`, `damage_to_shield`, `damage_hp_shielded.mis`, `final_damage`, `acu`, `evd`, `evd_pct`, `hp_pct`, `shd_pct`, `armor_pct`, `res_pct`, `armor_pen` (or `.beam` …), `res_pen.beam` …, `shield_pen.mis` … (added to the gun's own shield penetration: 0.35 = +35 points, at most 100%), `dmg_taken`, `dmg_taken_hp`, `dmg_taken_shd`, `dmg_taken_from.CL` …, `volley` (extra strikes: share of each gun's attack per second), `extra_hits.beam` … (extra strikes as a share of the gun's hits), `mega_cannon` (damage per second per kinetic resistance) |
+| value | fractions for percentages (0.28 for +28%), negative for less damage taken |
+| screen | `true` if the in-fleet ship screen includes it (as an admiral's `fleet_bonus` is) |
+
+Damage against a ship class counts by the opponent's class mix in settings.json (`targets_class_mix`), damage taken
+from a class by `fire_from_class`.
+
+**admirals.json**: per fleet the admiral, its `level` (the leadership cap is `leadership.base` 100 + `per_level` 15 ×
+level + the leadership in research.json + an optional `leadership_bonus`; `bonuses` shows the sum, what each fleet
+uses and the total), `fleet_bonus`, `skills`, the classes each formation slot takes, the row bonus per Formation Perks level
+and the current row levels. When you level a row, change its number in `row_levels`.
+
+- `fleet_bonus`: what the in-fleet ship screen includes, `{"armor_pct": 0.14}` (Jane).
+- `skills`: what the admiral's skills do in a fight, by name, written like a ship's skills in ships.json plus a
+  `level`. When you level a skill, change its `level`; 0 means not learned (it does nothing). The value at a level:
+  - `"per_level": {"armor_pct": 0.015}`: that much per level (level 4 gives +6%);
+  - `"by_level": {"acu": [40, 85, 120, 160]}`: the game's value at each level, for a skill that doesn't grow in equal
+    steps (level 3 gives +120); the list needs a value up to the current level, more are fine;
+  - a plain stat, `"damage": 0.085`: the same at any level (for a skill whose level isn't written in).
+    The target is the whole fleet unless `target` says otherwise (`fleet:DD`); `condition` as for ship skills (`has:CL`:
+    the fleet starts with a cruiser); `"times_with": {"ships>=9": 1.5}` multiplies the effect by 1.5 while that holds
+    (the Volley skills, Power Augmentation, Guerrilla Master), `{"ships>=9": {"damage": 2}}` only the stats named
+    (Shield Destruction's damage part); `max_level` is optional and only checked against `level`. A `by_level` list
+    may hold `null` for levels you haven't seen.
+  ```
+  "Safeguard: Cruiser": {"level": 4, "condition": "has:CL", "per_level": {"armor_pct": 0.015}}
+  ```
+  `python nsa.py check` lists each fleet's admiral bonuses as the model uses them. An older data folder with the
+  admiral rows in effects.json (owner `fleet:N`): run `python3 archive/migrate_admirals.py` once; it moves them here with the
+  same values (admirals.json.bak and effects.json.bak keep the old files). The skills in admirals.json now are
+  from your skill screens of Nov 7 (each admiral: Steady Output, a class skill and a third skill), with the value at
+  the current and the next level; all of them grow in equal steps from level 1. Defense: Battleship shows 3.1% at 2
+  and 4.7% at 3: 1.55% per level fits both.
+
+**costs.json**: item level costs `[Fluid, Hyperfluid]`. `item` holds them by size for scores 80 to 110 (Clotho GRG at
+110 costs exactly that table; epics are assumed to as well). `item_by_score` gives a score its own table where it costs
+something else: score 125, Medium from your Hicks AM totals, Large and Small scaled from it like the item table (estimates
+until you see a 125 L or S level-up cost); 156, 195 and 244: the 125 table times the ratio of your Hyperfluid totals to
+level 30 (Nov 15), Fluid scaled the same (an estimate). `item_score_factor` multiplies `item` for a score without
+its own table (1 for 80 and 110 now). Hull level costs `[Cube Fiber, Hypercube]` by rarity and class. Exact where you
+gave them, interpolated elsewhere. `conversion`: promoting an item to the next score of `ladder` ([100, 125, 156, 195,
+244]) up to `open_to` (the highest score promotions reach on your server: 125 now, raise it when the next step opens,
+null for all): `alloy` per score promoted from, section and size (engines double, small items stop at 156), `not_targets` (items of a
+ladder score that come from industrial research, not promotion),
+and `same_kind` (true: a gun stays its gun type, a unit its kind, an armor plate armor or resistance; set false if the
+game takes any item of the section and size), `closest_cd` (true: a weapon converts into the one with the
+closest cooldown, so Iapetus GRG 3 s goes to Tatlin GRG, Canes Venatici GRG 4 s to Rothko GRG, Cancer GC 1 s to Kowal GC
+and Phoebe GRG 3 s to Rouault GRG 4 s, the only small one), and `only_from`: a new item that only the items listed
+convert into, where the other rules would allow more.
+
+**settings.json**: fleet weights (now Fleet 1 = 8x Fleet 2, 10x Fleet 3, 70x Fleet 4, Fleet 5 near zero; Fleet 3 is kept
+high enough that its best ships stay in Fleets 1-3, the Heaven's Veil fleets), minimum
+gains, the rules switches, scenarios, the opponent defaults, `stats` (the ship-screen rules above, with the hull
+research per hull type), level limits and the resource exchange rates used for rankings without budgets.
+
+**fights/\*.json**: one file per battle report. `fleets` holds each fleet's life (s, the report's "Time of Survival"),
+damage ("Damage Dealt", hull + shield) and strength destroyed; `ships` per fleet each ship's damage and life, under the
+name the report shows (`Sceptrum (Front)` tells two Sceptrums apart by row). `"alive": true` on a ship or fleet: still
+there when the fight ended (the report's 1/1), so its life is the fight's length. `opponent_strength` and
+`our_strength` are the two strengths the report shows; `opponent_lost` the strength the opponent lost (all of it when
+you won), `result` victory or defeat. `setup` is the line-up the fight was fought with (each fleeted ship's fleet, position and level, its
+items, under `enhancements` the ones switched on, and under `admirals` each fleet's row and admiral skill levels);
+`calibrate` simulates the report with it, so moving ships, levelling a hull, a row or an admiral skill, or switching on
+an enhancement later doesn't change the fit. Leave `setup` out of a new report: the first
+`calibrate` writes the current line-up into it, and `apply-plan`, `apply-upgrades` and `set-level` do the same for
+every report without one before they change anything. So add a report before you make the next changes (or give the
+enhancement a `since` date). Set `use_for_calibration` to
+false for a report you don't want in the fit. Then run `calibrate` again. Older reports count less: half the weight per
+settings.json `enemy.report_half_life_days` (14) before the newest report, because a report keeps its line-up but not the
+research of its day, and opponents change (out/calibration.md shows each report's weight; null counts all the same).
+
+**readouts.json**: what the game showed on a ship's screen, with the `items`, `level`, `fleet` and `position` it was
+read with (`fleet: null` for out of a fleet), `enhancements` (only for a readout taken before you switched one on: the
+ones on then, as Undead Zeus's without Radar Precision), and `shown` as the game writes it: `"DPS": "6.38k"`, `"HP": "379k"`,
+`"WR": "203/805/323"`. It holds the Plan tab's Reported values now. `check` compares the model with each one and says how
+far off it is (`--all` lists the near ones too). `python nsa.py fit-readouts --ship "Lam Lv30 #2"` sets that ship's
+`base` and hull resistance from its readout (ships.json.bak keeps the old file; without --ship it does every readout).
+Do this for a new hull, a benched hull with no stats yet, or after a new enhancement. A new hull also needs its `leadership` (left `null`, the planner leaves the hull out),
+`hull_lv1`, `enhancements`, `skills`, `flagship_skill` and, if it is in a Gaia sub-manual, its hull type in that
+entry's `"ships"` in research.json.
+
+## Check these first
+
+- **Admiral skills** (admirals.json) are exact from the skill screens of Nov 7. Mary's Resistance: Dreadnought does
+  nothing while Fleet 4 has no dreadnought.
+
+- **Puck Lv35**: Efficient Firepower +80% is assumed from its reported DPS. Change `enhancements.attack`
+  in ships.json if its Hulls entry says otherwise.
+- **Byagoona**: its rare medium missile now has attack 1190 (its readout's 849 DPS; it had 1610).
+- **Subweapon strikes** (Troy, Argo): fixed part plus the per-level part, without final damage. With them the two
+  reports put Argo's damage factor at about 0.66 and Troy's at 0.55: the model now rates both higher than the reports
+  show, but by much less than it underrated Troy before (4.0). More fight reports will settle it.
+- **Fleet 3 readouts**: all of them match row levels 7 for Front and Main; admirals.json has 8. Right if you levelled
+  those rows after the readouts.
+- **Benched and spare hulls**: their enhancements are assumed off and their stats are copied from the hull of the same
+  type; Crescent (second), Tigris (second), Caelum (basic) and Ophion (basic) are assembled in the game, so if they
+  carry items, add them to items.json.
+- **Lura**: HP 122k against 125k shown. The gap is what a +2.4% HP Gaia sub-manual would give (as Tigris, Hunter,
+  Athena and Crescent have): if Lura is in one, add it to that entry's `"ships"` in research.json.
+- **Kaunuzoth and Koliada**: DPS 1–2% off because their rare beams are estimates.
+- **Undead Zeus**: its resistance needs x1.2695 instead of the rules' 1.26 (`adjust` in ships.json); cause unknown.
+- **Sceptrum Lv30**: its hull resistance comes from its readout (about 97 at level 30); the Hulls tab's 98
+  fits the Airtight one.
+- **Benched hulls** (Crescent (second), Tigris (second), Caelum (basic), Ophion (basic)): no readout yet, so the search
+  leaves them out. A readout each brings them in.
+
+## Limits
+
+- The opponent is a model fitted to the reports in data/fights (six in Nov 2026). Ship stats are close; fight outcomes are rough. Trust big differences,
+  not 0.1% ones, and add reports as they come: each one sharpens the fit.
+- The opponent is one pool of strength. In the game its fleets fall one by one, weakest first; here its fire drops
+  smoothly as it wears down.
+- The fitted split by row is one average over your opponents. Why the game's fire leans on the main row more than the
+  formation screens say isn't known; an opponent that really does (Ann 24%, Kalak 21%) can be added as a scenario.
+- The per-ship factors from `calibrate` move with the ship. A plan that moves a ship with a big factor to another fleet
+  (Lura 2.5x damage, Troy 3.2x, Apollo-Indus 2x the fire) counts on that factor holding there; check such moves with
+  `"use_ship_factors": false` before you trust them.
+- Skills that the table can't express are approximations: Strategic Maneuver's evasion assumes a comprehensive rating of
+  about 1,000; Interference Overdrive's evasion is fixed at Troy's level 36; Missile Sanction adds to missile damage on
+  hull while the target's shield holds.
+- Admirals stay with their fleets.

@@ -1,0 +1,49 @@
+Most important (rate 125 and epics)
+
+Ship	Item	Level
+Vida	Pevsner AM (L, 125)	1 → 2 196
+Kthaw'keth	Tatlin GRG (L, 125)	11 → 12 1.16k/200
+Crescent	Huelsenbeck QA (L, 125)	17 → 18 1.8k/504
+Undead Zeus	Rothko GRG (L, 125)	21 → 22 2.18k/541
+Pyxis	Naum SG (M, 125)	10 → 11 529/75
+Argo	Ginzburg QA (M, 125)	21 → 22 1.09k/270
+Desolate Nesoi	Russolo GC (S, 125)	10 → 11 159/23
+Hunter	Elderberry QA (S, 125)	17 → 18 271/76
+Hunter	White Elm QA (S, 125)	24 → 25 361/84
+Vida	Ognyena NA (L, epic)	5 → 6 410
+Agony Hecate	Lada GDS (L, epic)	14 → 15 1.04k/342
+Lam	Svetovid PL (M, epic)	8 → 9 328
+Sceptrum (Airtight)	Mensa ALS (M, epic)	14 → 15 521/171
+Ctoggha	Dione CG (S, epic)	8 → 9 98
+Agony Hecate	Norma AMS (S, epic)	15 → 16 167/60
+To check the rest
+
+Ship	Item	Level
+Lam	Nereid QA (L, 100)	5 → 6 410
+Agony Hecate	Horrgus QA (L, 100)	17 → 18 1.27k/420
+Nebula (enhanced)	Nix QA (L, 100)	23 → 24 1.63k/460
+Agony Hecate	Auriga QA (M, 100)	17 → 18 636/210
+Crescent	Hydra QA (M, 100)	25 → 26 865/235
+Musca Borealis	Rhea GC (S, 100)	14 → 15 156/51
+Pyxis	Grus QA (S, 100)	21 → 22 230/68
+Undead Zeus	Triangulum Australe AE (M, 110)	10 → 11 529/75
+Undead Zeus	Pollock GRG (M, 125)	26 → 27 1.27k/285
+
+Athena	Coma AE (M, 100)	10 → 11 376/75
+Agony Hecate	Caelum AE (L, 100)	12 → 13 902/227
+Sceptrum (no Airtight)	Janus PE (L, epic)	10 → 11 752/150
+Puck (partly enhanced)	Grus AE (S, 100)	10 → 11 113/23
+Yz	Feininger PE (M, 125)	11 → 12 581/100
+Kthaw'keth	Clotho GRG (L, 110, a weapon)	12 → 13 902/227
+
+spare	Libra FC (M, epic)	9 → 10 no longer available
+Dygra	Morskoy Tsar CG (L, epic)	9 → 10 752/0
+Dygra	Enceladus CG (S, epic)	9 → 10 113/0
+Chthonians	Columba AM (M, 100)	9 → 10 376/0
+Yz	Atlas NA (M, epic)	15 → 16 556/200
+
+Pyxis	Pollock GRG	12 → 13 627/135
+Pyxis	White Birch ALS	14 → 15 736/205
+Hunter	Chirico QA (the one at 15)	15 → 16 791/240
+Musca Borealis	Feininger PE	17 → 18 905/252
+Nebula (enhanced)	Ginzburg QA	19 → 20 1.01k/264

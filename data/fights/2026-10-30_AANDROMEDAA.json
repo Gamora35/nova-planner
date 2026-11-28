@@ -1,0 +1,31 @@
+{
+ "name": "2026-10-30_AANDROMEDAA",
+ "date": "2026-10-30 06:36",
+ "opponent": "AANDROMEDAA",
+ "opponent_strength": 10020000.0,
+ "opponent_fleets": 2,
+ "our_strength": 8080000.0,
+ "use_for_calibration": false,
+ "note": "Old setup (Troy in Fleet 3, Mechanical in Fleet 4, Byagoona benched): kept for reference, not used to calibrate.",
+ "fleets": {
+  "1": {"life": 129, "damage": 5680000.0, "strength_destroyed": 3520000.0},
+  "2": {"life": 39, "damage": 719000.0, "strength_destroyed": 237000.0},
+  "3": {"life": 84, "damage": 592000.0, "strength_destroyed": 320000.0},
+  "4": {"life": 54, "damage": 177000.0, "strength_destroyed": 80340.0},
+  "5": {"life": 18, "damage": 10700.0, "strength_destroyed": 1080.0}
+ },
+ "ships": {
+  "1": {
+   "Argo": {"damage": 3610000.0, "life": 129},
+   "Undead Zeus": {"damage": 480000.0, "life": 129},
+   "Pyxis": {"damage": 403000.0, "life": 129},
+   "Ophion": {"damage": 372000.0, "life": 111},
+   "Musca Borealis": {"damage": 247000.0, "life": 126},
+   "Nebula": {"damage": 206000.0, "life": 120},
+   "Hunter": {"damage": 163000.0, "life": 111},
+   "Yz": {"damage": 111000.0, "life": 78},
+   "Kthaw'keth": {"damage": 92800.0, "life": 90}
+  }
+ },
+ "game_suggestions": ["Undead Zeus hull level", "Ophion armor level", "Troy weapon level"]
+}

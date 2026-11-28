@@ -1,0 +1,31 @@
+{
+ "_note": "The steps of computer_plan.md, for \"python nsa.py apply-computers\": held and universal are what each takes from data/computers.json (a destroyed hull's computers counted in), destroy the spare hulls it destroys; applied marks the ones written into data/.",
+ "made": "2026-11-27 22:03",
+ "plan": false,
+ "lines": [
+  {
+   "n": 1,
+   "rarity": "legendary",
+   "ship": "Troy",
+   "enhancement": "Missile Directionality",
+   "how": "universal legendary DD from stock",
+   "gain": 0.00247523,
+   "held": {},
+   "universal": {"DD": -1},
+   "destroy": [],
+   "applied": "2026-11-27 22:03"
+  },
+  {
+   "n": 2,
+   "rarity": "legendary",
+   "ship": "Caelum Lv30",
+   "enhancement": "Enhance Enhanced Firepower skill",
+   "how": "own computer",
+   "gain": 0.000449541,
+   "held": {"Caelum": -1},
+   "universal": {},
+   "destroy": [],
+   "applied": "2026-11-27 22:03"
+  }
+ ]
+}

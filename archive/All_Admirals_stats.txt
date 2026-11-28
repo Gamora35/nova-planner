@@ -1,0 +1,284 @@
+Portrait	Admiral Name	Skills	Formation Arrangement	Formation Buffs	Formation Attack to Enemies
+Elena Skodova
+Elena Skodova
+Acquired from: received during tutorial
+
+Steady Output - Increase fleet damage by 1% (+1% per upgrade).
+Precision: Frigate - Increases fleet Accuracy by 40(+40 per level) when there is at least 1 Frigate in the fleet.
+Power Augmentation - Reduces damage taken by 0.6%(+0.6% per level); Increases damage by 0.6%(+0.6% per level); The effect will be increased by 50% if there are 9 ships in the fleet.
+Power Augmentation - Reduces damage taken by 0.6%(+0.6% per level); Increases damage by 0.6%(+0.6% per level); The effect will be increased by 50% if there are 9 ships in the fleet.
+Elena formation new	
+Rear: Increases ship Accuracy by 50(+50 per level); Increases ship attack by 2.2%(+2.2% per level).
+Flagship: Increases ship Attack by 2.2%(+2.2% per level).
+Main: Increases ship HP by 1.6%(+1.6% per lvl).
+Front: Increases ship Shield by 3.5%(+3.5% per level); Increases ship Armor by 1.6%(+1.6% per level)
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+Morpheus Fishbourne
+Morpheus Fishbourne
+Acquired from: Chapter 3 completion reward
+
+Steady Output - Increase fleet damage by 1% (+1% per upgrade).
+Repulse: Destroyer - Increases Fleet Evade by 40 (+40 per upgrade)
+Kinetic Volley - Increases damage by 0.6%, Increases Kinetic attack by 0.6% (+0.6% per upgrade), The effect will be increased by 50% if there are 9 ships in the fleet.
+Morpheus Fishbourne Form	
+Rear: Increases ship HP by 2% (+2% per upgrade).
+Flagship: Increases sip Accuracy by 40 (+40 per upgrade),
+Main: Increases ship Kinetic weapon attack by 3% (+3% per upgrade); Increase ship Evade by 30 (+30 per upgrade).
+Front: Increase ship Shield by 3.5% (+3.5% per upgrade), Increase ship Evade by 35 (+35 per upgrade).
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+Sophia Ednak
+Sophia Ednak
+Acquired from: Chapter 8 completion reward
+
+Steady Output - Increases fleet damage by 1% (+1% per upgrade).
+Power: Dreadnought - Reduces fleet damage taken by 1% (+1% per upgrade) when there are at least 1 Dreadnought in the fleet.
+Missile Volley - Increases damage by 0.6% (+0.6% per upgrade); Increases Missile attack by 0.6% (+0.6% per upgrade); The effect will be increased by 50% if there are at least 2 Dreadnoughts in the fleet.
+Sophia Ednak Formation	
+Flagship: Increases ship Accuracy by 25 ( +25 per upgrade).
+Main: Increases ship Missile weapon attack by 2.8% (+2.8% per upgrade); Increases ship Evade by 25 (+25 per upgrade).
+Front: Increases ship Attack by 1% (+1% per upgrade);Increases ship HP by 1.5% (+1.5% per upgrade).
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+Nicolas Sergeyev
+Nicolas Sergeyev
+Acquired from: Chapter 10 completion reward
+
+Steady Output - Increase fleet damage by 1% (+1% per upgrade)
+Defense: Battleship - Increase fleet resistance by 1.6% (+1.6% per level) when there is at least 1 Battleship in the fleet
+Shield Destruction - Reduces damage to shields by 1.5% (+1.5% per level); Increases damage by 0,8% (+0.8% per level). The damage increase effect will be increased by 100% if there are 9 ships in the fleet.
+Nicolas Sergeyev Form	
+Rear: Increases ship Attack by 2.8% (+2.8% per upgrade). Increases ship Shield by 2% (+2% per upgrade).
+Flagship: Increase ship attack by %1.5 (+1.5% per lvl).
+Main: Increases ship attack by 1,5%(+1.5% per lvl), Increases ship resistance by 1.5%(+1.5% per lvl)
+Front: Increases ship Resistance by 1.6%(+1.6% per lvl), Increases ship armor by 1%(+1% per lvl).
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+War Princess Jane
+War Princess Jane
+Acquired from: 7 day login bonus, day 7 reward
+
+Steady Output - Increase fleet damage by 1% (+1% per upgrade).
+Safeguard: Cruiser - Increases fleet armor by 1.5%(+1.5% per lvl) when there are at least 1 Cruiser in the fleet.
+Beam Volley - Increases damage by 0.6%(+0.6% per lvl), Increase beam attack by 0.6%(+0.6% per lvl); the effect will be increased by 50% if there are 9 ships in the fleet.
+War Princess Jane Form	
+Rear: Increase ship beam weapon attack by 2% (+2% per level).
+Flagship: Increase ship attack by 4%(+4% per level).
+Main: Increase ship Beam weapon attack by 2.6%(+2.6% per level).
+Front: Increase ship Armor by 2% (+2% per lvl); Increases ship HP by 1.4%(+1.4% per lvl).
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+Mary Shelley
+Mary Shelley
+Acquired from: Deep Space Exploration, Region 4-4 completion reward
+
+Steady Output - Increases fleet damage by 1% (+1% per upgrade).
+Resistance: Dreadnought - Increases fleet Resistance by 1.5% (+1.5% per upgrade) when the fleet has at least 1 Dreadnought.
+Guerrilla Master - Reduces damage taken by 0.7% (+0.7% per upgrade); Increases damage by 0.7% (+0.7% per upgrade); The effect will be increased by 50% if there are 9 ships in the fleet.
+Mary Shelley Formation	
+Rear: Increases ship Attack by 2% (+2% per upgrade); Increase ship Accuracy by 50 (+50 per upgrade).
+Flagship: Increases ship Attack by 1.8% (+1.8% per upgrade).
+Main: Increases ship Evade by 50 (+50 per upgrade); Increases ship HP by 0.8% (+0.8% per upgrade).
+Front: Increases ship Resistance by 2% (+2% per upgrade); Increases ship Attack by 1.5% (+1.5% per upgrade).
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+Ivan Krupski pic	
+Ivan Krupski
+Acquired from: Republic faction shop, Reputation: Ferryman-V Cost: 1m RC (base cost, your discount will apply)
+
+Steady Output - Increases fleet damage by 1% (+1% per upgrade).
+Shield Strategy - Increases ship damage by 1.2% when ship Shield is active during battles
+Guerilla Master - Reduces damge taken by the fleet by 1%. Reduces damage taken by ship Shield by 1.2% when the fleet has 9 ships.
+Admiral krupski formation	
+Rear: Increases ship Attack by 1% (+1% per upgrade); Increase ship Shield by 5% (+5% per upgrade).
+Flagship: Increases ship Resistance by 1% (+1% per upgrade) and Accuracy by 30 (+30 per upgrade)
+Main: Increases ship Attak by 2.5% (+2.5% per upgrade); Increases ship Shield by 5% (+5% per upgrade).
+Front: Increases ship HP by 1.5% (+1.5% per upgrade); Increases ship Resistance by 1% (+1% per upgrade).
+Rear: 10%
+Flagship: 4%
+Main: 15%
+Front: 71%
+
+
+
+Jonathan Power
+Jonathan Power
+Acquired from: Ultimate Warzone event exchange. Cost: 500.000 points
+
+(previously acquired from a Thanksgiving Lost Expedition)
+
+Firepower Concord - Increases Fleet Missile weapon damage by 1.2%(+1.2% per level) when there is at least 1 Cruiser in the fleet.
+Shield Strategy - Increase ship damage by 2%(+2% per level) when ship Shield is still active during battles.
+Longitudinal Defense - Reduces damage take by 0.9%(+0.9% per level); Reduces damage taken by the ship Shield by 1%(+1% per level) when there are at least 3 Battleships in the fleet.
+Jonathan Power formation	
+Rear: Increases ship Missile weapon attack by 2.5%(+2.5% per level); Increases ship Shield by 2%(+2.5% per level).
+Flagship: Increases ship Missile weapon attack by 2%(+2% per level); Increases ship Shield by 2%(+2% per level).
+Main: Increases ship Accuracy by 40(+40 per level).
+Front: Increases ship HP by 2.4%(+2.4% per level); Increases ship Armor by 2%(+2% per level)
+Rear: 15%
+Flagship: 2%
+Main: 13%
+Front: 70%
+
+
+
+Philip Kindred
+Philip Kindred
+Acquired from: CosmoTycoon faction shop.
+
+Steady Output - Increases fleet damage by 1.2% (+1.2% per upgrade).
+Shield: Cruiser - Reduces damage taken by the fleet by 1.2% (+1.2% per upgrade) when the fleet has at least 1 Cruiser.
+Cruiser Weapons Specialist - Increases damage by 0.8% (+0.8% per upgrade); Increases Armor by 0.8% (+0.8% per upgrade); The effect will be increased by 50% if there are 9 ships in the fleet.
+Phillip Kindred Formation	
+Rear: Increases ship Attack by 2% (+2% per upgrade); Increases ship Shield by 3% (+3% per upgrade).
+Flagship: Increases ship Attack by 3% (+3% per upgrade); Increases ship Accuracy by 40 (+40 per upgrade).
+Main: Increases ship HP by 2.2% (+2.2% per upgrade).
+Front: Increases ship Armor by 2% (+2% per upgrade); Increases ship Resistance by 2.2% (+2.2% per upgrade).
+Rear: 11%
+Flagship: 3%
+Main: 15%
+Front: 71%
+
+
+
+Zephy	
+Zephy Serra
+Acquired from: Scavenger faction shop (matrix phase)
+
+Steady Output - Increases fleet damage by 1.2% (+1.2% per upgrade).
+Heavy Armor Evasion Algorithm - Increases fleet Evasion by 50 (+50 per upgrade) when the fleet has at least 1 Battleship.
+Combat Collaboration Matrix - Increases fleet Damage by 0.9% (+?% per upgrade) and Accuracy by 50 (+? per upgrade). Both effects will be increased by 50% if there are 9 ships in the fleet.
+Zephy formation 1	
+Rear: Increases ship Attack by 2.5% (+2.5% per upgrade); Increases ship Shield by 7% (+7% per upgrade).
+Flagship: Increases ship Accuracy by 35 (+35 per upgrade).
+Main: Increases ship HP by 3% (+3% per upgrade); increases Attack by 2,5% (+2,5% per upgrade).
+Front: Increases ship Armor by 1.5% (+1.5% per upgrade); Increases ship Resistance by 1% (+1% per upgrade).
+Rear: 7%
+Flagship: 4%
+Main: 15%
+Front: 74%
+
+
+
+10007	
+Sho Wu
+Acquired from: pack shop
+
+Steady Output - Increases Fleet damage by 6% (+1% per upgrade).
+Master Defender - During battle, every ship in the fleet will be granted 4% (+0.9% per upgrade) Armor of the most powerful ship in that fleet when the fleet has 9 ships.
+Interconnected Cooperation - Reduces damage taken by 2% (+0.5% per upgrade). Increases the damage of the most powerful ship in the fleet by 18% (+3,5% per upgrade). Increases the effect by 50% when there are at least 4 ships of the same class in the fleet (any class, does not need to be the strongest ship's class).
+Sho Wu Formation	
+Rear: Increases ship Attack by 1.5% (+1.5% per upgrade). Increases ship Resistance by 1% (+1% per upgrade).
+Flagship: Increases ship Attack by 2.4% (+2.4% per upgrade). Increases ship Armor Penetration by 1% (+1% per upgrade).
+Main: Increases ship Attack by 3% (+3% per upgrade). Increases ship HP by 3% (+3% per upgrade).
+Front: Increases ship HP by 1.5% (+1.5% per upgrade). Increases ship Resistance by 2% (+2% per upgrade).
+Rear: 9%
+Flagship: 13%
+Main: 14%
+Front: 64%
+
+
+
+10013	
+Kalak
+Acquired from: pack shop after you complete the side quest: Unlock Dreadnought Search Authority at Research Lab
+
+Steady Output - Increases Fleet damage by 4% (+1.25% per upgrade).
+Power Dreadnought - Reduce fleet damage taken by 3% when there is at least 1 Dreadnought in the fleet. (+1% per upgrade)
+Fleet Command - Increases Leadership by 75. (+25 per upgrade).
+Kalak formation v2	
+Rear: Increases ship Attack by 1.2% (+1.2% per upgrade); Increase ship Shield by 5% (+5% per upgrade).
+Flagship: Increases ship Evade by 50 (+50% per upgrade). Increases ship Accuracy by 50 (+50 per upgrade).
+Main: Increases ship Attack by 1.2%(+1.2% per upgrade); Increases ship Resistance by 1.2% (+1.2% per upgrade).
+Front: Increases ship HP by 1.2% (+1.2% per upgrade); Increases ship Armor by 1.2% (+1.2% per upgrade).
+Rear: 14%
+Flagship: 5%
+Main: 21%
+Front: 60%
+
+
+
+Ann	
+Ann Dickinson
+Acquired from: Astral Navigation lucky wheel event (pay only)
+
+Steady Output - Increases fleet damage by 1.2% (+1.2% per upgrade).
+Defensive Battleship - Increases fleet Armor by 1.4% (+1.4% per upgrade) when the fleet has at least 1 Battleship.
+Harsh Attacker - Increases fleet Damage by 1.2% (+1.2% per upgrade). This effect will be increased by 65% if there are 9 ships in the fleet.
+Ann formation	
+Rear: Increases ship Attack by 3.4% (+3.4% per upgrade); Increases ship Armor Penetration by 1% (+1% per upgrade).
+Flagship: Increases ship Attack by 1.5% (+1.5% per upgrade); Increases ship Accuracy by 30 (+30 per upgrade).
+Main: Increases ship HP by 1% (+1% per upgrade). Increases ship Attack by 1% (+1% per upgrade).
+Front: Increases ship HP by 3% (+3% per upgrade); Increases ship Armor by 3% (+3% per upgrade).
+Rear: 10%
+Flasgship: 2%
+Main: 24%
+Front: 64%
+
+
+
+Serena pic	
+Serena
+Acquired from: Astral Navigation lucky wheel event (pay only)
+
+Steady Output - Increases fleet damage by 3% (+1.2% per upgrade).
+Repulse: Cruiser - Increases fleet Evasion by 100 (+50 per upgrade) when the fleet has at least 1 Cruiser.
+Collective Strike - Increases fleet Damage by 3% (+1.2% per upgrade). Increases Flagship damage by 1% (+1% per upgrade). Increases both effects by 50% when there are at least 4 ships of the same class in the fleet
+Serena formation	
+Rear: Increases ship Attack by 3.5% (+3.5% per upgrade); Increases ship Accuracy by 40 (+40 per upgrade).
+Flagship: Accuracy of ship's laser weapons by 80 (+80 per upgrade); Increases ship's Resistance penetration by 0.7% (+0.7% per upgrade).
+Main: Increases ship Evade by 60 (+60 per upgrade). Increases ship Attack by 3.5% (+3.5% per upgrade).
+Front: Increases ship HP by 2.2% (+2.2% per upgrade).
+Rear: 15%
+Flasgship: 7%
+Main: 13%
+Front: 65%
+
+
+
+Ragna	Ragna RA-S10
+Acquired from: Astral Navigation lucky wheel event (pay only) (Singularity)
+
+Steady Output - Increases fleet damage by 3.2% (+1.2% per upgrade).
+Repulse: Cruiser - Increases fleet Accuracy by 100 (+50 per upgrade) when the fleet has 3 Battleships.
+Collective Strike - Increases fleet Damage by 0.7% (+0.4% per upgrade). Increases effect by 50% when there are 9 ships in the fleet
+Ragna formation	
+Rear: Increases ship Attack by 2% (+2% per upgrade); Increases ship Armor by 3% (+3% per upgrade).
+Flagship: Increases Resistance Penetration by 0.5% (+0.5% per upgrade)
+Main: Increases ship Resistance by 2.5% (+2.5% per upgrade). Increases ship Attack by 4.5% (+4.5% per upgrade).
+Front: Increases ship HP by 1.5% (+1.5% per upgrade). Increases Armor by 1% (+1% per upgrade).
+Rear: 16%
+Flagship: 5%
+Main: 13%
+Front: 66%
