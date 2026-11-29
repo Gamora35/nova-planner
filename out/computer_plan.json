@@ -1,31 +1,29 @@
 {
  "_note": "The steps of computer_plan.md, for \"python nsa.py apply-computers\": held and universal are what each takes from data/computers.json (a destroyed hull's computers counted in), destroy the spare hulls it destroys; applied marks the ones written into data/.",
- "made": "2026-11-28 18:44",
+ "made": "2026-11-29 11:12",
  "plan": false,
  "lines": [
   {
    "n": 1,
    "rarity": "legendary",
-   "ship": "Undead Zeus",
-   "enhancement": "Beam Directionality",
-   "how": "universal legendary CL from stock",
-   "gain": 0.051459817,
-   "held": {},
-   "universal": {"CL": -1},
-   "destroy": [],
-   "applied": "2026-11-29 03:34"
+   "ship": "Dzta'madr",
+   "enhancement": "Airtight Structure",
+   "how": "own computer",
+   "gain": 0.002268101,
+   "held": {"Dzta'madr": -1},
+   "universal": {},
+   "destroy": []
   },
   {
    "n": 2,
    "rarity": "legendary",
-   "ship": "Undead Zeus",
-   "enhancement": "Standard Interference",
-   "how": "universal legendary CL from stock",
-   "gain": 0.005026304,
-   "held": {},
-   "universal": {"CL": -1},
-   "destroy": [],
-   "applied": "2026-11-29 03:34"
+   "ship": "Dzta'madr",
+   "enhancement": "Efficient Firepower",
+   "how": "own computer",
+   "gain": 1.5952e-05,
+   "held": {"Dzta'madr": -1},
+   "universal": {},
+   "destroy": []
   }
  ]
 }
