@@ -12,7 +12,8 @@
    "gain": 0.002268101,
    "held": {"Dzta'madr": -1},
    "universal": {},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-11-29 14:50"
   },
   {
    "n": 2,
@@ -23,7 +24,8 @@
    "gain": 1.5952e-05,
    "held": {"Dzta'madr": -1},
    "universal": {},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-11-29 14:50"
   }
  ]
 }

@@ -3,7 +3,7 @@
  "destroy_gives": 1,
  "per_enhancement": 1,
  "held": {
-  "legendary": {"Ophion": 1, "Caelum": 1, "Dzta'madr": 2},
+  "legendary": {"Ophion": 1, "Caelum": 1},
   "_epic_note": "estimated, and before Gloon (spare), Inpesca, Leshy and Byagoona were enhanced (Nov 22): destroyed hulls added, Kthaw'keth (spare) 2 own + 3 universal CL (assumed 14 Posvist + 7 Vida), Koliada 1 own + 2 universal DD (14 Chthonians); send the real counts",
   "epic": {"Ctoggha": 10, "Leshy": 1, "Chthonians": 2, "Dogoda": 10, "Vida": 2, "Lam": 13, "Dygra": 5}
  },

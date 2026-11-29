@@ -1555,8 +1555,8 @@
    "leadership": 102,
    "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M 2S", "Units": "1L 1M 2S"},
    "enhancements": {
-    "Airtight Structure": {"enabled": false, "hp_pct": 1.2, "_note": "needs 1 Dzta'madr Battle Computer"},
-    "Efficient Firepower": {"enabled": false, "attack": 0.85},
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.2, "_note": "needs 1 Dzta'madr Battle Computer", "since": "2026-11-29"},
+    "Efficient Firepower": {"enabled": true, "attack": 0.85, "since": "2026-11-29"},
     "Enhance System Coordination skill": {
      "enabled": false,
      "skill": "System Coordination",
