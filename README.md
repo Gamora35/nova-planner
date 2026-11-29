@@ -20,6 +20,7 @@ python3 nsa.py replay                     # the reports with an opponent loadout
 python3 nsa.py capture                    # records the game window as you go through a fight, then takes its screens from the video (photos/capture-<date>/)
 python3 nsa.py frames photos/capture-<date>/video.mov   # takes the screens from a recording again
 python3 nsa.py import-fight photos/capture-<date>/   # a fight's screens read: its report, round log and the opponent's loadout (data/fights/, out/import.md)
+python3 nsa.py name-icons                 # the legendary icons named in icon_sheets/LegendaryItems written into the loadouts and data/icons.json
 python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 6 minutes)
 python3 nsa.py calibrate --holdout 2 --model fleets   # a test: fit without the 2 newest reports, predict them
 python3 nsa.py undo                       # takes back the last command that wrote into data/ (its git commit)
@@ -151,6 +152,7 @@ now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
 | out/                                     | What the commands write; the apply commands read their lists from here                                       |
 | tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
 | tools/shot.swift                         | Reads ship and fleet screenshots for `import-fight` (built on first use): the text, the star badges, each item slot's icon, level and size |
+| tools/sheet.swift                        | Draws the numbered sheet of legendary icons without a name for `import-fight` (built on first use) |
 | tools/capture.swift                      | Records the game window on the Mac and takes the screens from the video, for `capture` and `frames` (built on first use); it only looks, never clicks |
 | archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
 
@@ -641,7 +643,15 @@ kept in .nsa_shot/ beside it) and writes data/fights/loadouts/<report>.json for 
 so the order of the fleets and the fleet screens' own names don't matter (players name their fleets "[1]" or "**").
 A ship seen in several frames one after the other (a video: between two visits to the fleet screen) is one ship, its
 values from the frame read best and what that one lacks from the others.
-Items are told by their icons against data/icons.json, the icons of the loadouts checked by hand; a hull ships.json has
+Items are told by their icons against data/icons.json, the icons of the loadouts checked by hand and the ones
+numbered since; a legendary without a name gets a number as on icon_sheets/1_legendary.png (L123 on, look-alikes of one
+section and size one number, the library keeping them so the next import knows them) and is drawn on
+icon_sheets/new_<report>.png with where it was seen. Name them in icon_sheets/LegendaryItems ("L123 = Russolo GC"), then
+`python3 nsa.py name-icons` writes the names into data/icons.json and every loadout (an imported one's weapon gets the
+item's type as well); a name not in item_catalog.json, not legendary, or of another section or size than the icon is
+left out and said. Only weapons' names matter to the replays (a named gun is rebuilt from the catalog); a ship's other
+items come in its screen's stats anyway. Nov 30: 18 slots of Crownstec's ships, 9 icons (L2 of Nov 28, on 12 ships, and
+L123-L130). A hull ships.json has
 gives the slot sizes and the 7th weapon behind the skill panel. out/import.md lists what to check on the images: a
 level not read, a legendary icon not known yet ("legendary ?": name it in icon_sheets/LegendaryItems), a weapon type
 guessed, a ship the report doesn't list. Fix those in the loadout file, then `python3 nsa.py import-fight photos/

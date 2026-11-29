@@ -458,10 +458,12 @@ def slot_sizes(tm, sec):
     return out
 
 
-def items_of(sh, lib, catalog, flags, tm=None):
+def items_of(sh, lib, catalog, flags, tm=None, unnamed=None):
     """The ship's items from its slots: components (levels, None for an empty slot), items, weapons, hidden_weapons.
     tm: the hull's template (ships.json's copy of the hull): its slots tell the 7th weapon hidden behind the skill
-    panel, and a slot's size where its item's size letter wasn't read (an item can be smaller than its slot)."""
+    panel, and a slot's size where its item's size letter wasn't read (an item can be smaller than its slot).
+    unnamed: where given, each legendary without a name is added to it (its section, place in the list, slot, size,
+    icon), for number_icons."""
     comps, items, weapons = {}, {}, []
     for sec in SECTIONS:
         lv, its = [], []
@@ -499,6 +501,9 @@ def items_of(sh, lib, catalog, flags, tm=None):
                 if rar == 'legendary':
                     flags.append('%s slot %d: a legendary icon not known yet' % (sec, x['slot'] + 1))
             size = size or slot                 # an item can be smaller than its slot: the letter read comes first
+            if unnamed is not None and name.startswith('legendary') and name not in catalog:
+                unnamed.append({'section': sec, 'index': len(its), 'slot': x['slot'], 'size': size, 'sig': x['sig'],
+                                'item': name, 'cx': x['cx'], 'cy': x['cy']})
             lv.append(level)
             its.append(name)
             if sec == 'weapons':
@@ -623,8 +628,10 @@ def loadout(readings, data, lib, rep=None, templates=None):
                 continue
             sh = ship_screen(r, hulls)
             flags = sh.pop('flags')
-            comps, items, weapons, hidden = items_of(sh, lib, data.catalog, flags, templates.get(sh['hull']))
-            sh.update(components=comps, items=items, weapons=weapons, img=img)
+            un = []
+            comps, items, weapons, hidden = items_of(sh, lib, data.catalog, flags, templates.get(sh['hull']), un)
+            sh.update(components=comps, items=items, weapons=weapons, img=img,
+                      _unnamed=[dict(u, path=f, w=r['w'], h=r['h']) for u in un])
             if hidden:
                 sh['hidden_weapons'] = hidden
             del sh['slots']
@@ -675,12 +682,68 @@ def loadout(readings, data, lib, rep=None, templates=None):
                 f, ', '.join(e[0] for e in sa if not e[2]))))
         if b > a:
             fleets.setdefault(f, []).extend({k: sh[k] for k in FIELDS if k in sh} for sh in ships[a:b] if sh is not None)
+    icons = number_icons([sh for sh in ships if sh is not None], lib, problems)   # the fleets share the item lists
     for f in det:
         if f not in fleets:
             problems.append(('', 'fleet %s of the report: no ship screens' % f))
     player = max(set(p for p in players if p), key=players.count, default=None)
-    doc = {'player': (rep or {}).get('opponent') or player, 'seen': None, 'fleets': dict(sorted(fleets.items(), key=lambda kv: kv[0]))}
+    doc = {'player': (rep or {}).get('opponent') or player, 'seen': None, 'fleets': dict(sorted(fleets.items(), key=lambda kv: kv[0])),
+           '_icons': icons}
     return doc, problems
+
+
+def ship_place(w, h, x, y):
+    """A place of the reference (iPad) ship screen in a w x h one's pixels, as tools/shot.swift maps it: the layout
+    scaled to fit, the lower part (from y 500) at the bottom."""
+    sc = min(w / 2360.0, h / 1640.0)
+    return x * sc + (w - 2360 * sc) / 2, y * sc + ((h - 1640 * sc) if y >= 500 else 0), sc
+
+
+def legendary_numbers(lib):
+    """The L-numbers given so far: icon_sheets/LegendaryItems' and the library's."""
+    got = set(int(k[1:]) for k in lib.names if re.match(r'L\d+$', k))
+    got |= set(int(m.group(1)) for i in lib.icons for m in [re.match(r'legendary L(\d+)$', i['item'])] if m)
+    return got
+
+
+def number_icons(ships, lib, problems):
+    """The ships' legendaries without a name numbered as icon_sheets/1_legendary.png's (L123, ...): one number per
+    icon, look-alikes of one section and size one number, an icon the library knows unnamed its number. Their items
+    become "legendary L123", the new icons go into the library (unnamed), and the problems say which number. The
+    sheet's tiles: [{'number', 'path', 'x', 'y', 'w', 'h', 'caption'}], one per number (the first ship seen)."""
+    nxt = max(legendary_numbers(lib) or {0}) + 1
+    groups = []                                 # [number, section, size, sig, [entries]]
+    for sh in ships:
+        for u in sh.get('_unnamed', []):
+            m = re.match(r'legendary L(\d+)$', u['item'])
+            if m:
+                no = int(m.group(1))
+                g = next((g for g in groups if g[0] == no), None)
+            else:
+                g = next((g for g in groups if g[1] == u['section'] and (not g[2] or not u['size'] or g[2] == u['size'])
+                          and dist(_vec(g[3]), _vec(u['sig'])) < NEAR), None)
+                no = g[0] if g else None
+            if g is None:
+                if no is None:
+                    no, nxt = nxt, nxt + 1
+                    lib.add(u['sig'], section=u['section'], size=u['size'], rarity='legendary', item='legendary L%d' % no)
+                g = [no, u['section'], u['size'], u['sig'], []]
+                groups.append(g)
+            g[4].append((sh, u))
+            sh['items'][u['section']][u['index']] = 'legendary L%d' % no
+            key = '%s slot %d: a legendary icon not known yet' % (u['section'], u['slot'] + 1)
+            for k, (img, what) in enumerate(problems):
+                if img == sh['img'] and what == key:
+                    problems[k] = (img, '%s slot %d: legendary L%d, not named yet (name it in icon_sheets/LegendaryItems)' % (
+                        u['section'], u['slot'] + 1, no))
+    tiles = []
+    for no, sec, size, sig, entries in sorted(groups):
+        sh, u = entries[0]
+        x, y, sc = ship_place(u['w'], u['h'], u['cx'] - 65, u['cy'] - 65)
+        tiles.append({'number': no, 'path': u['path'], 'x': round(x), 'y': round(y), 'w': round(130 * sc), 'h': round(130 * sc),
+                      'caption': 'L%d|%s %s, %d ship%s|%s %s' % (no, sec, size or '?', len(entries), '' if len(entries) == 1 else 's',
+                                                                 sh['img'], sh['hull'])})
+    return tiles
 
 
 def _one_ship(run):
@@ -886,3 +949,17 @@ def frames(video, folder, per_second=4, log=print):
     p.wait()
     log('%d frames from %s.' % (len(out), os.path.basename(video)))
     return out
+
+
+SHEET = os.path.join(ROOT, 'tools', 'sheet')
+
+
+def draw_sheet(tiles, path):
+    """The tiles of number_icons on one sheet (tools/sheet.swift), to name them by."""
+    exe = tool(SHEET)
+    spec = '\n'.join('%s\t%d\t%d\t%d\t%d\t%s' % (t['path'], t['x'], t['y'], t['w'], t['h'], t['caption']) for t in tiles)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    r = subprocess.run([exe, path, '6'], input=spec, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError('tools/sheet failed: ' + r.stderr[-500:])
+    return path

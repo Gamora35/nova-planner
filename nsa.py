@@ -622,6 +622,10 @@ def import_report(args, d, player, rs, short):
         path = os.path.join(args.out, 'import', doc['name'] + '.json')
         rpath = os.path.join(args.out, 'import', doc['name'] + '.rounds.txt')
         where = '%s (%s is there already: --replace writes over it)' % (short(path), where)
+    if os.path.exists(path):                    # read again (--replace): it keeps the line-up stamped when first read
+        old = read_json(path)
+        if old.get('setup'):
+            doc['setup'] = old['setup']
     os.makedirs(os.path.dirname(path), exist_ok=True)
     os.makedirs(os.path.dirname(rpath), exist_ok=True)
     write_json(path, doc)
@@ -678,7 +682,8 @@ def cmd_import_fight(args):
                       'then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.'
                       % step_words(), '']
     step = vcs.Step(args, step_words(), [os.path.join(args.data, 'fights'), os.path.join(args.out, 'import'),
-                                         os.path.join(args.out, 'import.md')])
+                                         os.path.join(args.out, 'import.md'), lib.path])
+    n_icons = len(lib.icons)
     today = time.strftime('%Y-%m-%d')
     short = lambda p: os.path.relpath(p) if not os.path.relpath(p).startswith('..') else p
     new_reports = False
@@ -694,6 +699,7 @@ def cmd_import_fight(args):
             L += (['To check:', ''] + ['- %s%s' % ('%s: ' % img if img else '', what) for img, what in rprobs]) if rprobs else ['Nothing to check.']
             L += ['']
         doc, probs = screens.loadout(rs, d, lib, rep, tm)
+        tiles = doc.pop('_icons', [])
         imgs = sorted(os.path.splitext(os.path.basename(f))[0] for f in rs)
         span = imgs[0] + ('-' + imgs[-1] if len(imgs) > 1 else '')
         nships = sum(len(v) for v in doc['fleets'].values())
@@ -716,17 +722,108 @@ def cmd_import_fight(args):
         fl = ', '.join('fleet %s %d' % (f, len(v)) for f, v in doc['fleets'].items())
         print('%s (%s): %d ships (%s), %d to check -> %s' % (player, span, nships, fl, len(probs), where))
         L += ['## %s (%s)' % (player or '?', span), '', '%d ships: %s. Written to %s.' % (nships, fl, where), '']
+        if tiles:
+            sheet = os.path.join(HERE, 'icon_sheets', 'new_%s.png' % (rep['name'] if rep else re.sub(r'\W+', '_', screens.plain(player) or 'x')))
+            try:
+                screens.draw_sheet(tiles, sheet)
+                nums = ', '.join('L%d' % t['number'] for t in tiles)
+                print('  %d legendary icons without a name (%s): %s. Name them in icon_sheets/LegendaryItems ("L123 = Russolo GC"), '
+                      'then python3 nsa.py name-icons.' % (len(tiles), nums, short(sheet)))
+                L += ['Legendary icons without a name: %s, on %s. Name them in icon_sheets/LegendaryItems ("L123 = Russolo GC"), '
+                      'then `python3 nsa.py name-icons` writes the names into the loadouts and data/icons.json.' % (nums, short(sheet)), '']
+            except RuntimeError as e:
+                print('  (the icon sheet: %s)' % e)
         if probs:
             L += ['To check on the images:', ''] + ['- %s%s' % ('%s: ' % img if img else '', what) for img, what in probs]
         else:
             L += ['Nothing to check.']
         L += ['']
+    if len(lib.icons) > n_icons:                # the new unnamed icons: the next import knows them by their number
+        lib.save()
     if new_reports:                             # the new reports keep the line-up as it is now: fought with it
         stamp_before(load(args))
     os.makedirs(args.out, exist_ok=True)
     write_text(os.path.join(args.out, 'import.md'), '\n'.join(L) + '\n')
     print('Wrote %s.' % os.path.join(args.out, 'import.md'))
     step.done()
+
+
+def cmd_name_icons(args):
+    """The legendary icons named in icon_sheets/LegendaryItems ("L123 = Russolo GC") written in: data/icons.json's
+    "legendary L123" icons and every loadout's items of that number; an imported loadout's weapon gets the item's
+    type too. A name not in item_catalog.json, or whose section or size doesn't fit the icon, is left out and said."""
+    from nsalib import screens
+    from nsalib.data import to_json
+    d = load(args)
+    lib = screens.Icons(args.data)
+    named, bad = {}, []
+    for no, nm in sorted(lib.names.items(), key=lambda kv: int(kv[0][1:]) if kv[0][1:].isdigit() else 0):
+        cn = screens.catalog_name(nm, d.catalog)
+        t = d.catalog.get(cn)
+        if t is None:
+            bad.append('%s = %s: not in item_catalog.json' % (no, nm))
+        elif t.rarity != 'legendary':
+            bad.append('%s = %s: the catalog has it as %s, not legendary' % (no, nm, t.rarity))
+        else:
+            named['legendary ' + no] = (cn, t)
+    fits = lambda t, sec, size: t.section.lower() == sec and (not size or not t.size or t.size == size)
+    icons = []
+    for i in lib.icons:
+        if i['item'] in named:
+            cn, t = named[i['item']]
+            if fits(t, i['section'], i.get('size')):
+                icons.append((i, cn, t))
+            else:
+                bad.append('%s = %s: a %s %s, the icon is in %s%s' % (i['item'][10:], cn, t.size, t.section, i['section'],
+                                                                      ' (%s)' % i['size'] if i.get('size') else ''))
+    folder = os.path.join(args.data, 'fights', 'loadouts')
+    files = {}
+    for fn in sorted(os.listdir(folder)):
+        if not fn.endswith('.json'):
+            continue
+        path = os.path.join(folder, fn)
+        text = open(path, encoding='utf-8').read()
+        doc = json.loads(text)
+        same = to_json(doc) + '\n' == text             # written by import-fight: written again in full
+        n = 0
+        for ships in doc['fleets'].values():
+            for sh in ships:
+                for sec, items in sh.get('items', {}).items():
+                    for k, it in enumerate(items):
+                        if it in named and fits(named[it][1], sec, None):
+                            cn, t = named[it]
+                            items[k] = cn
+                            n += 1
+                            if sec == 'weapons' and same and t.gun and k < len(sh.get('weapons') or []):
+                                sh['weapons'][k] = '%s %s' % (sh['weapons'][k].split()[0], t.gun)
+        if n:
+            files[path] = (doc, same, n, text)
+    for b in bad:
+        print('Left out: ' + b)
+    if not icons and not files:
+        print('Nothing to name: no "legendary L..." in data/icons.json or the loadouts has a name in icon_sheets/LegendaryItems yet.')
+        return
+    print('data/icons.json: %d icons get their names (%s).' % (len(icons), ', '.join(sorted(set('%s = %s' % (i['item'][10:], cn) for i, cn, _ in icons)))))
+    for path, (doc, same, n, _) in files.items():
+        print('%s: %d items named%s.' % (os.path.relpath(path), n, '' if same else ' (made by hand: its items only, the weapons\' types as they are)'))
+    if not confirm(args, 'the names'):
+        return
+    step = vcs.Step(args, step_words(), [lib.path, folder])
+    for i, cn, t in icons:
+        i['item'] = cn
+        if i['section'] == 'weapons' and t.gun:
+            i['gun'] = t.gun
+    if icons:
+        lib.save()
+    for path, (doc, same, n, text) in files.items():
+        if same:
+            write_json(path, doc)
+        else:                                   # only the names, so the file's own layout stays
+            for it, (cn, t) in named.items():
+                text = text.replace(json.dumps(it), json.dumps(cn, ensure_ascii=False))
+            write_text(path, text)
+    print('Written.')
+    step.done('%d icons, %d loadouts' % (len(icons), len(files)))
 
 
 def cmd_capture(args):
@@ -1418,6 +1515,9 @@ def main():
                    '(after checking them by hand) in data/icons.json')
     p.add_argument('--workers', type=int, default=8, help='screenshots read at a time (default 8)')
     commits(p)
+    p = sub.add_parser('name-icons', help='write the legendary icons named in icon_sheets/LegendaryItems ("L123 = Russolo GC") '
+                       'into data/icons.json and the loadouts')
+    writes(p)
     p = sub.add_parser('capture', help='record the game window as you go through a fight report and the opponent\'s '
                        'fleets, then take its screens from the video (photos/capture-<date>/), for import-fight')
     p.add_argument('folder', nargs='?', help='where to save the video and the screens (default photos/capture-<date and time>/)')
@@ -1495,7 +1595,7 @@ def main():
     args = ap.parse_args()
     {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
      'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
-     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'capture': cmd_capture, 'frames': cmd_frames, 'status': cmd_status,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'name-icons': cmd_name_icons, 'capture': cmd_capture, 'frames': cmd_frames, 'status': cmd_status,
      'undo': cmd_undo}[args.cmd](args)
 
 
