@@ -7,6 +7,7 @@ install.
 ## Quick start
 
 ```
+python3 nsa.py status                     # what is waiting: lists not applied, a plan not applied, new fight reports, git
 python3 nsa.py check                      # reads data/, lists anything inconsistent
 python3 nsa.py bonuses                    # research, talents, manuals and admiral leadership with levels and totals
 python3 nsa.py admirals-upgrade Jane=500 Elena=200   # best skill/formation levels per admiral for its memory packs
@@ -14,7 +15,10 @@ python3 nsa.py apply-admirals all                    # write the admiral lines y
 python3 nsa.py apply-computers all                   # write the computer_plan.md steps you've done into data/ships.json and computers.json
 python3 nsa.py research-order            # which research level to do next, in order (out/research_order.md)
 python3 nsa.py simulate                   # how each fleet's fight goes now
-python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 20 minutes)
+python3 nsa.py predict                    # new fight reports, as the calibration expects them (out/predictions.md)
+python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 6 minutes)
+python3 nsa.py calibrate --holdout 2 --model fleets   # a test: fit without the 2 newest reports, predict them
+python3 nsa.py undo                       # takes back the last command that wrote into data/ (its git commit)
 python3 nsa.py optimize --minutes 30      # searches; the best plan so far is always in out/plan.md
 python3 nsa.py upgrades --fluid 20000 --hyperfluid 1200 --cube 9000 --hypercube 3000
 python3 nsa.py upgrades --alloy-weapons 929 --alloy-engine 659 --alloy-units 947 --alloy-armor 1050 --alloy-common 572
@@ -42,12 +46,16 @@ leaves the ranking out. `--workers N` sets how many processes search in parallel
 (default: all cores but one). `--watch` restarts the search whenever you save a data file, so it can run in the
 background while you update levels.
 
-Once you've made a plan's moves in the game, `python nsa.py apply-plan` writes them into data/items.json and the
-fleet, position and level of each hull into data/ships.json (everything else in ships.json stays; the old files go to
-\*.bak). It refuses if data/items.json holds other items or levels than the plan was made from, say after a level-up:
-then run optimize again, or add `--force`. If you skipped the item moves of some ships, name them:
-`python nsa.py apply-plan --keep-items "Troy" "Puck Lv60" "Dogoda Lv31"` keeps their items as
-data/items.json has them (their moves must only be among the ships you name, else it says which items don't add up). It lists the ships whose readouts were taken with other items.
+Once you've made a plan's moves in the game, `python nsa.py apply-plan` makes the same moves on the data:
+optimize writes them to out/plan_moves.json (the moves plan.md lists), and apply-plan takes each hull to its planned
+position and each item from its ship to the next, on data/items.json and data/ships.json as they are by then. So a
+level-up or a new item since optimize ran stays: an item levelled since moves at its new level ("Pollock GRG 28:
+Undead Zeus → Hunter (now level 28)"). A move it can't make (the item isn't on that ship any more) is named and left
+out. It shows what it will do, checks the result as `check` does (slots, energy, positions, leadership) and asks
+before it writes; with problems it writes nothing unless you add `--force`. If you skipped the item moves of some
+ships, name them: `python nsa.py apply-plan --keep-items "Troy" "Puck Lv60"` leaves out every item move to or from
+them. It lists the ships whose readouts were taken with other items. A plan is applied once (`--again` to apply it
+once more); plans made before Nov 28 2026 don't list their moves: run optimize again.
 
 Hulls the plan takes out of a fleet count as dismantled, as in the game: apply-plan moves the items they still hold to
 spare and the hull stays in ships.json as a spare hull (`fleet: null`) that a later plan can place again. To dismantle
@@ -82,9 +90,9 @@ Once you've done some of out/upgrades.md's numbered lines in the game, `python n
 running it again for the same numbers changes nothing. Without numbers it lists the lines and which are applied. A
 line it can't match (the item isn't at that level on that ship) is left out and named. For anything off the list, or a
 line you did only part of: `python nsa.py set-level Pyxis "Capricornus GRG 14" 16` (`"... ×2"` for two copies,
-`spare` as the ship for a spare item) or `python nsa.py set-level Argo 80` for a hull. Both keep the previous files as
-\*.bak. The same budget on the same data gives the same list, so an upgrades run you didn't keep can be made again.
-After level changes, a plan made before them no longer matches: run optimize again before apply-plan.
+`spare` as the ship for a spare item) or `python nsa.py set-level Argo 80` for a hull. The same budget on the same
+data gives the same list, so an upgrades run you didn't keep can be made again. A plan made before level changes
+still applies: apply-plan moves the levelled items at their new levels.
 A hull level-up can rename the ship: copies of one hull are named by their level (`Ophion Lv42`, `Lam Lv30 #1` and
 `Lam Lv30 #2` when two share a level; a hull you hold one of keeps its plain name). `set-level`, `apply-upgrades` and
 `apply-plan` rename the ships whose level moved on, in data/ (ships, items, readouts, fight reports) and in out/'s plan
@@ -120,15 +128,26 @@ now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | nsa.py, nsalib/                          | The planner: every `python3 nsa.py ...` command                                                              |
 | computer_plan.py, enhancement_pick.py, items_overview.py, rank_ships.py, scrap_report.py, wafer_report.py | The other reports of the quick start                        |
-| data/                                    | What you have in the game (below), the fight reports in data/fights/ and their round logs in data/fights/rounds/ |
+| data/                                    | What you have in the game (below), the fight reports in data/fights/, their round logs in data/fights/rounds/ and the opponents' fleets in data/fights/loadouts/ |
 | out/                                     | What the commands write; the apply commands read their lists from here                                       |
 | tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
 | archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
 
-The folder is a git repository. git leaves out photos/ (the screenshots: the fight reports hold what they show),
-backups/ and the *.bak copies the commands keep, since the history holds every earlier version. After an apply command,
-`git diff` shows what it changed; `git commit -am "apply-computers 1-2"` keeps that step, and `git checkout -- data/`
-takes data/ back to the last commit.
+The folder is a git repository (git leaves out photos/: the fight reports hold what the screenshots show).
+
+**Every command that writes into data/ asks first and keeps its step as a git commit.** apply-plan, apply-upgrades,
+apply-admirals, apply-computers, set-level, dismantle, destroy, fit-readouts and rename-hulls show what they will
+write and ask `Write ...? [y/N]`; `--yes` (or `-y`) writes without asking, and where there's no terminal to ask in
+they write nothing. Once written, the step is a commit named by its command line ("nsa apply-upgrades 1-5"); what
+data/ and out/ held before it that wasn't committed yet (your hand edits, a new optimize run) goes into a commit of
+its own first ("Before nsa apply-upgrades 1-5"), so each step's commit holds only that step. calibrate and predict
+commit too, without asking. `git log --oneline` lists the steps, `git show HEAD` shows the last one,
+`python nsa.py undo` takes back the last step (a new commit that reverses it, so nothing is lost; it shows the step and
+asks), and `--no-commit` leaves git out of one command. Nothing is pushed: `git push` sends the commits to GitHub.
+
+`python nsa.py status` shows what is waiting: lines of out/upgrades.md, admiral_upgrades.md (and .prev.md) and
+computer_plan.md you haven't applied, a plan whose moves aren't applied, fight reports the calibration hasn't seen yet,
+problems in the data, and what git doesn't have yet (changes in data/, commits not pushed).
 
 ## What you get
 
@@ -138,7 +157,10 @@ takes data/ back to the last commit.
 | out/plan_items.json, out/plan_ships.json | items.json and ships.json as they'll be once you've made the moves: `python nsa.py apply-plan` makes them the data (below)                                                                                                                      |
 | out/upgrades.md, out/upgrades.json       | What to level, in buying order, numbered, with each step's gain and cost and running totals; the json is what apply-upgrades reads                                                                                                              |
 | out/research_order.md                    | `python nsa.py research-order`: what the next level of each research gives, and the order to do them in                                                                                                                                         |
-| out/calibration.md                       | The fitted opponent and, per ship, report against model: life and share of damage                                                                                                                                                               |
+| out/calibration.md                       | The fitted opponent and, per report, report against model: result, opponent destroyed, each fleet's and ship's life and share of damage, the round logs per 30 s                                                                                 |
+| out/predictions.md, data/predictions.json | The prediction check: each new fight report as the calibration before it expected it, and the score so far                                                                                                                                     |
+| out/holdout_pool.md, out/holdout_fleets.md | `calibrate --holdout`: a test fit without the newest reports, and how well it predicts them                                                                                                                                                  |
+| out/plan_moves.json                      | The moves of plan.md, for apply-plan                                                                                                                                                                                                            |
 | out/ship_tables.md                       | `python rank_ships.py`: the reference ships ranked as tanks (front row), damage dealers and flagships                                                                                                                                           |
 | out/items_overview.md                    | `python items_overview.py`: every item from rate 80 up per slot type (stats at level 30, where it comes from, how many you hold), the promotion ladder (closed steps marked) and the alloy Fleets 1-3 would need, as far as open and to the top |
 
@@ -210,12 +232,40 @@ Fleets 2-5), how often your shots meet unshielded targets, and one fire level pe
 reports are close fights: GT9904 at 11.86M beat you and Player5507131 at 11.89M lost, with the same line-up, so the
 opponent's make-up matters as much as its strength; the planner uses the common level). It matches how much of the
 opponent was destroyed (`opponent_lost`), each fleet's survival time and share of the damage, each ship's share of its
-fleet's damage and when each ship died. Each report's fire level is found by a scan first, then everything together,
-twice (about 5 minutes). The Oct 31 reports are left out (`use_for_calibration: false`): research.json isn't kept per
+fleet's damage, when each ship died and, where a report has one, its round log: the fire your fleets took and dealt
+per 30 s, as shares of the fight. Each report's fire level is found by a scan first, then everything together, twice.
+The reports are fought in parallel (`--workers N`, default all cores but one): about 6 minutes with the "pool"
+opponent, 18 with "fleets". The Oct 31 reports are left out (`use_for_calibration: false`): research.json isn't kept per
 report and your research has grown since, so they'd be simulated with stronger ships than you had. With
 `"use_ship_factors": true` each ship also gets two factors for what the reports show and the model misses: damage and
 focus (how much more fire it draws), shrunk towards 1 and capped (4x for damage, 2.5x for focus), each fleet's damage
 factors with a geometric mean of 1, fitted in turns with the opponent (seven rounds); they're off now.
+
+Two opponent models (settings.json `enemy.opponent_model`, or `calibrate --model`). **"pool"**: one shared opponent
+whose fire drops smoothly as it wears down. **"fleets"**: the opponent as its fleets, as the Smart Analysis screens
+show it: one strong fleet and weak ones. With loadouts (data/fights/loadouts/, below) each of its fleets fires, takes
+damage and meets your guns with what its ships show; without, with the loadouts' average opponent (with no loadouts
+at all, a fitted split). Each wears down on its own; your fire spreads over its living fleets (fitted: evenly or by
+size), so its weak fleets fall in the first minute and the rest is against its strong fleet. Its fleets' kills
+(opponent_detail) and the round logs show how much of the killing its strong fleet did and when its weak fleets fell.
+In the planner, where the opponent doesn't wear down, your guns meet its strong fleet for the share of your damage
+that went there in the reports. On Nov 28, fitted without momoyu and GuardianSix and then predicting them, both models
+got both results right and the opponent destroyed within 5 points, but "pool" missed each fleet's damage less (outcome
+loss 10.95 against 13.57; "fleets" put Fleets 2-4's damage 2-3x too high), so "pool" is the default.
+
+The common fire level is the reports' average: each report's own level is fitted, then their weighted mean goes into
+the opponent's fire, so a report's level ("Its fire vs the average" in out/calibration.md) says how far that opponent
+was from the average one. (Before Nov 28 the planner used the level 0 of the fit, while the reports' levels averaged
+about +25%: it planned against an opponent about a quarter weaker than your fights.)
+
+**The prediction check.** A fit always looks better than the model is: each report gets its own fire level. So before
+`calibrate` fits reports the last calibration hasn't seen, it predicts them with that calibration at the common fire
+level (what the planner knows before a fight) and keeps the score: data/predictions.json, out/predictions.md (the
+result right or wrong, how much of the opponent was destroyed, each fleet's damage and life, and the outcome loss, the
+fit's measure without the fire level). `python nsa.py predict` does the same without fitting, say right after you
+add a report. To compare models, `python nsa.py calibrate --holdout 2 --model fleets` fits without the 2 newest
+reports (or `--holdout momoyu,GuardianSix`), predicts them and writes out/holdout_fleets.md; data/calibration.json
+stays as it is.
 
 **The search.** Moves: swap two items of the same section and size between ships or with the spares (items on benched
 hulls count as spares); fill an empty slot; swap two hulls' positions (flagship included, across fleets too); move a hull
@@ -430,7 +480,7 @@ and the current row levels. When you level a row, change its number in `row_leve
   ```
   `python nsa.py check` lists each fleet's admiral bonuses as the model uses them. An older data folder with the
   admiral rows in effects.json (owner `fleet:N`): run `python3 archive/migrate_admirals.py` once; it moves them here with the
-  same values (admirals.json.bak and effects.json.bak keep the old files). The skills in admirals.json now are
+  same values. The skills in admirals.json now are
   from your skill screens of Nov 7 (each admiral: Steady Output, a class skill and a third skill), with the value at
   the current and the next level; all of them grow in equal steps from level 1. Defense: Battleship shows 3.1% at 2
   and 4.7% at 3: 1.55% per level fits both.
@@ -472,12 +522,47 @@ false for a report you don't want in the fit. Then run `calibrate` again. Older 
 settings.json `enemy.report_half_life_days` (14) before the newest report, because a report keeps its line-up but not the
 research of its day, and opponents change (out/calibration.md shows each report's weight; null counts all the same).
 
+`opponent_detail` is the opponent's side of the Smart Analysis screens, per fleet: `kills` (its "Strength Destroyed",
+the strength of ours it destroyed), its `ships` with their rows and which it `lost`. In every report so far one of its
+fleets did nearly all the killing (Nov 28: 90%, 92%, 99%) and the others fell in the first minute; the "fleets"
+opponent model is fitted to that. A fleet's `strength` (its power, say from the opponent's profile) can go there too:
+calibrate then splits the opponent by those instead of the fitted split.
+
+**fights/loadouts/\*.json**: the opponent's fleets as its fleet screens show them (tap its name in the report, then each
+ship), named as the report: per fleet its ships with row, level, power, leadership, the stats of the ship screen (DPS,
+accuracy, HP, shield, armor, evasion, kinetic and beam resistance), their item levels (`components`) and `items` by
+section (each slot's catalog name where the user named its icon, "legendary L2" where not yet, else its rarity), their skills, and
+`weapons`: each weapon's size and type ("L mis", "M kin", "S beam"), told by its icon and checked against the ship's
+accuracy (kinetic about 2,000-2,600, missile 4,100-4,700, laser 6,200-7,300). `hidden_weapons`: weapons the screen
+cuts off (a 7th slot), counted as copies of the last one; `stars`, where read, its enhancement stars. The "fleets" model takes each of
+its fleets' fire (DPS with the ships' own "Damage +N% in combat" skills), HP + shield, evasion, armor and resistance
+(with their own evasion and armor skills) from there, and fits only what the fight adds: how our fire spreads over its
+fleets, an evasion bonus and an armor and resistance factor (admiral, formation). A report without one gets the
+loadouts' average opponent, by rank. Both models take the opponent's fire by type from the weapons
+(settings.json `enemy.fire_mix_from_loadouts`): each ship's fire split over its weapons by size (L 1.6, M 1, S 0.32,
+the catalog's attack per second), each fleet weighted by its share of the kills (a report without kills per fleet: the
+loadouts' kills by rank, the strongest fleet about 94%). A report with a loadout is fought with its own; the others,
+and the planner, with their average (Nov 28: kinetic 44%, laser 22%, missile 34%, from GT9904's 63% kinetic to
+KOCMOHAXT's 85% missile). It fits a little worse than the even split (loss 144.27 against 141.07, nearly all of it
+KOCMOHAXT, a loss in the model with its missiles), a sign that `accuracy` and `shield_pen` by type rate missiles high
+against kinetic; it's kept because it's what the opponents fire (`false` goes back to `fire_mix`). Nov 28: momoyu, GT9904,
+KOCMOHAXT and GuardianSix, read after the fights (a player may have
+changed something since). Their strong fleet holds about two thirds of their power but only half of their fire and
+two fifths of their HP + shield, and is the toughest: evasion 4300-5100 against about 3400, armor 1300-1700 against
+400-800.
+
+**fights/rounds/\*.txt**: a report's round log (the battle's round-by-round messages), named as the report: one line
+per fleet hit in a round, `seconds clock us|them fleet damage absorbed`, as the game words it ("The Fleet 1 of GaMora
+has received 142K damage (122K absorbed)": `4 09:33:57 us 1 142000 122000`; `them` for the opponent's fleets). Lines
+starting with # are notes. calibrate compares each 30 s of it with the model (as shares of the fight, since the log
+misses some hits) and, for the "fleets" model, when the opponent's weak fleets were last hit.
+
 **readouts.json**: what the game showed on a ship's screen, with the `items`, `level`, `fleet` and `position` it was
 read with (`fleet: null` for out of a fleet), `enhancements` (only for a readout taken before you switched one on: the
 ones on then, as Undead Zeus's without Radar Precision), and `shown` as the game writes it: `"DPS": "6.38k"`, `"HP": "379k"`,
 `"WR": "203/805/323"`. It holds the Plan tab's Reported values now. `check` compares the model with each one and says how
 far off it is (`--all` lists the near ones too). `python nsa.py fit-readouts --ship "Lam Lv30 #2"` sets that ship's
-`base` and hull resistance from its readout (ships.json.bak keeps the old file; without --ship it does every readout).
+`base` and hull resistance from its readout (without --ship it does every readout).
 Do this for a new hull, a benched hull with no stats yet, or after a new enhancement. A new hull also needs its `leadership` (left `null`, the planner leaves the hull out),
 `hull_lv1`, `enhancements`, `skills`, `flagship_skill` and, if it is in a Gaia sub-manual, its hull type in that
 entry's `"ships"` in research.json.
@@ -509,10 +594,12 @@ entry's `"ships"` in research.json.
 
 ## Limits
 
-- The opponent is a model fitted to the reports in data/fights (six in Nov 2026). Ship stats are close; fight outcomes are rough. Trust big differences,
-  not 0.1% ones, and add reports as they come: each one sharpens the fit.
-- The opponent is one pool of strength. In the game its fleets fall one by one, weakest first; here its fire drops
-  smoothly as it wears down.
+- The opponent is a model fitted to the reports in data/fights (15 from Nov 12-28 2026). Ship stats are close; fight
+  outcomes are rough: out/predictions.md keeps the score of how well it predicts fights it hasn't seen. Trust big
+  differences, not 0.1% ones, and add reports as they come: each one sharpens the fit.
+- The "pool" opponent is one pool of strength whose fire drops smoothly as it wears down; in the game its weak fleets
+  fall in the first minute and the rest of the fight is against its strong one. The "fleets" model has that, but its
+  split between its fleets is fitted (or given as `strength` in opponent_detail), not known per opponent.
 - The fitted split by row is one average over your opponents. Why the game's fire leans on the main row more than the
   formation screens say isn't known; an opponent that really does (Ann 24%, Kalak 21%) can be added as a scenario.
 - The per-ship factors from `calibrate` move with the ship. A plan that moves a ship with a big factor to another fleet

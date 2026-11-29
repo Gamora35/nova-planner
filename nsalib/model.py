@@ -194,7 +194,17 @@ def enemy_params(data, scenario=None, fleet=None):
         for k in rs:
             rs[k] = ov[k] if k in ov else rs[k] * rest / others
     e['row_share'] = rs
+    if e.get('model') == 'fleets':                 # our guns meet its strong fleet and its others (calibrate fits both)
+        e['targets'] = targets_of(e)
+        e['target_mix'] = list(e.get('planner_mix') or [1.0, 0.0])
     return e
+
+
+def targets_of(e):
+    """Opponent model "fleets": what our guns meet in its strong fleet and in its other fleets (evasion, armor and
+    resistance of each; the rest as the opponent's)."""
+    base = {k: v for k, v in e.items() if k not in ('targets', 'target_mix')}
+    return [dict(base, **e['main_target']), dict(base, **e['other_target'])]
 
 
 def our_strength(data):
@@ -241,6 +251,10 @@ class FleetSim:
     def __init__(self, data, fleet, lineup, enemy, factors):
         """lineup: list of (ship name, position, Assembly)."""
         self.data, self.fleet, self.enemy = data, fleet, enemy
+        # what our guns shoot at: one opponent, or (opponent model "fleets") its strong fleet and its other fleets, each
+        # with its own evasion, armor and resistance; mix: the share of our fire on each, unless the battle sets it
+        self.targets = enemy.get('targets') or [enemy]
+        self.mix = list(enemy.get('target_mix') or [1.0 / len(self.targets)] * len(self.targets))
         self.names = [n for n, _, _ in lineup]
         self.pos = [p for _, p, _ in lineup]
         self.rows = [pos_row(p) for p in self.pos]
@@ -362,8 +376,9 @@ class FleetSim:
         return s
 
     # ---------------------------------------------------------------- rates
-    def _rates(self, i, s):
-        """(shield damage/s, hull damage/s while shielded, hull damage/s unshielded) per unit of fire, and output/s."""
+    def _rates(self, i, s, need=None):
+        """(shield damage/s, hull damage/s while shielded, hull damage/s unshielded) per unit of fire, and [output/s
+        against each target] (0 for the targets `need` leaves out: an opponent fleet already destroyed)."""
         e = self.enemy; a = self.asm[i]
         armor = a.Armor + a.ARb * s.get('armor_pct', 0.0)
         rp = s.get('res_pct', 0.0)
@@ -381,7 +396,11 @@ class FleetSim:
             sf = (1 - r / (900 + r)) * ks
             hf = (1 - ar) * (1 - r / (500 + r)) * kh
             sr += x * (1 - sp) * sf; h1 += x * sp * hf; h2 += x * hf
-        # output
+        return sr, h1, h2, [self._out(a, s, R, tg) * self.dmg_f[i] if need is None or need[k] else 0.0
+                            for k, tg in enumerate(self.targets)]
+
+    def _out(self, a, s, R, e):
+        """A ship's damage per second against the target e (its evasion, armor, resistance, unshielded share)."""
         u = e['unshielded_share']
         F = 1 + s.get('final_damage', 0.0)
         vs = sum(w * s.get('damage_vs.' + c, 0.0) for c, w in e['targets_class_mix'].items()) + u * s.get('damage_vs.unshielded', 0.0)
@@ -398,7 +417,7 @@ class FleetSim:
             D = dmg_base + s.get('damage.' + t, 0.0) + s.get('damage.' + z, 0.0) + (1 - u) * s.get('damage_vs.shielded.' + t, 0.0)
             h = hit(acu + gacu + s.get('acu.' + t, 0.0), e['evasion'])
             sp = min(1.0, sp + s.get('shield_pen', 0.0) + s.get('shield_pen.' + t, 0.0))   # skills add points to the gun's own
-            m = self._mitig(sp, s.get('armor_pen', 0.0) + s.get('armor_pen.' + t, 0.0), s.get('res_pen', 0.0) + s.get('res_pen.' + t, 0.0),
+            m = self._mitig(e, sp, s.get('armor_pen', 0.0) + s.get('armor_pen.' + t, 0.0), s.get('res_pen', 0.0) + s.get('res_pen.' + t, 0.0),
                             s.get('damage_hp_shielded.' + t, 0.0), dts, u)
             out += ((raw + atk * volley) * h + raw * s.get('extra_hits.' + t, 0.0)) * A * D * F * m   # subweapon strikes never miss
         for t in ('mis', 'beam', 'kin'):
@@ -411,17 +430,17 @@ class FleetSim:
             per_s = sum(g[0] / g[1] for g in a.guns if g[4] == t and g[1] > 0) / max(s.get('strike_every.' + t, 20.0), 1.0)
             dmg = st + (s.get('strike_per_level.' + t, 0.0) * a.level if self.strike_lv else 0.0)
             D = dmg_base + s.get('damage.' + t, 0.0)
-            out += per_s * dmg * D * self._mitig(SUB_SP.get(t, 0.3), s.get('armor_pen', 0.0) + s.get('armor_pen.' + t, 0.0),
+            out += per_s * dmg * D * self._mitig(e, SUB_SP.get(t, 0.3), s.get('armor_pen', 0.0) + s.get('armor_pen.' + t, 0.0),
                                                       s.get('res_pen', 0.0) + s.get('res_pen.' + t, 0.0),
                                                       s.get('damage_hp_shielded.' + t, 0.0), dts, u)
         mc = s.get('mega_cannon', 0.0)
         if mc:
             D = dmg_base + s.get('damage.kin', 0.0)
-            out += mc * R[0] * D * F * self._mitig(0.325, s.get('armor_pen', 0.0) + s.get('armor_pen.kin', 0.0), 0.0, 0.0, dts, u)
-        return sr, h1, h2, out * self.dmg_f[i]
+            out += mc * R[0] * D * F * self._mitig(e, 0.325, s.get('armor_pen', 0.0) + s.get('armor_pen.kin', 0.0), 0.0, 0.0, dts, u)
+        return out
 
-    def _mitig(self, sp, ap, rp, hps, dts, u):
-        e = self.enemy
+    @staticmethod
+    def _mitig(e, sp, ap, rp, hps, dts, u):
         Ae = e['armor'] * max(0.0, 1 - ap); Re = e['resistance'] * max(0.0, 1 - rp)
         hullf = (1 - Ae / (900 + Ae)) * (1 - Re / (500 + Re))
         shdf = 1 - Re / (900 + Re)
@@ -433,12 +452,17 @@ class FleetSim:
         self.hp = list(self.hpmax); self.shd = list(self.shdmax)
         self.alive = [True] * n; self.shield = [x > 0 for x in self.shd]
         self.life = [0.0] * n; self.dealt = [0.0] * n
-        self.out_rate = 0.0
+        self.out_rate = 0.0; self.out_by = [0.0] * len(self.targets); self.taken = 0.0
 
-    def plan(self, fire):
-        """The rates now under `fire` (the opponent's fire on this fleet per second); returns the time to the next event
-        (a shield breaking, a ship dying). out_rate: the fleet's damage per second until then."""
+    def plan(self, fire, mix=None):
+        """The rates now under `fire` (the opponent's fire on this fleet per second), our fire split over the targets
+        by `mix` (default self.mix); returns the time to the next event (a shield breaking, a ship dying). out_rate: the
+        fleet's damage per second until then; out_by: what it would deal per second with all its fire on each target."""
         n = len(self.names); e = self.enemy; alive = self.alive
+        mix = mix or self.mix
+        nt = len(self.targets)
+        need = [x > 0 for x in mix] if nt > 1 else None
+        self.out_by = [0.0] * nt
         counts = self._counts(alive)
         # fire share by row, by focus within a row
         rows = {}
@@ -457,7 +481,13 @@ class FleetSim:
             if not alive[i]:
                 continue
             s = self._sums(i, alive, self.shield, counts)
-            sr, h1, h2, out = self._rates(i, s)
+            sr, h1, h2, outs = self._rates(i, s, need)
+            if nt == 1:
+                out = outs[0]; self.out_by[0] += out
+            else:
+                out = 0.0
+                for k in range(nt):
+                    out += mix[k] * outs[k]; self.out_by[k] += outs[k]
             f = fire * share[i]
             if self.shield[i]:
                 a, b = sr * f, h1 * f
@@ -472,12 +502,13 @@ class FleetSim:
 
     def advance(self, dt, t):
         """dt seconds at the planned rates, t the time after them. Returns the damage dealt meanwhile."""
-        done = 0.0
+        done = 0.0; self.taken_dt = 0.0
         for i in range(len(self.names)):
             if not self.alive[i]:
                 continue
             a, b, out = self.rate[i]
             self.dealt[i] += out * dt; done += out * dt
+            self.taken_dt += (a + b) * dt
             if self.shield[i]:
                 self.shd[i] -= a * dt
                 if self.shd[i] <= 1e-6 * max(1.0, self.shdmax[i]):
@@ -519,7 +550,8 @@ class Battle:
         self.sims, self.dps, self.pool, self.shape = sims, dps, pool, shape
         self.pressure = {int(k): float(v) for k, v in pressure.items()}
 
-    def run(self, cap=600.0):
+    def run(self, cap=600.0, record=None):
+        """record: a list that gets (start, seconds, {fleet: damage it took}, [damage the opponent took]) per step."""
         sims = {f: s for f, s in self.sims.items() if s.names}
         for s in sims.values():
             s.start()
@@ -540,10 +572,81 @@ class Battle:
             dt = max(dt, 1e-6)
             t += dt
             done = sum(sims[f].advance(dt, t) for f in live)
+            if record is not None:
+                record.append((t - dt, dt, {f: sims[f].taken_dt for f in live}, [done]))
             if self.pool:
                 left -= done
         res = {f: (s.result(t) if s.names else {'damage': 0.0, 'ship_damage': [], 'life': []}) for f, s in self.sims.items()}
         return res, {'end': t, 'enemy_left': max(0.0, left) / pool, 'won': left <= 1e-9 * pool}
+
+
+class FleetsBattle:
+    """All our fleets against the opponent's fleets (opponent model "fleets"): each of its fleets has its own fire
+    (`fire`: at full strength), the damage it takes to destroy it (`pool`) and the target profile our guns meet in it
+    (`target`: an index into the FleetSims' targets, 0 its strong fleet, 1 the others). Its fire drops as it wears
+    down, times (what is left of that fleet)^`shape`, and stops when the fleet is destroyed. Our fire spreads over
+    its living fleets in proportion to their pools^`spread` (0: evenly, so its weak fleets fall first; 1: by size).
+    Its fire spreads over our living fleets by `pressure`, as in Battle."""
+    STEP = 3.0
+
+    def __init__(self, sims, foes, pressure, shape=1.0, spread=0.0):
+        self.sims, self.foes, self.shape, self.spread = sims, foes, shape, spread
+        self.pressure = {int(k): float(v) for k, v in pressure.items()}
+
+    def run(self, cap=600.0, record=None):
+        """As Battle.run; info also has 'foe_end' (when each of its fleets was destroyed, None if it wasn't), and the
+        damage each of its fleets took and dealt ('foe_taken', 'foe_fire'); record steps get the damage per foe."""
+        sims = {f: s for f, s in self.sims.items() if s.names}
+        for s in sims.values():
+            s.start()
+        F = self.foes; nf = len(F)
+        pools = [max(x['pool'], 1e-9) for x in F]
+        left = list(pools); end = [None] * nf
+        taken = [0.0] * nf; fired = [0.0] * nf
+        total = sum(pools); t = 0.0
+        nt = max(len(s.targets) for s in sims.values()) if sims else 1
+        while t < cap:
+            on = [k for k in range(nf) if left[k] > 1e-9 * pools[k]]
+            live = [f for f, s in sims.items() if any(s.alive)]
+            if not on or not live:
+                break
+            fk = [F[k]['fire'] * (left[k] / pools[k]) ** self.shape for k in on]
+            fire = sum(fk)
+            wk = [pools[k] ** self.spread for k in on]
+            ws = sum(wk)
+            alloc = [w / ws for w in wk]
+            mix = [0.0] * nt
+            for k, a in zip(on, alloc):
+                mix[min(F[k]['target'], nt - 1)] += a
+            wt = sum(self.pressure.get(f, 1.0) for f in live)
+            dt = min(self.STEP, cap - t)
+            for f in live:
+                dt = min(dt, sims[f].plan(fire * self.pressure.get(f, 1.0) / wt, mix))
+            out_by = [sum(sims[f].out_by[p] for f in live) for p in range(nt)]
+            rate = [a * out_by[min(F[k]['target'], nt - 1)] for k, a in zip(on, alloc)]
+            for k, r in zip(on, rate):
+                if r > 0:
+                    dt = min(dt, left[k] / r)
+            dt = max(dt, 1e-6)
+            t += dt
+            for f in live:
+                sims[f].advance(dt, t)
+            got = []
+            for j, k in enumerate(on):
+                d = min(left[k], rate[j] * dt)
+                left[k] -= d; taken[k] += d; fired[k] += fk[j] * dt
+                got.append(d)
+                if left[k] <= 1e-9 * pools[k]:
+                    end[k] = t
+            if record is not None:
+                per = [0.0] * nf
+                for k, d in zip(on, got):
+                    per[k] = d
+                record.append((t - dt, dt, {f: sims[f].taken_dt for f in live}, per))
+        res = {f: (s.result(t) if s.names else {'damage': 0.0, 'ship_damage': [], 'life': []}) for f, s in self.sims.items()}
+        lt = sum(max(0.0, x) for x in left)
+        return res, {'end': t, 'enemy_left': lt / total, 'won': all(e is not None for e in end), 'foe_end': end,
+                     'foe_taken': taken, 'foe_fire': fired}
 
 def _cmp(a, op, b):
     return a == b if op == '==' else a >= b if op == '>=' else a <= b if op == '<=' else a > b if op == '>' else a < b

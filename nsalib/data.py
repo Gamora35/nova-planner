@@ -44,6 +44,21 @@ def write_json(path, obj):
         f.write(to_json(obj) + '\n')
 
 
+def read_rounds(path):
+    """A fight's round log (data/fights/rounds/<report>.txt): [(seconds, side, fleet, damage, absorbed)], side 'us'
+    for damage our fleet received and 'them' for damage the opponent's fleet received. Lines starting with # are notes."""
+    out = []
+    with open(path, encoding='utf-8') as f:
+        for k, line in enumerate(f, 1):
+            p = line.split('#', 1)[0].split()
+            if not p:
+                continue
+            if len(p) != 6 or p[2] not in ('us', 'them'):
+                raise DataError('%s line %d: want "seconds clock us|them fleet damage absorbed"' % (os.path.basename(path), k))
+            out.append((float(p[0]), p[2], int(p[3]), float(p[4]), float(p[5])))
+    return sorted(out)
+
+
 def parse_item(text):
     """'Phoebe GRG 15', 'Lupus FC 30 ×2', 'rare medium beam ×3', 'Thylacoleo Reactor' -> (name, level or None, count)."""
     p = text.strip()
@@ -720,6 +735,16 @@ class Data:
         self.readouts = read_json(rp).get('readouts', []) if os.path.exists(rp) else []
         self.fight_files = sorted(glob.glob(p('fights/*.json')))
         self.fights = [read_json(fp) for fp in self.fight_files]
+        self.rounds = {}                        # report name -> its round log, where data/fights/rounds/ has one
+        self.loadouts = {}                      # report name -> the opponent's fleets, where data/fights/loadouts/ has them
+        for fp, rep in zip(self.fight_files, self.fights):
+            stem = os.path.splitext(os.path.basename(fp))[0]
+            rp_ = os.path.join(folder, 'fights', 'rounds', stem + '.txt')
+            if os.path.exists(rp_):
+                self.rounds[rep.get('name', '')] = read_rounds(rp_)
+            lp = os.path.join(folder, 'fights', 'loadouts', stem + '.json')
+            if os.path.exists(lp):
+                self.loadouts[rep.get('name', '')] = read_json(lp)
         cp = p('calibration.json')
         self.calibration = read_json(cp) if os.path.exists(cp) else None
         self.mtime = max(os.path.getmtime(x) for x in glob.glob(p('*')) if os.path.isfile(x))

@@ -25,7 +25,9 @@ settings = read_json(os.path.join(HERE, 'data', 'settings.json'))
 cal_path = os.path.join(HERE, 'data', 'calibration.json')
 cal = read_json(cal_path) if os.path.exists(cal_path) else {'enemy': {}}
 E = dict(settings['enemy'])
-E.update({k: v for k, v in cal['enemy'].items() if k in ('dps', 'evasion', 'armor', 'resistance', 'unshielded_share')})
+E.update({k: v for k, v in cal['enemy'].items() if k in ('dps', 'evasion', 'armor', 'resistance', 'unshielded_share', 'fire_mix')})
+if cal['enemy'].get('model') == 'fleets':     # most of a fight is against the opponent's strong fleet
+    E.update(cal['enemy']['main_target'])
 U = E['unshielded_share']; CMIX = E['targets_class_mix']; FROM = E['fire_from_class']
 TYPES = ('beam', 'kin', 'mis'); RES_I = {'kin': 0, 'beam': 1, 'mis': 2}
 SUB_SP = {'mis': .5, 'beam': .15, 'kin': .3}

@@ -127,6 +127,15 @@ def diff(start, end):
     return ins, outs, hull
 
 
+def plan_moves(start, end):
+    """The plan's moves as apply-plan replays them on the data: hulls [{ship, from, to}] (a fleet position, None for
+    the bench), items [{item, from, to}] (a ship, 'spare', or 'make' for a blueprint copy you make), outs first."""
+    ins, outs, hull = diff(start, end)
+    items = [{'item': lb, 'from': a, 'to': b} for a in sorted(outs, key=lambda n: (n == 'make', n)) for lb, b in outs[a]]
+    return {'hulls': [{'ship': n, 'from': list(a) if a else None, 'to': list(b) if b else None} for n, a, b in hull],
+            'items': items}
+
+
 def _where(x):
     return 'the spares' if x == 'spare' else 'its blueprint (make it)' if x == 'make' else x
 

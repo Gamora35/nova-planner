@@ -6,9 +6,11 @@ __pycache__/
 # the game screenshots (about 130 MB): the fight reports in data/fights/ hold what they show
 photos/
 
-# the copies the commands keep of the files they change, and the hand-made snapshots: git's history holds them now
+# the numbered icon sheets made from the screenshots, for naming the opponents' items
+icon_sheets/
+
+# copies the one-time scripts in archive/ keep, if one is run again (the commands keep their steps as git commits)
 *.bak
-backups/
 
 # tools/ocr.swift compiled
 tools/ocr

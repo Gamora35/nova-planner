@@ -1,7 +1,8 @@
-"""Level changes written into data/items.json and data/ships.json: apply-upgrades (lines of out/upgrades.json) and
-set-level (one item or hull). Each run keeps the previous files as *.bak and first writes the current line-up into
-fight reports that don't have one yet, so calibration keeps comparing them with what they were fought with."""
-import os, re, shutil
+"""Changes written into data/items.json and data/ships.json: apply-upgrades (lines of out/upgrades.json), set-level
+(one item or hull) and apply-plan (the plan's moves). Each run first writes the current line-up into fight reports
+that don't have one yet, so calibration keeps comparing them with what they were fought with; git keeps the earlier
+files (nsalib/vcs.py)."""
+import os, re
 from collections import Counter
 from .data import parse_item, item_label, read_json, write_json, SECTIONS
 
@@ -117,6 +118,69 @@ class Edits:
         self.touched_ships = True
         return True, '%s %d → %d' % (ship, L, to)
 
+    def move(self, name, level, src, dst):
+        """One `name` from `src` (a ship, 'spare' or 'make': a blueprint item you make) to `dst`, the copy at `level`
+        or, if it was levelled since, the nearest level above it (else below). Returns (ok, message)."""
+        if dst not in self.inv:
+            if dst not in self.rows:
+                return False, 'no ship %r in ships.json' % dst
+            self.inv[dst] = Counter()
+        if src == 'make':
+            self.inv[dst][(name, None)] += 1
+            self.touched_items.add(dst)
+            return True, '%s made for %s' % (name, dst)
+        c = self.inv.get(src)
+        have = sorted(lv for (n, lv), k in (c or {}).items() if n == name and k > 0 and lv is not None) if c else []
+        if c and c[(name, level)] > 0:
+            lv = level
+        elif have:
+            up = [x for x in have if level is not None and x > level]
+            lv = up[0] if up else have[-1]
+        else:
+            return False, 'no %s on %s' % (item_label(name, level), 'the spares' if src == 'spare' else src)
+        c[(name, lv)] -= 1
+        self.inv[dst][(name, lv)] += 1
+        self.touched_items |= {src, dst}
+        return True, '%s: %s → %s%s' % (item_label(name, lv), src, dst, ' (now level %d)' % lv if lv != level else '')
+
+    def place(self, ship, to):
+        """Put `ship` at `to` ((fleet, position)) or on the bench (None)."""
+        r = self.rows.get(ship)
+        if r is None:
+            return False, 'no ship %r in ships.json' % ship
+        r['fleet'], r['position'] = (int(to[0]), to[1]) if to else (None, None)
+        self.touched_ships = True
+        return True, '%s → %s' % (ship, 'Fleet %d %s' % tuple(to) if to else 'the bench')
+
+    def strip(self, ship):
+        """All of `ship`'s items to the spares (dismantled, as the game does with a hull leaving its fleet)."""
+        c = self.inv.get(ship)
+        moved = [item_label(n, lv, k) for (n, lv), k in sorted(c.items(), key=lambda x: (x[0][0], x[0][1] or 0)) if k > 0] if c else []
+        for key, k in list((c or {}).items()):
+            if k > 0:
+                self.inv['spare'][key] += k
+                c[key] = 0
+        if moved:
+            self.touched_items |= {ship, 'spare'}
+        return moved
+
+    def docs(self):
+        """(items.json, ships.json) documents with the changes so far."""
+        sec = {s: i for i, s in enumerate(SECTIONS)}
+        def order(key):
+            n, lv = key
+            t = self.data.catalog.get(n)
+            return (sec.get(t.section, 9) if t else 9, n, -(lv or 0))
+        for loc in self.touched_items:
+            lst = [item_label(n, lv, k) for (n, lv), k in sorted(self.inv[loc].items(), key=lambda x: order(x[0])) if k > 0]
+            if loc == 'spare':
+                self.items_doc['spare'] = lst
+            elif lst:
+                self.items_doc.setdefault('ships', {})[loc] = lst
+            else:
+                self.items_doc.get('ships', {}).pop(loc, None)
+        return self.items_doc, self.ships_doc
+
     # ------------------------------------------------------------------ save
     def changed_files(self):
         return ' and '.join(x for x, t in (('data/items.json', self.touched_items), ('data/ships.json', self.touched_ships)) if t)
@@ -127,22 +191,10 @@ class Edits:
         if not (self.touched_items or self.touched_ships):
             return False
         stamp_setups(self.data, State(self.data))
-        sec = {s: i for i, s in enumerate(SECTIONS)}
-        def order(key):
-            n, lv = key
-            t = self.data.catalog.get(n)
-            return (sec.get(t.section, 9) if t else 9, n, -(lv or 0))
-        for loc in self.touched_items:
-            lst = [item_label(n, lv, k) for (n, lv), k in sorted(self.inv[loc].items(), key=lambda x: order(x[0])) if k > 0]
-            if loc == 'spare':
-                self.items_doc['spare'] = lst
-            else:
-                self.items_doc['ships'][loc] = lst
+        self.docs()
         if self.touched_items:
-            shutil.copy(self.items_path, self.items_path + '.bak')
             write_json(self.items_path, self.items_doc)
         if self.touched_ships:
-            shutil.copy(self.ships_path, self.ships_path + '.bak')
             write_json(self.ships_path, self.ships_doc)
         return True
 
