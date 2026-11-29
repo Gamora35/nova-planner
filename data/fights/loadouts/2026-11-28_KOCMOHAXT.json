@@ -1130,7 +1130,7 @@
     "res_beam": 216,
     "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [10, 10, 10], "units": [10, 10, 10]},
     "items": {"engine": ["Coma AE"], "weapons": ["Corvus GC", "Canes Venatici GRG", "Devana PM", "Apus PM"], "armor": ["epic", "epic", "epic"], "units": ["epic", "epic", "epic"]},
-    "weapons": ["L kin", "L mis", "M mis", "S mis"],
+    "weapons": ["L kin", "L beam", "M mis", "S mis"],
     "skills": [
      "Tripled Firepower: Increases fleet Destroyers Final Damage by",
      "34% when the fleet has exactly 3 Destroyers: in combat (unique). (Final Damage: a separate damage multiplier applied after all other damage perks.)",

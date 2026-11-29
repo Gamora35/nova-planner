@@ -715,7 +715,7 @@
     "res_kin": 183,
     "res_beam": 183,
     "components": {"engine": [10], "weapons": [10, 10, 10, 15], "armor": [10, 10, 15, 1], "units": [10, 10, 10]},
-    "items": {"engine": ["Coma AE"], "weapons": ["epic", "epic", "epic", "Leo GC"], "armor": ["epic", "epic", "Elderberry QA", "Perseus QA"], "units": ["epic", "epic", "epic"]},
+    "items": {"engine": ["Coma AE"], "weapons": ["epic", "epic", "epic", "Leo GC"], "armor": ["epic", "epic", "Grus QA", "Perseus QA"], "units": ["epic", "epic", "epic"]},
     "weapons": ["M kin", "M kin", "M kin", "M kin"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 55% in combat",
@@ -1074,7 +1074,7 @@
     "res_kin": 401,
     "res_beam": 153,
     "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [10, 10, 10, 10, 10], "units": [10, 10, 10, 10]},
-    "items": {"engine": ["Caelum AE"], "weapons": ["Umbriel AM", "Miranda AM", "Umbriel AM", "Columba AM"], "armor": ["Volans QA", "Hydra QA", "Hydra QA", "Elderberry QA", "Carina QA"], "units": ["Hydrus GDS", "Styx AKS", "Vela AMS", "Triangulum ALS"]},
+    "items": {"engine": ["Caelum AE"], "weapons": ["Umbriel AM", "Miranda AM", "Umbriel AM", "Columba AM"], "armor": ["Volans QA", "Hydra QA", "Hydra QA", "Grus QA", "Carina QA"], "units": ["Hydrus GDS", "Styx AKS", "Vela AMS", "Triangulum ALS"]},
     "weapons": ["L mis", "L mis", "L mis", "M mis"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 55% in combat",
@@ -1247,7 +1247,7 @@
     "res_beam": 58,
     "components": {"engine": [10], "weapons": [10, 10, 10, 11, 10, 10], "armor": [10, 10, 10, 10, 10], "units": [10, 10, 10, 10, 10]},
     "items": {"engine": ["Coma AE"], "weapons": ["epic", "Gemini GRG", "Kyresh CG", "Kyresh CG", "Rhea GC", "epic"], "armor": ["epic", "epic", "Perseus QA", "epic", "epic"], "units": ["epic", "epic", "epic", "epic", "epic"]},
-    "weapons": ["M kin", "M kin", "S kin", "S kin", "S kin", "S kin"],
+    "weapons": ["M kin", "M beam", "S kin", "S kin", "S kin", "S kin"],
     "hidden_weapons": 1,
     "skills": [
      "Advanced Ship Hull: Reduces damage taken by this ship's HP by",

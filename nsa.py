@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Nova Space Armada fleet planner. Run 'python nsa.py --help'; README.md explains the data files."""
-import argparse, json, multiprocessing as mp, os, queue, shutil, sys, time
+import argparse, json, multiprocessing as mp, os, queue, re, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -581,6 +581,102 @@ def cmd_replay(args):
     print('Wrote %s.' % os.path.join(args.out, 'replays.md'))
     if step:
         step.done()
+
+
+LOADOUT_NOTE = (
+    'The opponent\'s fleets as its fleet screens showed them (%s, read by nsa.py import-fight on %s): each ship\'s own '
+    'screen: the bare ship, its hull at its level plus its items, without research, enhancements, breakthrough or admiral '
+    '(in a fight they have about 2.7x the HP + shield and 3x the DPS). The ships are sorted into the report\'s fleets by '
+    'its Smart Analysis lists (opponent_detail), rows from there (copies of one hull in one fleet may be swapped). '
+    'components: the item levels by section (engine, weapons, armor, units), left to right, null for an empty slot; '
+    'items: the item in each slot, the same way: its catalog name, told by its icon (data/icons.json), "legendary L2" '
+    'for a legendary without a name yet (icon_sheets/LegendaryItems names them), else its rarity (epic, blue, common). '
+    'weapons: each weapon\'s size and type; hidden_weapons: weapons hidden behind the skill panel (a 7th slot), '
+    'counted as copies of the last one. stars: its enhancement stars, counted off the badges in the header.')
+
+
+def cmd_import_fight(args):
+    """Fight screenshots read into data/fights/ (nsalib/screens.py): the opponent's loadout from its fleet screens and
+    ship screens, sorted into the fleets of its fight report. What the reading couldn't settle is listed in
+    out/import.md, to check on the images. --learn: the icons of loadouts checked by hand go into data/icons.json."""
+    from nsalib import screens
+    d = load(args)
+    files = screens.image_files(args.images)
+    if not files:
+        sys.exit('No screenshots (.png, .jpg) in %s.' % ', '.join(args.images))
+    try:
+        readings = screens.read(files, workers=args.workers)
+    except RuntimeError as e:
+        sys.exit(str(e))
+    lib, tm = screens.Icons(args.data), duel.templates(d)
+    folder = os.path.join(args.data, 'fights', 'loadouts')
+    groups = screens.by_player(readings)
+    plans = []
+    for player, rs in groups:
+        rep = next((r for r in d.fights if r.get('name') == args.report), None) if args.report else screens.report_for(d, player)
+        if args.report and rep is None:
+            sys.exit('No fight report %s in data/fights/.' % args.report)
+        plans.append((player, rs, rep))
+    if args.learn:
+        step = vcs.Step(args, step_words(), [lib.path])
+        n = 0
+        for player, rs, rep in plans:
+            lo = d.loadouts.get(rep['name']) if rep else None
+            if lo is None:
+                print('%s: no loadout in data/fights/loadouts/ to learn from.' % (player or 'screenshots without a fleet screen'))
+                continue
+            k = screens.learn(lib, rs, lo, tm, d.catalog)
+            print('%s: %d new icons from data/fights/loadouts/%s.json.' % (player, k, rep['name']))
+            n += k
+        if n:
+            lib.save()
+            print('data/icons.json: %d icons.' % len(lib.icons))
+        step.done()
+        return
+    if not lib.icons:
+        print('data/icons.json has no icons yet: every item comes out as its rarity (run --learn on screenshots of a '
+              'loadout checked by hand first).')
+    written, L = [], ['# Screenshots imported', '',
+                      'By `python nsa.py %s`. Each problem names the screenshot to look at; fix the loadout file by hand, '
+                      'then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.'
+                      % step_words(), '']
+    step = vcs.Step(args, step_words(), [folder, os.path.join(args.out, 'import')] + [os.path.join(args.out, 'import.md')])
+    today = time.strftime('%Y-%m-%d')
+    for player, rs, rep in plans:
+        doc, probs = screens.loadout(rs, d, lib, rep, tm)
+        imgs = sorted(os.path.splitext(os.path.basename(f))[0] for f in rs)
+        span = imgs[0] + ('-' + imgs[-1] if len(imgs) > 1 else '')
+        nships = sum(len(v) for v in doc['fleets'].values())
+        if not nships:
+            L += ['## %s (%s)' % (player or '?', span), '', 'No ship screens: nothing written.', '']
+            continue
+        doc = {'_note': LOADOUT_NOTE % (span, today), 'player': doc['player'],
+               'seen': time.strftime('%Y-%m-%d', time.localtime(min(os.path.getmtime(f) for f in rs))), 'fleets': doc['fleets']}
+        short = lambda p: os.path.relpath(p) if not os.path.relpath(p).startswith('..') else p
+        if rep is None:
+            path = os.path.join(args.out, 'import', 'loadout_%s.json' % re.sub(r'\W+', '_', screens.plain(player) or 'unknown'))
+            where = 'no fight report against %s in data/fights/: kept in %s until there is one' % (player, short(path))
+        else:
+            path = os.path.join(folder, rep['name'] + '.json')
+            where = short(path)
+            if os.path.exists(path) and not args.replace:
+                path = os.path.join(args.out, 'import', rep['name'] + '.json')
+                where = '%s (%s is there already: --replace writes over it)' % (short(path), where)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_json(path, doc)
+        written.append(path)
+        fl = ', '.join('fleet %s %d' % (f, len(v)) for f, v in doc['fleets'].items())
+        print('%s (%s): %d ships (%s), %d to check -> %s' % (player, span, nships, fl, len(probs), where))
+        L += ['## %s (%s)' % (player or '?', span), '', '%d ships: %s. Written to %s.' % (nships, fl, where), '']
+        if probs:
+            L += ['To check on the images:', ''] + ['- %s%s' % ('%s: ' % img if img else '', what) for img, what in probs]
+        else:
+            L += ['Nothing to check.']
+        L += ['']
+    os.makedirs(args.out, exist_ok=True)
+    write_text(os.path.join(args.out, 'import.md'), '\n'.join(L) + '\n')
+    print('Wrote %s.' % os.path.join(args.out, 'import.md'))
+    step.done()
 
 
 def fit_files(args):
@@ -1172,6 +1268,15 @@ def main():
     p.add_argument('--workers', type=int, help='processes for --fit (default: all cores but one)')
     p.add_argument('--verbose', action='store_true', help='show the fit\'s steps')
     commits(p)
+    p = sub.add_parser('import-fight', help='read fight screenshots: the opponent\'s loadout from its fleet and ship screens '
+                       '(data/fights/loadouts/, out/import.md)')
+    p.add_argument('images', nargs='+', help='the screenshots, or folders of them (taken in order: a fleet screen, its ships\' screens)')
+    p.add_argument('--report', help='the fight report they belong to (default: the newest against the player the fleet screens show)')
+    p.add_argument('--replace', action='store_true', help='write over a loadout data/fights/loadouts/ has already')
+    p.add_argument('--learn', action='store_true', help='keep the item icons of the loadouts as data/fights/loadouts/ has them '
+                   '(after checking them by hand) in data/icons.json')
+    p.add_argument('--workers', type=int, default=8, help='screenshots read at a time (default 8)')
+    commits(p)
     sub.add_parser('status', help='what is waiting: lists not applied, a plan not applied, new fight reports, git')
     p = sub.add_parser('undo', help='take back the last step a command made (its git commit)')
     asks(p)
@@ -1238,7 +1343,7 @@ def main():
     args = ap.parse_args()
     {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
      'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
-     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'status': cmd_status,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'status': cmd_status,
      'undo': cmd_undo}[args.cmd](args)
 
 

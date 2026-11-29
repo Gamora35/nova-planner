@@ -541,7 +541,7 @@
     "res_beam": 998,
     "components": {"engine": [10], "weapons": [15, 10, 10, 15, 15, 20], "armor": [15, 15, 25, 20], "units": [10, 10, 15]},
     "items": {"engine": ["Kassák PE"], "weapons": ["Iapetus GRG", "Canes Venatici GRG", "Tethys GC", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Schlemmer QA", "Schlemmer QA", "Chirico QA", "Chirico QA"], "units": ["Teak AMS", "Bondar AKS", "White Birch ALS"]},
-    "weapons": ["L beam", "L beam", "L beam", "M beam", "M beam", "S beam"],
+    "weapons": ["L beam", "L beam", "L kin", "M beam", "M beam", "S beam"],
     "skills": [
      "Ultra -defense Protocol: Increases this ship's overall Resistance by",
      "45% in combat",
@@ -850,7 +850,7 @@
     "res_beam": 0,
     "components": {"engine": [10], "weapons": [15, 10, 10, 10, 10, 10], "armor": [10, 10, 10, 10, 10], "units": [10, 11, 10, 10, 10]},
     "items": {"engine": ["Coma AE"], "weapons": ["Eridanus AM", "Capricornus GRG", "epic", "epic", "epic", "Apus PM"], "armor": ["epic", "epic", "epic", "epic", "epic"], "units": ["Lupus FC", "epic", "epic", "epic", "epic"]},
-    "weapons": ["M mis", "M mis", "S kin", "S kin", "S kin", "S mis"],
+    "weapons": ["M mis", "M beam", "S kin", "S kin", "S kin", "S mis"],
     "hidden_weapons": 1,
     "skills": [
      "Advanced Ship Hull: Reduces damage taken by this ship's HP by",

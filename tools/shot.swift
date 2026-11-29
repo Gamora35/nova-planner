@@ -1,0 +1,175 @@
+import Foundation
+import Vision
+import CoreGraphics
+import ImageIO
+// Reads game screenshots for nsa.py import-fight: per file one JSON line with the recognised text and, on a ship's
+// screen, its star badges and every item slot (the frame's colour, the art's signature, the level and the size letter).
+// Coordinates are in the pixels of a 2360x1640 screenshot (the iPad's), whatever the image's own size.
+// build: swiftc -O tools/shot.swift -o tools/shot
+// usage: tools/shot file...
+
+let RW = 2360.0, RH = 1640.0
+let SLOT_X = 674.0, PITCH = 147.6                      // the item slots' centres, left to right
+let ROWS: [(String, Double)] = [("engine", 844), ("weapons", 1068), ("armor", 1286), ("units", 1504)]
+
+func load(_ path: String) -> CGImage? {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
+    return CGImageSourceCreateImageAtIndex(src, 0, nil)
+}
+
+// the image (or a part of it) drawn at w x h: RGBA bytes
+func pixels(_ img: CGImage, _ w: Int, _ h: Int) -> [UInt8] {
+    var buf = [UInt8](repeating: 0, count: w * h * 4)
+    let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.interpolationQuality = .medium
+    ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+    return buf
+}
+
+// white text kept black on white, the rest white: the item levels drawn over the icons' art read better so
+func binarized(_ img: CGImage, _ k: Int) -> CGImage {
+    let w = img.width * k, h = img.height * k
+    var buf = [UInt8](repeating: 0, count: w * h * 4)
+    let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.interpolationQuality = .high
+    ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+    for i in 0..<(w * h) {
+        let r = Int(buf[i * 4]), g = Int(buf[i * 4 + 1]), b = Int(buf[i * 4 + 2])
+        let v: UInt8 = (min(r, g, b) > 185 && max(r, g, b) - min(r, g, b) < 60) ? 0 : 255
+        buf[i * 4] = v; buf[i * 4 + 1] = v; buf[i * 4 + 2] = v; buf[i * 4 + 3] = 255
+    }
+    return ctx.makeImage()!
+}
+
+func scaled(_ img: CGImage, _ k: Int) -> CGImage {
+    let w = img.width * k, h = img.height * k
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.interpolationQuality = .high
+    ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+    return ctx.makeImage()!
+}
+
+// recognised lines: [y0, x0, y1, x1, text], in reference pixels of the whole screenshot; off = the crop's top left
+func ocr(_ img: CGImage, off: (Double, Double) = (0, 0), span: (Double, Double) = (RW, RH), upscale: Int = 1,
+         langs: [String] = ["en-US", "zh-Hans"], binary: Bool = false) -> [[Any]] {
+    let req = VNRecognizeTextRequest()
+    req.recognitionLevel = .accurate
+    req.usesLanguageCorrection = false
+    req.recognitionLanguages = langs
+    let pic = binary ? binarized(img, upscale) : upscale > 1 ? scaled(img, upscale) : img
+    try? VNImageRequestHandler(cgImage: pic, options: [:]).perform([req])
+    var rows: [[Any]] = []
+    for o in req.results ?? [] {
+        guard let t = o.topCandidates(1).first else { continue }
+        let b = o.boundingBox                          // 0..1, origin at the bottom left
+        rows.append([off.1 + (1 - b.maxY) * span.1, off.0 + b.minX * span.0, off.1 + (1 - b.minY) * span.1,
+                     off.0 + b.maxX * span.0, t.string])
+    }
+    rows.sort { ($0[0] as! Double, $0[1] as! Double) < ($1[0] as! Double, $1[1] as! Double) }
+    return rows.map { r in [round((r[0] as! Double)), round((r[1] as! Double)), round((r[2] as! Double)), round((r[3] as! Double)), r[4]] }
+}
+
+let args = Array(CommandLine.arguments.dropFirst())
+for path in args {
+    autoreleasepool {
+        guard let img = load(path) else {
+            print(String(data: try! JSONSerialization.data(withJSONObject: ["file": path, "error": "unreadable"]), encoding: .utf8)!)
+            return
+        }
+        let w = img.width, h = img.height
+        let sx = Double(w) / RW, sy = Double(h) / RH
+        // a part of the screenshot, in reference pixels
+        func crop(_ x: Double, _ y: Double, _ cw: Double, _ ch: Double) -> CGImage? {
+            img.cropping(to: CGRect(x: (x * sx).rounded(), y: (y * sy).rounded(), width: (cw * sx).rounded(), height: (ch * sy).rounded()))
+        }
+        func cropOCR(_ x: Double, _ y: Double, _ cw: Double, _ ch: Double, _ k: Int, _ langs: [String] = ["en-US"],
+                     binary: Bool = false) -> [[Any]] {
+            guard let c = crop(x, y, cw, ch) else { return [] }
+            return ocr(c, off: (x, y), span: (cw, ch), upscale: k, langs: langs, binary: binary)
+        }
+        var out: [String: Any] = ["file": path, "w": w, "h": h]
+        let lines = ocr(img)
+        out["lines"] = lines
+        let text = lines.map { $0[4] as! String }.joined(separator: " ")
+        if text.contains("Basic Stats") || text.contains("Ship Component") {
+            var ship: [String: Any] = [:]
+            // the header (level and hull), the power and leadership line, the stats column: read again, larger
+            ship["header"] = cropOCR(380, 30, 760, 100, 2)
+            ship["header_b"] = cropOCR(380, 30, 760, 100, 2, binary: true)
+            ship["power"] = cropOCR(60, 180, 560, 70, 2)
+            ship["power_b"] = cropOCR(60, 180, 560, 70, 2, binary: true)
+            ship["stats"] = cropOCR(60, 780, 520, 820, 2)
+            ship["skills"] = cropOCR(1590, 760, 740, 880, 1)
+            // star badges after the name: runs of orange columns in the header
+            let full = pixels(img, w, h)
+            let y0 = Int(40 * sy), y1 = Int(110 * sy), x0 = Int(380 * sx), x1 = Int(1500 * sx)
+            var col = [Int](repeating: 0, count: w)
+            for y in y0..<y1 { for x in x0..<x1 {
+                let i = (y * w + x) * 4                    // the buffer's first row is the image's top
+                let r = Int(full[i]), g = Int(full[i + 1]), b = Int(full[i + 2])
+                if r > 140 && g > 80 && r - b > 60 { col[x] += 1 }
+            } }
+            var runs: [(Int, Int)] = []
+            var start = -1, gap = 0
+            for x in x0..<x1 {
+                if col[x] >= 3 { if start < 0 { start = x }; gap = 0 }
+                else if start >= 0 { gap += 1; if gap > Int(6 * sx) { runs.append((start, x - gap)); start = -1; gap = 0 } }
+            }
+            if start >= 0 { runs.append((start, x1)) }
+            ship["stars"] = runs.filter { $0.1 - $0.0 >= Int(20 * sx) }.count
+            // the item slots
+            var slots: [[String: Any]] = []
+            for (sec, cy) in ROWS {
+                for k in 0..<(sec == "weapons" ? 7 : 6) {
+                    let cx = SLOT_X + PITCH * Double(k)
+                    var s: [String: Any] = ["section": sec, "slot": k, "cx": cx, "cy": cy]
+                    if k == 6 {                         // the 7th weapon: a sliver left of the skill panel
+                        guard let c = crop(1490, cy - 55, 22, 110) else { continue }
+                        let px = pixels(c, 11, 55)
+                        var n = 0
+                        for i in 0..<(11 * 55) {
+                            let r = Double(px[i * 4]) / 255, g = Double(px[i * 4 + 1]) / 255, b = Double(px[i * 4 + 2]) / 255
+                            let mx = max(r, g, b), mn = min(r, g, b)
+                            if mx >= 0.6 && (mx - mn) / mx >= 0.5 { n += 1 }
+                        }
+                        s["sliver"] = Double(n) / Double(11 * 55)
+                        slots.append(s); continue
+                    }
+                    guard let icon = crop(cx - 65, cy - 65, 130, 130), let inner = crop(cx - 45, cy - 30, 90, 48) else { continue }
+                    let sp = pixels(inner, 18, 9)
+                    var sig = ""
+                    for i in 0..<(18 * 9) { for c in 0..<3 { sig += String(format: "%02x", sp[i * 4 + c]) } }
+                    s["sig"] = sig
+                    // the frame's colour: the bright saturated pixels' hue; and the bright grey ones (an empty slot's outline)
+                    let fp = pixels(icon, 32, 32)
+                    var votes: [String: Int] = [:]
+                    var grey = 0
+                    for i in 0..<(32 * 32) {
+                        let r = Double(fp[i * 4]) / 255, g = Double(fp[i * 4 + 1]) / 255, b = Double(fp[i * 4 + 2]) / 255
+                        let mx = max(r, g, b), mn = min(r, g, b)
+                        if mx >= 0.7 && (mx - mn) / mx < 0.15 { grey += 1 }
+                        if mx < 0.6 || (mx - mn) / mx < 0.5 { continue }
+                        var hu = 0.0
+                        if mx == r { hu = 60 * (g - b) / (mx - mn) } else if mx == g { hu = 60 * (2 + (b - r) / (mx - mn)) } else { hu = 60 * (4 + (r - g) / (mx - mn)) }
+                        if hu < 0 { hu += 360 }
+                        let key = hu < 50 ? "orange" : hu < 160 ? "green" : hu < 245 ? "blue" : hu < 320 ? "purple" : "orange"
+                        votes[key, default: 0] += 1
+                    }
+                    s["votes"] = votes
+                    s["grey"] = grey
+                    s["lv"] = cropOCR(cx - 64, cy + 12, 128, 54, 3).map { $0[4] as! String }.joined(separator: " ")
+                    s["lvb"] = cropOCR(cx - 64, cy + 12, 128, 54, 3, binary: true).map { $0[4] as! String }.joined(separator: " ")
+                    s["size"] = cropOCR(cx - 26, cy - 66, 52, 50, 4).map { $0[4] as! String }.joined(separator: " ")
+                    slots.append(s)
+                }
+            }
+            ship["slots"] = slots
+            out["ship"] = ship
+        }
+        print(String(data: try! JSONSerialization.data(withJSONObject: out), encoding: .utf8)!)
+        fflush(stdout)
+    }
+}

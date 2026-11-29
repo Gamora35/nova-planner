@@ -17,6 +17,7 @@ python3 nsa.py research-order            # which research level to do next, in o
 python3 nsa.py simulate                   # how each fleet's fight goes now
 python3 nsa.py predict                    # new fight reports, as the calibration expects them (out/predictions.md)
 python3 nsa.py replay                     # the reports with an opponent loadout fought again ship against ship (out/replays.md; --fit, --mc 100)
+python3 nsa.py import-fight photos/       # an opponent's fleet and ship screenshots read into its loadout (data/fights/loadouts/, out/import.md)
 python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 6 minutes)
 python3 nsa.py calibrate --holdout 2 --model fleets   # a test: fit without the 2 newest reports, predict them
 python3 nsa.py undo                       # takes back the last command that wrote into data/ (its git commit)
@@ -144,6 +145,7 @@ now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
 | data/                                    | What you have in the game (below), the fight reports in data/fights/, their round logs in data/fights/rounds/ and the opponents' fleets in data/fights/loadouts/ |
 | out/                                     | What the commands write; the apply commands read their lists from here                                       |
 | tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
+| tools/shot.swift                         | Reads ship and fleet screenshots for `import-fight` (built on first use): the text, the star badges, each item slot's icon, level and size |
 | archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
 
 The folder is a git repository (git leaves out photos/: the fight reports hold what the screenshots show).
@@ -608,6 +610,25 @@ KOCMOHAXT and GuardianSix, read after the fights (a player may have
 changed something since). Their strong fleet holds about two thirds of their power but only half of their fire and
 two fifths of their HP + shield, and is the toughest: evasion 4300-5100 against about 3400, armor 1300-1700 against
 400-800.
+
+**Importing a loadout** (`python3 nsa.py import-fight photos/`, nsalib/screens.py): after the fight, tap the
+opponent's name, then for each fleet its fleet screen and each of its ships, and put the screenshots in photos/ (or
+any folder; several opponents in one batch are told apart by the name on their fleet screens). It reads them with
+macOS Vision (tools/shot.swift, built on first use; about 3 s a ship screen, each screenshot read once, its reading
+kept in .nsa_shot/ beside it) and writes data/fights/loadouts/<report>.json for the newest report against that player
+(`--report` names another). The report's Smart Analysis lists sort the ship screens into its fleets and give the rows,
+so the order of the fleets and the fleet screens' own names don't matter (players name their fleets "[1]" or "**").
+Items are told by their icons against data/icons.json, the icons of the loadouts checked by hand; a hull ships.json has
+gives the slot sizes and the 7th weapon behind the skill panel. out/import.md lists what to check on the images: a
+level not read, a legendary icon not known yet ("legendary ?": name it in icon_sheets/LegendaryItems), a weapon type
+guessed, a ship the report doesn't list. Fix those in the loadout file, then `python3 nsa.py import-fight photos/
+--learn` keeps its icons for the next opponent. A loadout data/fights/loadouts/ has already isn't written over
+(the new one goes to out/import/; `--replace` writes over it). Tested on the four loadouts of Nov 28 (169 ships), each
+read with only the other three's icons: hull, level, stars, class, power, leadership, every stat, the fleet, the row
+and the hidden weapons all right; item levels 99.7-99.9%; items 96.5% (weapons) to 99.5% (armor), weapon types 97.8%,
+nearly all the misses on the check list. With all four's icons: weapon items 99.8%, types 99.3%, the rest slots I had
+typed wrong by hand (the item's own type disagreed). About 3 s a ship screen to read (9 at a time: 191 in 3-5 minutes),
+then seconds.
 
 **Replays, ship against ship** (`python3 nsa.py replay`, nsalib/duel.py): each report with a loadout fought again
 with the opponent's own ships, rebuilt from the bare screen values: times its hull's research (ours stands in for
