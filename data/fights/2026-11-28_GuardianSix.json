@@ -8,7 +8,7 @@
  "result": "defeat",
  "duration_s": 240,
  "use_for_calibration": true,
- "note": "Transcribed from the screenshots IMG_1377-1391 (Smart Analysis screens, OCR checked against the images). Opponent: 45 ships, 4 left. Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements).",
+ "note": "Transcribed from the screenshots IMG_1377-1391 (Smart Analysis screens, OCR checked against the images). Opponent: 45 ships, 4 left. Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements). Opponent fleets (opponent_detail) from IMG_1377-1379: kills is the \"Strength Destroyed\" of ours by each; this report's screens list its ships without the fleets' kills (fleets told apart by their flagships).",
  "fleets": {
   "1": {"life": 240, "damage": 20450000},
   "2": {"life": 192, "damage": 2190000},
@@ -970,6 +970,28 @@
     "row_levels": {"Rear": 7, "Flagship": 7, "Main": 5, "Front": 5},
     "skills": {"Steady Output": 3, "Defense: Battleship": 2, "Shield Destruction": 4}
    }
+  }
+ },
+ "opponent_detail": {
+  "1": {
+   "ships": "Undead Zeus (Flagship), Mechanical, Antu'valu, Hunter (Front), Kthaw'keth, Sceptrum, Apollo-Indus (Main), Argo, Troy (Rear)",
+   "lost": "Undead Zeus, Mechanical, Kthaw'keth, Apollo-Indus and Argo: 4 left"
+  },
+  "2": {
+   "ships": "Undead Zeus (Flagship), Mechanical, Lam, Lam (Front), Nebula, Nebula (Main), Nebula, Nebula, Undead Zeus (Rear)",
+   "lost": "all 9"
+  },
+  "3": {
+   "ships": "Demeter (Flagship), Kaunuzoth, Musca Borealis, Dygra (Front), Ophion, Pyxis, Lura, Caelum (Main), Kthaw'keth (Rear)",
+   "lost": "all 9"
+  },
+  "4": {
+   "ships": "Shadow Nox (Flagship), Dzta'madr, Antu'valu, Mechanical, Tigris (Front), Honor, Musca Borealis (Main), Desolate Nesoi, Athena (Rear)",
+   "lost": "all 9"
+  },
+  "5": {
+   "ships": "Caelum (Flagship), Krang, Vida, Vida (Front), Ophion, Vida (Main), Posvist, Posvist, Puck (Rear)",
+   "lost": "all 9"
   }
  }
 }

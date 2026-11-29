@@ -6,10 +6,10 @@ Against the line-up of data/. Weighted: the gain by settings.json fleet_weights 
 
 **Destroy** (spare hulls, then `python nsa.py destroy "<name>"`): none.
 
-| # | Ship        | Where          | Enhancement                      | With                              | Weighted alone |
-| : | ----------- | -------------- | -------------------------------- | --------------------------------- | -------------: |
-| 1 | Troy        | Fleet 2 Main 1 | Missile Directionality           | universal legendary DD from stock |         +0.25% |
-| 2 | Caelum Lv30 | Fleet 4 Rear 1 | Enhance Enhanced Firepower skill | own computer                      |         +0.04% |
+| # | Ship        | Where            | Enhancement           | With                              | Weighted alone |
+| : | ----------- | ---------------- | --------------------- | --------------------------------- | -------------: |
+| 1 | Undead Zeus | Fleet 1 Flagship | Beam Directionality   | universal legendary CL from stock |         +5.15% |
+| 2 | Undead Zeus | Fleet 1 Flagship | Standard Interference | universal legendary CL from stock |         +0.50% |
 
 Left over: 1 Caelum, 1 Ophion.
 
@@ -24,6 +24,6 @@ Left over: 2 Chthonians, 10 Ctoggha, 10 Dogoda, 5 Dygra, 13 Lam, 1 Leshy, 2 Vida
 
 ## All of it together
 
-Weighted +0.29%; F1 +0.00%, F2 +1.90%, F3 +0.00%, F4 +3.21%, F5 +0.00%.
+Weighted +5.65%; F1 +5.60%, F2 +0.02%, F3 +0.43%, F4 +0.0000%, F5 +0.00%.
 
 Once you have done some in the game, `python nsa.py apply-computers 1-2` (their numbers) or `all` writes them into data/ships.json and data/computers.json, and destroys the hulls they take.

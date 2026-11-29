@@ -8,7 +8,7 @@
  "result": "defeat",
  "duration_s": 168,
  "use_for_calibration": true,
- "note": "Transcribed from the screenshots IMG_1439-1465 (round log IMG_1439-1447, partial) (Smart Analysis screens, OCR checked against the images). Opponent: 34 ships, 6 left; its fleet 1 held most of its strength (18.26M of ours destroyed by it). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements).",
+ "note": "Transcribed from the screenshots IMG_1439-1465 (round log IMG_1439-1447, partial) (Smart Analysis screens, OCR checked against the images). Opponent: 34 ships, 6 left; its fleet 1 destroyed most of ours (18.26M of the 18.46M we lost). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements). Opponent fleets (opponent_detail) from IMG_1448-1450: kills is the \"Strength Destroyed\" of ours by each.",
  "fleets": {
   "1": {"life": 168, "damage": 11250000},
   "2": {"life": 108, "damage": 1060000},
@@ -970,6 +970,28 @@
     "row_levels": {"Rear": 7, "Flagship": 7, "Main": 5, "Front": 5},
     "skills": {"Steady Output": 3, "Defense: Battleship": 2, "Shield Destruction": 4}
    }
+  }
+ },
+ "opponent_detail": {
+  "1": {
+   "kills": 18260000.0,
+   "ships": "Undead Zeus (Flagship), Antu'valu, Tigris, Dzta'madr (Front), Max, Mechanical (Main), Athena, Argo, Desolate Nesoi (Rear)",
+   "lost": "Tigris, Dzta'madr and Desolate Nesoi: 6 left"
+  },
+  "2": {
+   "kills": 145000.0,
+   "ships": "Apollo-Indus (Flagship), Spectral Aether, Lura, Caelum (Front), Gloon, Lam, Pacificator (Main), Puck, Demeter (Rear)",
+   "lost": "all 9"
+  },
+  "3": {
+   "kills": 44880.0,
+   "ships": "Honor (Flagship), Krang, Kthaw'keth, Kaunuzoth, Koliada (Front), Lam, Byagoona (Main), Leshy, Ctoggha (Rear)",
+   "lost": "all 9"
+  },
+  "4": {
+   "kills": 7440.0,
+   "ships": "Desolate Nesoi (Flagship), Dygra, Dogoda, Koliada (Front), Inpesca, Vida (Main), Posvist (Rear)",
+   "lost": "all 7"
   }
  }
 }

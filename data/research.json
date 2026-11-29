@@ -53,7 +53,7 @@
   "Gaia Manual": {
    "_note": "The sub-manuals only apply to the ships listed (hull names as in ships.json). Ship collection and enhancement: every legendary ship (your readouts show epics don't get them).",
    "Ship collection": {"attack %": 3, "applies_to": "rarity:legendary"},
-   "Ship enhancement": {"attack %": 7, "applies_to": "rarity:legendary"},
+   "Ship enhancement": {"attack %": 8, "applies_to": "rarity:legendary"},
    "G1-A ship collection": {"accuracy": 225, "ships": ["Tigris", "Athena", "Hunter", "Antu'valu", "Luna", "Crescent", "Demeter", "Desolate Nesoi", "Caelum", "Nebula", "Argo", "Mechanical", "Troy", "Poseidon-Indus"]},
    "G1-A ship enhancement": {"accuracy": 525, "ships": ["Tigris", "Athena", "Hunter", "Antu'valu", "Luna", "Crescent", "Demeter", "Desolate Nesoi", "Caelum", "Nebula", "Argo", "Mechanical", "Troy", "Poseidon-Indus"]},
    "G1-A collection sub-group (Tigris ...)": {"HP %": 1.6, "ships": ["Tigris", "Athena", "Hunter", "Antu'valu", "Luna", "Crescent"]},

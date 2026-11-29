@@ -8,7 +8,7 @@
  "result": "victory",
  "duration_s": 228,
  "use_for_calibration": true,
- "note": "Transcribed from the screenshots IMG_1392-1423 (round log IMG_1392-1409) (Smart Analysis screens, OCR checked against the images). Opponent: 45 ships, all destroyed; its fleet [2] held most of its strength (11.49M of what we destroyed). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements).",
+ "note": "Transcribed from the screenshots IMG_1392-1423 (round log IMG_1392-1409) (Smart Analysis screens, OCR checked against the images). Opponent: 45 ships, all destroyed; its fleet 2 destroyed most of ours (11.49M of the 12.78M we lost). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements). Opponent fleets (opponent_detail) from IMG_1410-1412: kills is the \"Strength Destroyed\" of ours by each.",
  "fleets": {
   "1": {"life": 228, "damage": 17370000, "alive": true},
   "2": {"life": 210, "damage": 2980000},
@@ -970,6 +970,33 @@
     "row_levels": {"Rear": 7, "Flagship": 7, "Main": 5, "Front": 5},
     "skills": {"Steady Output": 3, "Defense: Battleship": 2, "Shield Destruction": 4}
    }
+  }
+ },
+ "opponent_detail": {
+  "1": {
+   "kills": 508000.0,
+   "ships": "Desolate Nesoi (Flagship), Kthaw'keth, Caelum, Musca Borealis (Front), Puck, Argo, Sceptrum, Mycenae (Main), Athena (Rear)",
+   "lost": "all 9"
+  },
+  "2": {
+   "kills": 11490000.0,
+   "ships": "Shadow Nox (Flagship), Crescent, Dzta'madr, Mechanical (Front), Antu'valu, Musca Borealis, Ares (Main), Tigris, Troy (Rear)",
+   "lost": "all 9"
+  },
+  "3": {
+   "kills": 264000.0,
+   "ships": "Yz (Flagship), Dygra, Musca Borealis, Vida, Vida (Front), Kaunuzoth, Nebula (Main), Tigris, Demeter (Rear)",
+   "lost": "all 9"
+  },
+  "4": {
+   "kills": 369000.0,
+   "ships": "Undead Zeus (Flagship), Caelum, Lura, Dygra (Front), Apollo-Indus, Posvist, Pyxis (Main), Posvist, Ophion (Rear)",
+   "lost": "all 9"
+  },
+  "5": {
+   "kills": 149000.0,
+   "ships": "Posvist (Flagship), Vida, Dygra, Vida (Front), Gloon, Ophion (Main), Kthaw'keth, Posvist, Caelum (Rear)",
+   "lost": "all 9"
   }
  }
 }
