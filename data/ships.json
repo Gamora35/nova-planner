@@ -24,8 +24,8 @@
      "_note": "fleet Laser Damage +8% → +16%, overall +9% → +18%",
      "since": "2026-11-22"
     },
-    "Beam Directionality": {"enabled": false, "attack.beam": 1.1},
-    "Standard Interference": {"enabled": false, "evd": 2000.0},
+    "Beam Directionality": {"enabled": true, "attack.beam": 1.1, "since": "2026-11-29"},
+    "Standard Interference": {"enabled": true, "evd": 2000.0, "since": "2026-11-29"},
     "Enhance Synced Volley skill": {
      "enabled": false,
      "skill": "Synced Volley",

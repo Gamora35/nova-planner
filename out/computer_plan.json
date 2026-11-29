@@ -12,7 +12,8 @@
    "gain": 0.051459817,
    "held": {},
    "universal": {"CL": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-11-29 03:34"
   },
   {
    "n": 2,
@@ -23,7 +24,8 @@
    "gain": 0.005026304,
    "held": {},
    "universal": {"CL": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-11-29 03:34"
   }
  ]
 }
