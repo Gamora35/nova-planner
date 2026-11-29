@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wafers: where each spare wafer does most, and which overload (the wafer's negative trait) costs most, so you know
 which to Reconstruct first. Values are the planner's: each fleet's damage in the fight simulation, weighted by
-settings.json fleet_weights (the weighted gain is the score optimize uses, relative to the fleets now).
+the fleets as optimize weighs them (settings.json fleet_first; the weighted gain is its score, relative to the fleets now).
 
     python wafer_report.py              the current fleets (data/)
     python wafer_report.py --from-plan  the fleets of out/plan.json
@@ -12,7 +12,7 @@ import argparse, copy, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data
+from nsalib.data import Data, fleet_weights, weights_text
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -27,7 +27,7 @@ def values(d, st):
 
 def gains(d, base, v):
     """Weighted gain and {fleet: change} of values v against base."""
-    W = {f: float(d.settings['fleet_weights'][str(f)]) for f in base}
+    W = fleet_weights(d.settings, sorted(base))
     g = {f: v[f] / base[f] - 1 for f in base}
     return sum(W[f] * g[f] for f in base), g
 
@@ -101,9 +101,9 @@ def main():
     base = values(d, st)
     print('Valuing spare wafers on every legendary hull, then each fitted overload...', flush=True)
 
-    L = ['# Wafers', '', 'The fleets of %s. Weighted: the gain by settings.json fleet_weights (%s), the score optimize uses; '
+    L = ['# Wafers', '', 'The fleets of %s. Weighted: the gain by %s, the score optimize uses; '
          'the fleet columns are each fleet\'s damage before it falls.' % (
-             'out/plan.json' if args.from_plan else 'data/', ', '.join('F%d %g' % (f, float(d.settings['fleet_weights'][str(f)])) for f in fl)), '']
+             'out/plan.json' if args.from_plan else 'data/', weights_text(d.settings, fl)), '']
     pl = placements(d, st, base)
     L += ['## Where to mount the spare wafers', '',
           'Best 12 spots for each spare wafer; "in place of" sends the wafer there to the spares.', '']

@@ -17,7 +17,7 @@ import argparse, json, os, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json
+from nsalib.data import Data, read_json, fleet_weights, weights_text
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -65,7 +65,7 @@ def main():
 
     d, st, base = values(src)
     fl = sorted(base)
-    W = {f: float(d.settings['fleet_weights'][str(f)]) for f in fl}
+    W = fleet_weights(d.settings, fl)
     pct = lambda x: ('%+.2f%%' if abs(x) >= 1e-4 or x == 0 else '%+.4f%%') % (x * 100)
     where = lambda n: 'Fleet %d %s' % st.place[n] if n in st.place else 'bench'
 
@@ -95,9 +95,9 @@ def main():
 
     L = ['# Enhancement pick: %s%s' % (args.cls.upper(), ' (%s)' % args.rarity if args.rarity else ''), '',
          'The line-up of %s. Every enhancement you can unlock next (1st, then 2nd, then any of 3rd-5th, then the 6th), '
-         'one at a time; Weighted is the gain by settings.json fleet_weights (%s), the score optimize uses, the fleet '
+         'one at a time; Weighted is the gain by %s, the score optimize uses, the fleet '
          'columns each fleet\'s damage before it falls. A hull on the bench gives nothing until a plan fields it.' % (
-             'out/plan.json' if plan else 'data/', ', '.join('F%d %g' % (f, W[f]) for f in fl)), '']
+             'out/plan.json' if plan else 'data/', weights_text(d.settings, fl)), '']
     L += report.md_table(['#', 'Hull', 'Rarity', 'Where', 'Enhancement', 'Weighted'] + ['F%d' % f for f in fl],
                          [[i, x[1], x[2], where(x[1]), x[3], pct(x[0])] + [pct(x[4][f]) for f in fl]
                           for i, x in enumerate(rows, 1)], right=[0] + list(range(5, 6 + len(fl))))

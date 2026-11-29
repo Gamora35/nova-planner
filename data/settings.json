@@ -1,5 +1,7 @@
 {
  "_note": "Weights, the game's stat rules, the opponent model. Change values here; run 'python nsa.py calibrate' after adding fight reports.",
+ "fleet_first": true,
+ "_fleet_first": "Fleet 1 strongest first, then the other fleets in order (the user, Nov 29: the fights are decided by our Fleet 1 against the opponent's main fleet, in 5-fleet fights and Heaven's Veil alike). optimize keeps a move when the highest-ranked fleet it changes by 0.01% or more gains, whatever the fleets below lose; upgrades buys for Fleet 1's ships whatever they can use with a gain, and for a lower fleet's only what is left, where no fleet above loses; the reports (research-order, computer_plan, enhancement_pick, wafers, scrap) weigh the fleets 1, 0.001, 0.000001, ... false: fleet_weights below, each fleet's gain as a share of its value now (Nov 27 with them: Fleet 3 got 34% of the Hyperfluid, Fleets 2-3 60% of the alloy, since a point of damage in Fleets 2-3 counted about 90% of one in Fleet 1).",
  "fleet_weights": {"1": 1.0, "2": 0.13, "3": 0.1, "4": 0.014, "5": 0.0006},
  "min_gain": {"1": 0.0005, "2": 0.002, "3": 0.005, "4": 0.01, "5": 0.02},
  "min_gain_hull_move": {"1": 0.01, "2": 0.01, "3": 0.01, "4": 0.01, "5": 0.02},
@@ -50,12 +52,10 @@
   "fleet_pressure": {"1": 1.0, "2": 0.4, "3": 0.4, "4": 0.4, "5": 0.2}
  },
  "rules": {"max_item_level": 30, "max_hull_level": 80, "breakthrough_levels": [60, 65, 70, 75]},
- "_rank_priority_note": "rank_priority: how much optimize favours hulls that stand high in out/ship_ranks.json (python rank_ships.py): a fleet's value counts x (1 + rank_priority x the average standing over its positions), so at 0.3 a top-ranked hull (standing 1) is worth about 3% of its fleet beyond what it does now, a low one (0.1) 0.3%; 0 turns it off.",
- "rank_priority": 0.3,
  "upgrades": {
   "fluid_per_hyperfluid": 4.0,
   "cube_per_hypercube": 8.0,
-  "_rank_note": "rank_favor: how much upgrades lean towards hulls that stand high in out/ship_ranks.json (python rank_ships.py): a candidate's gain counts x (1 + 2 x rank_favor x (standing - 0.5)), so at 1 the best hulls count x2 and the weakest owned ones about x0.2, at 0.5 x1.5 and x0.6; 0 turns it off. rank_unranked: the standing of hulls the ranking doesn't have (the epics).",
+  "_rank_note": "rank_favor: how much hull level-ups lean towards hulls that stand high in out/ship_ranks.json (python rank_ships.py): a hull level-up's gain counts x (1 + 2 x rank_favor x (standing - 0.5)), so at 1 the best hulls count x2 and the weakest owned ones about x0.2, at 0.5 x1.5 and x0.6; 0 turns it off. Only hull level-ups: item level-ups, fits and optimize go by the simulated damage alone (the user, Nov 29: the ranking had put 22 of the first 23 Fleet 1 picks into Crescent's defence items). rank_unranked: the standing of hulls the ranking doesn't have (the epics).",
   "rank_favor": 1.0,
   "rank_unranked": 0.1,
   "fit_spares": true,

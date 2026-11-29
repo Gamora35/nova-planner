@@ -37,13 +37,13 @@ too, with `"fleet": null`, so there is one list to keep. Update the counts when 
 
 python3 nsa.py upgrades --fluid 42390 --hyperfluid 1150 --cube 42620 --hypercube 954 --alloy-weapons 252 --alloy-engine 39 --alloy-units 20 --alloy-armor 122 --alloy-common 46
 
-`optimize` without `--minutes` runs until you press Ctrl+C. When out/ship_ranks.json exists (`python rank_ships.py`
-writes it), the search favours hulls that rank high: each fleet's value counts × (1 + rank_priority × the average
-standing of its hulls over its positions), rank_priority 0.3 in settings.json. A top-ranked hull is then worth about 3%
-of its fleet beyond the damage it does now, so a new one such as Dzta'madr at level 1 gets a slot and `upgrades` starts
-levelling it (upgrades only level hulls that are in a fleet). The gains plan.md shows stay the real ones; `--no-ranks`
-leaves the ranking out. `--workers N` sets how many processes search in parallel
-(default: all cores but one). `--watch` restarts the search whenever you save a data file, so it can run in the
+`optimize` without `--minutes` runs until you press Ctrl+C. It goes by the simulated damage alone: the ship ranking
+(out/ship_ranks.json) only steers which hulls `upgrades` levels, not what they carry or where they sit. `upgrades`
+only levels hulls that are in a fleet, so a new hull you want levelled must be put in one by hand. `--workers N` sets
+how many processes search in parallel (default: all cores but one). Each worker first climbs from your current fleets,
+judging every move in turn (about 29,000 on Nov 29, half a second each with all cores busy: some hours per pass) until
+a whole pass keeps nothing; meanwhile it sends what it has every 5 minutes, so plan.md shows the best so far from the
+start. `--watch` restarts the search whenever you save a data file, so it can run in the
 background while you update levels.
 
 Once you've made a plan's moves in the game, `python nsa.py apply-plan` makes the same moves on the data:
@@ -64,19 +64,25 @@ resources and is gone): `python nsa.py destroy "Nebula Lv30"` marks it `"destroy
 so old fight reports can still be simulated, but the planner never places it again.
 
 `upgrades` without budgets: `--only items` ranks item levels per Hyperfluid, `--only hulls` hull levels per
-Hypercube. `--from-plan` plans upgrades for the fleets of out/plan.json instead of the current ones. With Molten Alloy
+Hypercube. `--from-plan` plans upgrades for the fleets of out/plan.json instead of the current ones. With
+`fleet_first` (settings.json, on unless false) the fleets go in order: Fleet 1's ships get every resource they can use
+with a gain for Fleet 1, the best gain per price first, and a lower fleet's ships only what is left (what Fleet 1 can't
+use or afford), by their own fleet's gain and where no higher fleet loses 0.01% or more; free fits from the spares
+come first. Without it every candidate competes by the fleet-weighted gain per price, which put about a third of the
+Nov 27 Hyperfluid into Fleet 3. With Molten Alloy
 (`--alloy-weapons`, `--alloy-engine`, `--alloy-units`, `--alloy-armor`, and `--alloy-common` for the gold alloy that
 stands in for any of them) it also suggests promoting fitted items one step up the ladder 100 → 125 → 156 → 195 → 244
 as far as your server has opened it (costs.json `conversion`, `open_to`: 125 now; a promoted item can be promoted again
 in a later line): the line costs the alloy,
 the refund of the old item's levels buys the new one up as far as it goes, and what is left over comes back ("117 Fluid
 back") for the levels after it. Give the alloy alone to spend only refunds, or with Fluid and Hyperfluid. When
-out/ship_ranks.json exists (`python rank_ships.py` writes it), the order leans towards the hulls that rank high as tank,
-damage dealer or flagship: each candidate's gain counts × (1 + 2 × rank_favor × (standing − 0.5)), rank_favor 1 in
-settings.json (`upgrades`), so the best hulls count double and weak ones a fifth; the gains shown stay the real ones.
-`--no-ranks` leaves the ranking out.
+out/ship_ranks.json exists (`python rank_ships.py` writes it), hull level-ups lean towards the hulls that rank high as
+tank, damage dealer or flagship: a hull level-up's gain counts × (1 + 2 × rank_favor × (standing − 0.5)), rank_favor 1
+in settings.json (`upgrades`), so the best hulls count double and weak ones a fifth; the gains shown stay the real ones.
+Item level-ups, conversions, fits and packages with items go by the fleet gain alone. `--no-ranks` leaves the ranking
+out.
 
-Spare items are used too. A spare item that is at least as good as a fitted one of its kind in every stat once both are maxed, and better maxed or better now, is suggested in its place ("fit"): free when it is better already (Uroda SG 10 for a Uroda SG 3), or with the levels it needs to catch up (a legendary Lv1 for an epic Lv10: legendary and epic levels cost the same and the legendary gains more per level). Each spare copy is kept for the fitted item it beats on the ship that counts most (fleet weight × ranking), and that item gets no more levels while it waits, so no Fluid goes into an item that will be replaced. A fitted rare (a rare, blueprint item or reactor: no levels to compare) can be replaced by any spare epic or legendary of its section and size, also another gun type the ship takes, when the fleet gains and the ship's energy allows it (Morskoy Tsar CG for a Sturgeon CG). `fit_spares: false` in settings.json (`upgrades`) turns this off. apply-upgrades moves the items: the new one onto the ship, the old one to spare.
+Spare items are used too. A spare item that is at least as good as a fitted one of its kind in every stat once both are maxed, and better maxed or better now, is suggested in its place ("fit"): free when it is better already (Uroda SG 10 for a Uroda SG 3), or with the levels it needs to catch up (a legendary Lv1 for an epic Lv10: legendary and epic levels cost the same and the legendary gains more per level). Each spare copy is kept for the fitted item it beats on the ship that counts most (by its fleet), and that item gets no more levels while it waits, so no Fluid goes into an item that will be replaced. A fitted rare (a rare, blueprint item or reactor: no levels to compare) can be replaced by any spare epic or legendary of its section and size, also another gun type the ship takes, when the fleet gains and the ship's energy allows it (Morskoy Tsar CG for a Sturgeon CG). `fit_spares: false` in settings.json (`upgrades`) turns this off. apply-upgrades moves the items: the new one onto the ship, the old one to spare.
 
 With a budget the list goes on until nothing affordable helps any more (`--steps N` stops it after N level-ups). At the end, upgrades.md sums up each component from its level now to its last level in the list ("Lelia NA 3 → 10: 3,493 Fluid (lines 15, 66, ...)"), per ship, with the steps between left out.
 
@@ -112,8 +118,8 @@ list that still has lines not applied as out/admiral_upgrades.prev.md (and .json
 --prev` applies its lines. `--from-plan` plans for out/plan.json's fleets.
 
 `research-order` lists the research levels in the order that adds most to the fleets: every entry of research.json's
-`Research` part with a `"step"` is tried one level up, the fight simulation values it (fleet_weights in settings.json,
-so mostly Fleet 1), the best is taken and the rest are valued again, until every research is at its max level (about a
+`Research` part with a `"step"` is tried one level up, the fight simulation values it (Fleet 1 first with `fleet_first`
+in settings.json, else fleet_weights), the best is taken and the rest are valued again, until every research is at its max level (about a
 minute and a half for all of them). out/research_order.md starts with what one more level of each research gives now,
 best first, then the order, with levels of one research in a row on one line. Research costs, times, the research lab's
 limits and unlock rules are not in the data, so the order is by gain per level, not per cost: when the next line can't
@@ -270,8 +276,12 @@ stays as it is.
 **The search.** Moves: swap two items of the same section and size between ships or with the spares (items on benched
 hulls count as spares); fill an empty slot; swap two hulls' positions (flagship included, across fleets too); move a hull
 to an empty position; bring a benched hull in, shifting a ship into an empty position of its fleet to make room if that
-helps. Every move keeps slot sizes, energy, leadership caps and the classes each admiral slot takes. A move is kept if
-it gains by the fleet weights, the fleet it helps most (of those whose line-up it changes: the shared fight also shifts the other fleets' scores a little, and Fleet 1's weight would make that count most) gains at least its `min_gain` (`min_gain_hull_move` for hulls),
+helps. Every move keeps slot sizes, energy, leadership caps and the classes each admiral slot takes. With `fleet_first`
+(settings.json, on unless false) the fleets count in order: a move is kept if the highest-ranked fleet it changes by
+0.01% or more gains, and that fleet or one whose line-up it changes gains at least its `min_gain` (`min_gain_hull_move`
+for hulls), whatever the fleets below lose. So Fleet 1 takes from Fleets 2-5 the items and hulls that make it stronger,
+and a lower fleet gets only what can't help the fleets above it; `protect_own_strength` still holds. Without it, a move
+is kept if it gains by the fleet weights, the fleet it helps most (of those whose line-up it changes: the shared fight also shifts the other fleets' scores a little, and Fleet 1's weight would make that count most) gains at least its `min_gain` (`min_gain_hull_move` for hulls),
 and no higher-ranked fleet loses (`protect_higher_fleets`). With `protect_own_strength` (on unless set to false) a move is
 also turned down when a fleet's own strength drops while a lower-ranked fleet's rises, unless the lower fleets gain at
 least the damage it loses (Fleet 1 at 10x Fleet 2: Fleet 1 −1% needs Fleet 2 +10%); own strength is the fleet's damage
@@ -285,8 +295,9 @@ copies as you hold rares of that slot type plus `blueprint_copies` (settings.jso
 is the best rare, and plan.md lists the copies to make under "Blueprint items to make" (and says when it used them all,
 so you can raise `blueprint_copies`). After the
 first climb it keeps kicking the best plan with a few random moves and climbing again; each worker does this with its
-own random order. With `protect_higher_fleets`, a kicked plan is only kept if no fleet loses while a lower-ranked one
-gains, by score and by own strength. Before writing, changes worth less than a fleet's `min_gain` are undone, so the move list stays short.
+own random order. A kicked plan is kept if it is better: with `fleet_first`, if the highest-ranked fleet it changes by
+0.01% or more gains; otherwise by the weighted score and, with `protect_higher_fleets`, if no fleet loses while a
+lower-ranked one gains, by score and by own strength. Before writing, changes worth less than a fleet's `min_gain` are undone, so the move list stays short.
 
 Refits: where no single move helps, every fielded ship is offered the best items for a whole section at once (armor,
 units, weapons, armor+units+engine, everything) from the spares and lower-ranked fleets, judged as one move, and then

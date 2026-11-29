@@ -15,8 +15,43 @@ GUNS = ('beam', 'kin', 'mis')
 ITEM_STATS = ('atk', 'cd', 'acu', 'sp', 'hp', 'shd', 'armor', 'wr', 'evd')
 
 
+FIRST_STEP = 1e-3      # fleet_first: each fleet weighs this much of the one above it
+SHIFT_TOL = 1e-4       # fleet_first: a fleet changing by less than 0.01% (the shared fight shifting) doesn't count
+
+
 class DataError(Exception):
     pass
+
+
+def fleet_first(settings):
+    """settings.json fleet_first (on unless false): Fleet 1 strongest first, then the other fleets in order."""
+    return settings.get('fleet_first', True)
+
+
+def fleet_weights(settings, fleets):
+    """{fleet: weight} for a change's gains (each fleet's as a share of its value now). With fleet_first each lower
+    fleet weighs FIRST_STEP of the one above (1, 0.001, ...), so it only counts between changes that leave the fleets
+    above it as they are; otherwise settings.json fleet_weights."""
+    if fleet_first(settings):
+        return {f: FIRST_STEP ** (f - 1) for f in fleets}
+    return {f: float(settings['fleet_weights'][str(f)]) for f in fleets}
+
+
+def weights_text(settings, fleets):
+    """How fleet_weights() weighs the fleets, for the reports' headers."""
+    if fleet_first(settings):
+        return 'Fleet 1 first (settings.json fleet_first: a lower fleet only counts where the fleets above it stay as they are)'
+    return 'settings.json fleet_weights (%s)' % ', '.join('F%d %g' % (f, float(settings['fleet_weights'][str(f)])) for f in sorted(fleets))
+
+
+def top_change(before, after, base, tol=SHIFT_TOL):
+    """fleet_first's verdict on a change: (the highest-ranked fleet whose value moves by tol or more of its base,
+    that move as a share of the base), or (None, 0.0) if none does."""
+    for f in sorted(before):
+        d = (after[f] - before[f]) / base[f]
+        if abs(d) >= tol:
+            return f, d
+    return None, 0.0
 
 
 def read_json(path):

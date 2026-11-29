@@ -24,7 +24,7 @@ import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, item_label
+from nsalib.data import Data, item_label, fleet_weights
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import Search, load_dump
@@ -108,7 +108,7 @@ def legendary_part(d, st):
     as far as the epic's refund goes (its levels' Fluid and Hyperfluid plus its scrap yield), the gain weighted as
     optimize scores it. One epic per legendary, the best pairs first."""
     ev = Evaluator(d)
-    W = {f: float(d.settings['fleet_weights'][str(f)]) for f in d.admirals}
+    W = fleet_weights(d.settings, sorted(d.admirals))
     base = {f: ev.fleet_value(st, f) for f in d.admirals}
     gain = lambda x: sum(W[f] * (ev.fleet_value(x, f) / base[f] - 1) for f in base)
     fgain = lambda x, f: ev.fleet_value(x, f) / base[f] - 1
@@ -157,7 +157,7 @@ def legendary_part(d, st):
 
 def hull_part(d, st, places):
     ev = Evaluator(d); s = Search(d, ev, st)
-    W = {f: float(d.settings['fleet_weights'][str(f)]) for f in d.admirals}
+    W = fleet_weights(d.settings, sorted(d.admirals))
     base = {f: ev.fleet_value(st, f) for f in d.admirals}
     fielded = {n for f in d.admirals for n, _ in st.fleet(f)}
     rows = []

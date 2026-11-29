@@ -2,7 +2,10 @@
 
 Every candidate is one item level (+1) or a hull level up to the next level or breakthrough (60, 65, 70, 75, at most
 10 levels ahead). Its value is the fleet-weighted gain the fight simulation gives for it; its price is what it costs from
-data/costs.json (item levels by size, times the factor of the item's score). With budgets, each pick is the best value
+data/costs.json (item levels by size, times the factor of the item's score). With fleet_first (settings.json, on unless
+false) the fleets go in order: Fleet 1's ships get every resource they can use with a gain for Fleet 1, best gain per
+price first; a lower fleet's ship only what is left (what Fleet 1 can't use or afford), by its own fleet's gain, and
+only where no higher fleet loses 0.01% or more. Free fits from the spares come first, whatever the fleet. With budgets, each pick is the best value
 per share of the budgets it uses; after each pick the
 levels change, so later picks see it. Without budgets, items are ranked per Hyperfluid (Fluid below level 10) and hulls
 per Hypercube (Cube Fiber below level 30), with the other resource converted at the rates in settings.json.
@@ -26,11 +29,12 @@ levels, all of them to the top, the defence items (armor, units, engine) to the 
 to the top level, the hull +10 with the items +5, and the hull and all items to the top. A package is valued and priced
 as a whole, like any candidate; picked, its parts are listed one by one with what each adds in that order.
 
-With out/ship_ranks.json (python rank_ships.py), each candidate's gain is weighted by how its hull stands in the
-ranking (settings.json upgrades.rank_favor), so resources lean towards the hulls worth keeping. The gains reported stay
-the unweighted ones.
+With out/ship_ranks.json (python rank_ships.py), a hull level-up's gain is weighted by how the hull stands in the
+ranking (settings.json upgrades.rank_favor), so Hypercube and Cube Fiber lean towards the hulls worth keeping. Item
+level-ups, conversions, fits and packages with items in them go by the fleet gain alone. The gains reported stay the
+unweighted ones.
 """
-from .data import Item, item_label
+from .data import Item, item_label, fleet_first, fleet_weights, SHIFT_TOL
 
 RES = ('fluid', 'hyperfluid', 'cube', 'hypercube',
        'alloy_weapons', 'alloy_engine', 'alloy_units', 'alloy_armor', 'alloy_common')
@@ -382,7 +386,8 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
     gains are weighed against (default: now; for kept lines, the value before them, so the order stays the same)."""
     st = data.settings
     weight = hull_weights(data, ranks or {})
-    W = {int(k): float(v) for k, v in st['fleet_weights'].items()}
+    first = fleet_first(st)
+    W = fleet_weights(st, sorted(data.admirals))
     base = base or {f: max(ev.fleet_value(state, f), 1e-9) for f in data.admirals}
     fph = float(st['upgrades'].get('fluid_per_hyperfluid', 4.0))
     cph = float(st['upgrades'].get('cube_per_hypercube', 8.0))
@@ -390,7 +395,7 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
     for cost in spent:
         _spend(cost, left)
     convert = bool(budget) and which != 'hull' and any(budget.get(r) for r in list(ALLOY.values()) + [COMMON])
-    prio = {n: W[p[0]] * weight[n] for n, p in state.place.items()} \
+    prio = {n: W[p[0]] for n, p in state.place.items()} \
         if which != 'hull' and st['upgrades'].get('fit_spares', True) else None
     pkgs = bool(st['upgrades'].get('packages', True))
     def price_of(c):
@@ -406,7 +411,7 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
     for step in range(max_steps):
         best = None
         if prio is not None:
-            prio = {n: W[p[0]] * weight[n] for n, p in state.place.items()}
+            prio = {n: W[p[0]] for n, p in state.place.items()}
         for c in candidates(data, state, convert, prio, pkgs):
             kinds = {q[0] for q in c[6]} if c[0] == 'pkg' else {c[0]}
             if which != 'both' and kinds != {which} and not (which == 'item' and kinds <= {'item', 'convert', 'fit'}):
@@ -430,11 +435,18 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
                 _apply(state, c)
                 b1 = ev.battle(state)
                 _apply(state, c, back=True)
-                cache[key] = (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W))
-            g, wg = cache[key]
-            if wg <= 0:
-                continue
-            ratio = wg * weight[c[1]] / price
+                cache[key] = (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W),
+                              any((b1[h] - b0[h]) / base[h] <= -SHIFT_TOL for h in b0 if h < f))
+            g, wg, hurts = cache[key]
+            fav = weight[c[1]] if kinds == {'hull'} else 1.0      # the ranking steers hull level-ups only
+            if first:                       # by fleet (free fits first), then its own fleet's gain per price
+                if g <= 0 or hurts:
+                    continue
+                ratio = (-(0 if price <= 1e-9 else f), g * fav / price)
+            else:
+                if wg <= 0:
+                    continue
+                ratio = wg * fav / price
             if best is None or ratio > best[0]:
                 best = (ratio, c, g, wg, f)
         if best is None:

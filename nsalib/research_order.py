@@ -2,14 +2,15 @@
 
 Every entry of research.json's Research part with a "level", a "max_level" and a "step" (what each further level
 adds, as the game shows it: 1.5 for +1.5%) is a candidate for one level. Its value is the fleet-weighted gain the fight
-simulation gives for it (settings.json fleet_weights, each fleet's gain as a share of its value now). The best one is
+simulation gives for it (each fleet's gain as a share of its value now, weighted as nsalib.data.fleet_weights: Fleet 1
+first with settings.json fleet_first, else fleet_weights). The best one is
 taken, the levels change and the rest are valued again, so the list follows diminishing returns. "requires":
 {"Other research": 10} holds a research back until the other one has that level; "lab_limit": 30 stops it there (the
 level your research lab allows now). Research costs and times are not in the data: the order is by gain per level.
 Leadership (Commanding Link) changes which ships fit, not a fight, so it is listed apart. The fleets stay as they are.
 """
 import copy
-from .data import DataError, read_json
+from .data import DataError, read_json, fleet_weights
 from .model import Evaluator
 
 EPS = 1e-9
@@ -57,7 +58,7 @@ def plan(d, st, steps=None, log=None):
     research; apart: [(name, why)] for those not ranked."""
     doc = copy.deepcopy(read_json(d.research_path))
     cands = candidates(doc)
-    W = {f: float(d.settings['fleet_weights'][str(f)]) for f in sorted(d.admirals)}
+    W = fleet_weights(d.settings, sorted(d.admirals))
     wsum = sum(W.values())
 
     def values():

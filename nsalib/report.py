@@ -341,10 +341,11 @@ def upgrades_markdown(data, picks, budget, weights=None, before=(), shown=(), re
     merged = U.merge(picks)
     listed = {n for n, _ in shown}
     todo = [(L_['n'], L_) for L_ in before if L_['n'] in listed] + list(enumerate(merged, len(before) + 1))
-    if weights:
-        used = sorted({p['ship'] for _, p in todo}, key=lambda n: -weights[n])
-        L.append('Order favours the hulls that stand high in out/ship_ranks.json (gain counted x%s); the gains shown are '
-                 'the real ones.' % ', x'.join('%.2f %s' % (weights[n], n) for n in used))
+    used = sorted({p['ship'] for _, p in todo if p['kind'] == 'hull'}, key=lambda n: -weights[n]) if weights else []
+    if used:
+        L.append('Hull level-ups (not those bundled with items) favour the hulls that stand high in out/ship_ranks.json '
+                 '(gain counted x%s); item level-ups and fits go by the fleet gain alone, and the gains shown are the real '
+                 'ones.' % ', x'.join('%.2f %s' % (weights[n], n) for n in used))
     L += ['', 'In buying order. Each line: what it adds to its own fleet, its cost, then the running totals. Once you have done '
           'some in the game, `python nsa.py apply-upgrades 1-5` (their numbers) writes them into the data.', '']
     tot = {}; fl = {}

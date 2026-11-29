@@ -4,7 +4,7 @@ import argparse, json, multiprocessing as mp, os, queue, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, DataError, write_json, item_label, RESEARCH_STATS, Research
+from nsalib.data import Data, DataError, write_json, item_label, RESEARCH_STATS, Research, weights_text
 from nsalib.state import State
 from nsalib.model import our_strength, Evaluator
 from nsalib.search import Search, explore_worker, load_dump, dump
@@ -422,12 +422,12 @@ def cmd_research_order(args):
     txt = research_order.stat_text
     L = ['# Research order', '',
          'Made %s for the fleets of %s. Each research level is valued by what it adds to the fleets in the fight '
-         'simulation, weighted as settings.json fleet_weights (%s); after each level the others are valued again. '
+         'simulation, weighted %s; after each level the others are valued again. '
          'Research costs, times, lab limits and unlock rules are not in the data: the order is by gain per level. '
          'A level you can\'t do yet (lab level, another research first) doesn\'t change much for the lines after it: '
          'take the next one. `"lab_limit"` and `"requires"` in research.json hold one back for good (README).' % (
              time.strftime('%Y-%m-%d %H:%M'), 'out/plan.json' if args.from_plan else 'data/',
-             ', '.join('F%d %g' % (f, float(d.settings['fleet_weights'][str(f)])) for f in fl)), '',
+             weights_text(d.settings, fl)), '',
          '## Next level of each research', '', 'What one more level gives now, best first.', '']
     L += report.md_table(['Research', 'Level', 'Next level'] + ['F%d' % f for f in fl] + ['Weighted'],
                          [[x['name'], '%d → %d' % (x['level'], x['level'] + 1), txt(x['stat'], x['step'])] +
@@ -595,8 +595,8 @@ def load_ranks(out):
     return json.load(open(p, encoding='utf-8'))['hulls'] if os.path.exists(p) else None
 
 
-def write_plan(d, ev, start, best, out, title='Fleet plan', ranks=None):
-    s = Search(d, ev, start, ranks=ranks)
+def write_plan(d, ev, start, best, out, title='Fleet plan'):
+    s = Search(d, ev, start)
     s.prune(best)
     os.makedirs(out, exist_ok=True)
     md = report.plan_markdown(d, ev, s, start, best, title)
@@ -627,19 +627,16 @@ def cmd_optimize(args):
         if pr:
             print('Fix these first (python nsa.py check):'); [print('  ' + p) for p in pr]; return
         ev = Evaluator(d)
-        ranks = load_ranks(args.out) if not args.no_ranks else None
-        s0 = Search(d, ev, start, ranks=ranks)
-        if s0.priority:
-            print('Favouring hulls by their ship ranking (rank_priority %g in settings.json; --no-ranks leaves it out).' % s0.priority)
+        s0 = Search(d, ev, start)
         print('Searching with %d worker%s%s. Ctrl+C stops; the best plan so far is always in %s.' % (
             args.workers, 's' if args.workers > 1 else '', ' for %g minutes' % args.minutes if args.minutes else '',
             os.path.join(args.out, 'plan.md')))
         t0 = time.time(); mt = data_mtime(args.data)
-        best_obj, best = s0.objective(start), None
-        base_obj = best_obj
+        best_sc, best = s0.score(start), None
+        base_sc = best_sc
         ctx = mp.get_context('spawn')
         q = ctx.Queue()
-        procs = [ctx.Process(target=explore_worker, args=(args.data, 1000 + i, None, args.minutes, q, ranks), daemon=True)
+        procs = [ctx.Process(target=explore_worker, args=(args.data, 1000 + i, None, args.minutes, q), daemon=True)
                  for i in range(args.workers)]
         for p in procs:
             p.start()
@@ -650,12 +647,12 @@ def cmd_optimize(args):
                     kind, seed, obj, dmp = q.get(timeout=2)
                 except queue.Empty:
                     kind = None
-                if kind == 'best' and obj > best_obj + 1e-7:
-                    best_obj = obj
+                if kind == 'best' and s0.better(best_sc, obj):
+                    best_sc = obj
                     best = start.copy(); load_dump(best, dmp)
-                    o = write_plan(d, ev, start, best, args.out, ranks=ranks)
+                    o = write_plan(d, ev, start, best, args.out)
                     gains = ', '.join('F%d %+.2f%%' % (f, (ev.fleet_value(best, f) / s0.base[f] - 1) * 100) for f in s0.fleets)
-                    print('[%5.0f s] better plan: %s (weighted %+.3f)' % (time.time() - t0, gains, best_obj - base_obj), flush=True)
+                    print('[%5.0f s] better plan: %s (weighted %+.3f)' % (time.time() - t0, gains, s0.weighted(best_sc) - s0.weighted(base_sc)), flush=True)
                 if time.time() - last_tick > 60:
                     last_tick = time.time()
                     print('[%5.0f s] searching...' % (time.time() - t0), flush=True)
@@ -668,7 +665,7 @@ def cmd_optimize(args):
             for p in procs:
                 p.terminate()
         if best is None:
-            write_plan(d, ev, start, start.copy(), args.out, ranks=ranks)
+            write_plan(d, ev, start, start.copy(), args.out)
             print('No better plan found; %s lists the current fleets.' % os.path.join(args.out, 'plan.md'))
         else:
             print('Best plan: %s (moves to make at the top, then the fleets).' % os.path.join(args.out, 'plan.md'))
@@ -709,7 +706,7 @@ def cmd_upgrades(args):
     rp = os.path.join(args.out, 'ship_ranks.json')
     ranks = load_ranks(args.out) if not args.no_ranks else None
     if ranks:
-        print('Favouring hulls by their ship ranking (%s, rank_favor %s in settings.json).' % (rp, d.settings['upgrades'].get('rank_favor', 0)))
+        print('Hull level-ups favour hulls by their ship ranking (%s, rank_favor %s in settings.json).' % (rp, d.settings['upgrades'].get('rank_favor', 0)))
     md = os.path.join(args.out, 'upgrades.md')
     base = None
     if before:                                # the kept lines you haven't applied yet: as if done, for the plan
@@ -1077,7 +1074,6 @@ def main():
     p.add_argument('--minutes', type=float, default=0, help='stop after this many minutes (default: run until Ctrl+C)')
     p.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p.add_argument('--watch', action='store_true', help='restart when a data file changes')
-    p.add_argument('--no-ranks', action='store_true', help='ignore out/ship_ranks.json: fleets by damage alone')
     p = sub.add_parser('upgrades', help='what to level next')
     for r in upgrades.RES:
         p.add_argument('--' + r.replace('_', '-'), dest=r, type=float, help='%s you have' % upgrades.LABEL[r])
@@ -1085,7 +1081,7 @@ def main():
     p.add_argument('--steps', type=int, help='at most this many level-ups (default: until the budget runs out; 200 '
                    'for a ranking without budget)')
     p.add_argument('--from-plan', action='store_true', help='start from out/plan.json instead of the current fleets')
-    p.add_argument('--no-ranks', action='store_true', help='ignore out/ship_ranks.json: value upgrades by fleet gain alone')
+    p.add_argument('--no-ranks', action='store_true', help='ignore out/ship_ranks.json: hull level-ups by fleet gain alone')
     p.add_argument('--redo-from', type=int, metavar='N', help='keep lines before N of out/upgrades.json (as done, their '
                    'costs paid) and plan the rest again with its budget, e.g. after a rule changed')
     for nm in ('admirals-upgrade', 'admirals_upgrade'):

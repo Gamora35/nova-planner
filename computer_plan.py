@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hull computers and battle chips: which enhancements to unlock with the ones you hold, which spare hulls to destroy for
 more, and which to turn into universal ones (data/computers.json). Valued by the planner: each fleet's damage in the
-fight simulation, weighted by settings.json fleet_weights, against the line-up of data/ (or out/plan.json).
+fight simulation, weighted as optimize weighs the fleets (settings.json fleet_first), against the line-up of data/ (or out/plan.json).
 
 Greedy, best weighted gain first, among three kinds of step:
 - an enhancement with the hull's own computer: one you hold, or one from destroying a spare copy of the hull (a ship of
@@ -14,7 +14,9 @@ Greedy, best weighted gain first, among three kinds of step:
 
 Each enhancement is valued alone on its ship (with that ship's earlier picks); the total at the end is valued with all
 of them. A hull on the bench is worth nothing until a plan fields it, so its enhancements don't get computers; a step
-worth less than --min (0.01% weighted) isn't taken, so no hull is destroyed for next to nothing.
+that gives its fleet less than --min (0.01%) isn't taken, so no hull is destroyed for next to nothing. Its fleet: the
+highest-ranked one it changes by 0.01% or more (with fleet_first a Fleet 2 gain weighs 1/1000 of Fleet 1's, so --min
+on the weighted gain would drop every step outside Fleet 1).
 
     python computer_plan.py              legendary and epic
     python computer_plan.py --from-plan  against the line-up of out/plan.json
@@ -26,7 +28,7 @@ import argparse, json, os, shutil, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json, write_json
+from nsalib.data import Data, read_json, write_json, fleet_first, fleet_weights, weights_text, top_change
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -47,7 +49,8 @@ class Valuer:
         self.cache = {}
         d, self.st, self.base = self._values(src)
         self.data = d
-        self.W = {f: float(d.settings['fleet_weights'][str(f)]) for f in self.base}
+        self.first = fleet_first(d.settings)
+        self.W = fleet_weights(d.settings, sorted(self.base))
 
     def _values(self, folder):
         d = Data(folder)
@@ -100,16 +103,21 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
     single = {}
 
     def value(s, k):
+        """(weighted gain of k on s after its earlier picks, the least it must reach: least in the weight of the
+        highest-ranked fleet it changes)"""
         key = (s, tuple(on[s]), k)
         if key not in single:
             if s not in fielded or not modelled(enh[s][k]):
-                single[key] = 0.0
+                single[key] = (0.0, least)
             else:
-                single[key] = val.gain({s: on[s] + [k]})[0] - val.gain({s: on[s]})[0]
+                (w1, g1), (w0, g0) = val.gain({s: on[s] + [k]}), val.gain({s: on[s]})
+                top, _ = top_change({f: 1 + x for f, x in g0.items()}, {f: 1 + x for f, x in g1.items()},
+                                    {f: 1.0 for f in g0})
+                single[key] = (w1 - w0, least * (val.W[top] if val.first and top else 1.0))
         return single[key]
 
     def cands():
-        return [(value(s, k), s, k) for s in on for k in available(enh[s])]
+        return [value(s, k) + (s, k) for s in on for k in available(enh[s])]
 
     def supply(h):
         return held.get(h, 0) + sum(back(n) for n in spare.get(h, []))
@@ -134,18 +142,18 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
         hulls still need, else the use it would no longer cover (a locked later step counts 0: its value isn't known)."""
         n = max(0, supply(h) - keep.get(h, 0))
         steps = sum(sum(1 for e in enh[s].values() if not e.get('enabled')) for s in on if hull_of[s] == h) * per
-        uses = sorted([v for v, s, k in cs if hull_of[s] == h] + [0.0] * steps, reverse=True)[:steps]
+        uses = sorted([v for v, _, s, k in cs if hull_of[s] == h] + [0.0] * steps, reverse=True)[:steps]
         return [0.0] * max(0, n - steps) + sorted(uses[:min(n, steps)])
 
     while True:
-        cs = [c for c in cands() if c[0] >= least]
+        cs = [c for c in cands() if c[0] >= c[1]]
         best = None                                    # (net value, value, s, k, kind, detail)
 
         def consider(x):
             nonlocal best
             if best is None or x[0] > best[0]:
                 best = x
-        for v, s, k in cs:
+        for v, lim, s, k in cs:
             h, c = hull_of[s], cls_of[s]
             if supply(h) >= per:
                 consider((v, v, s, k, 'own', 'own computer' if held.get(h, 0) >= per else 'own computer (destroy %s)' % spare[h][0]))
@@ -157,7 +165,7 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
                 if len(pool) < need:
                     continue
                 net = v - sum(x for x, _ in pool[:need])
-                if net >= least:
+                if net >= lim:
                     mix = {}
                     for _, hh in pool[:need]:
                         mix[hh] = mix.get(hh, 0) + 1
@@ -190,7 +198,7 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--from-plan', action='store_true', help='value against the line-up of out/plan.json instead of data/')
-    ap.add_argument('--min', type=float, default=0.01, help='least weighted gain in %% for a step (default 0.01)')
+    ap.add_argument('--min', type=float, default=0.01, help='least gain in %% a step gives its fleet (default 0.01)')
     args = ap.parse_args()
     src = os.path.join(HERE, 'data')
     cfg = read_json(os.path.join(src, 'computers.json'))
@@ -202,11 +210,17 @@ def main():
         pct = lambda x: ('%+.2f%%' if abs(x) >= 1e-4 or x == 0 else '%+.4f%%') % (x * 100)
         where = lambda n: 'Fleet %d %s' % val.st.place[n] if n in val.st.place else 'bench'
         fl = sorted(val.base)
+
+        def alone(earlier, s, k):
+            """What step k on s adds by fleet, after that ship's earlier picks: 'F2 +1.60%'."""
+            had = [k2 for _, s2, k2, _, _ in earlier if s2 == s]
+            g0, g1 = val.gain({s: had})[1], val.gain({s: had + [k]})[1]
+            return ', '.join('F%d %s' % (f, pct(g1[f] - g0[f])) for f in fl if abs(g1[f] - g0[f]) >= 1e-4) or pct(0)
         L = ['# Computer plan', '',
-             'Against the line-up of %s. Weighted: the gain by settings.json fleet_weights (%s), the score optimize uses. '
-             'Steps worth less than %g%% weighted are left out (--min). From data/computers.json: %d per enhancement, %d per destroyed hull. '
+             'Against the line-up of %s. Weighted: the gain by %s, the score optimize uses. '
+             'Steps that give their fleet (the highest-ranked one they change) less than %g%% are left out (--min). From data/computers.json: %d per enhancement, %d per destroyed hull. '
              'Industrial hulls (Apollo-Indus) take other costs and are left out.' % (
-                 'out/plan.json' if plan else 'data/', ', '.join('F%d %g' % (f, val.W[f]) for f in fl), args.min,
+                 'out/plan.json' if plan else 'data/', weights_text(val.data.settings, fl), args.min,
                  int(cfg.get('per_enhancement', 1)), int(cfg.get('destroy_gives', 1))), '']
         allon = {}
         lines = []
@@ -220,9 +234,9 @@ def main():
                 L += ['**Convert** (Production):', '']
                 L += ['- 1 universal %s %s from %s' % (c, word[:-1], ', '.join('%d %s' % (n, h) for h, n in sorted(mix.items())))
                       for c, cost, mix in conv] + ['']
-            L += report.md_table(['#', 'Ship', 'Where', 'Enhancement', 'With', 'Weighted alone'],
-                                 [[len(lines) + i, s, where(s), k, how, pct(v)] for i, (v, s, k, how, _) in enumerate(picks, 1)],
-                                 right=[0, 5])
+            L += report.md_table(['#', 'Ship', 'Where', 'Enhancement', 'With', 'Alone'],
+                                 [[len(lines) + i, s, where(s), k, how, alone(picks[:i - 1], s, k)]
+                                  for i, (v, s, k, how, _) in enumerate(picks, 1)], right=[0])
             left = {h: n for h, n in held.items() if n > 0}
             ul = {c: n for c, n in univ.items() if n > 0}
             L += ['', 'Left over: ' + (', '.join('%d %s' % (n, h) for h, n in sorted(left.items())) or 'none') +
