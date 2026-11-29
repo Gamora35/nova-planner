@@ -12,12 +12,12 @@
   "Dimensional Ballistics": {"level": 3, "max_level": 50, "kinetic attack %": 4.5, "step": 1.5},
   "Uncontrollable Fusion Theory": {"level": 5, "max_level": 50, "missile attack %": 7.5, "step": 1.5},
   "Advanced Fire Control System": {"level": 6, "max_level": 50, "accuracy": 240, "step": 40},
-  "High Energy Disruptor": {"level": 19, "max_level": 50, "evasion": 760, "step": 40},
+  "High Energy Disruptor": {"level": 20, "max_level": 50, "evasion": 800, "step": 40},
   "Frigate Hull Improvement": {"level": 16, "max_level": 25, "resistance": 70, "applies_to": "class:FF", "step": 5, "_note": "step not sure: the next level shows 75"},
   "Destroyer Hull Improvement": {"level": 13, "max_level": 25, "resistance": 78, "applies_to": "class:DD", "step": 6},
   "Cruiser Hull Improvement": {"level": 5, "max_level": 25, "resistance": 35, "applies_to": "class:CL", "step": 7},
   "Battleship Hull Improvement": {"level": 5, "max_level": 25, "resistance": 40, "applies_to": "class:BB", "step": 8.5, "_note": "8 or 9 a level"},
-  "Commanding Link": {"level": 29, "max_level": 50, "leadership": 201, "step": 8, "_note": "step not sure: the next level shows 61"}
+  "Commanding Link": {"level": 32, "max_level": 50, "leadership": 217, "step": 8, "_note": "step not sure: the next level shows 61"}
  },
  "Alliance research": {
   "Fire control Subnet I": {"accuracy": 50},
@@ -63,7 +63,7 @@
    "G1-A collection sub-group (Argo ...)": {"shield %": 2.5, "ships": ["Argo", "Mechanical", "Troy", "Poseidon-Indus"]},
    "G1-A enhancement sub-group (Argo ...)": {"shield %": 7.5, "ships": ["Argo", "Mechanical", "Troy", "Poseidon-Indus"]},
    "G1-B ship collection": {"evasion": 200, "ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis", "Sceptrum", "Dzta'madr", "Ares", "Mycenae", "Honor", "Flame Peak"]},
-   "G1-B ship enhancement": {"evasion": 400,"ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis", "Sceptrum", "Dzta'madr", "Ares", "Mycenae", "Honor", "Flame Peak"]},
+   "G1-B ship enhancement": {"evasion": 500,"ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis", "Sceptrum", "Dzta'madr", "Ares", "Mycenae", "Honor", "Flame Peak"]},
    "G1-B collection sub-group (Puck ...)": {"attack %": 1.2, "ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis"]},
    "G1-B enhancement sub-group (Puck ...)": {"attack %": 5.4, "ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis"]},
    "G1-B collection sub-group (Sceptrum ...)": {"armor %": 0.9, "ships": ["Sceptrum", "Dzta'madr", "Ares", "Mycenae", "Honor", "Flame Peak"]},
