@@ -66,6 +66,7 @@ class Search:
         self.rng = rng or random.Random(1)
         self.accepted = 0
         self.report, self._reported = None, time.time()   # report(state): every REPORT_EVERY s of a climb that keeps moves
+        self.kept = None                                  # kept(state): after every move a climb keeps
 
     # ---------------------------------------------------------------- objective
     def fv(self, state, f):
@@ -633,6 +634,8 @@ class Search:
         return kept
 
     def _progress(self, state):
+        if self.kept:
+            self.kept(state)
         if self.report and time.time() - self._reported >= REPORT_EVERY:
             self._reported = time.time()
             self.report(state)
@@ -801,8 +804,25 @@ def describe(state, c):
 # ---------------------------------------------------------------- worker for the continuous search
 def explore_worker(folder, seed, start_dump, minutes, q, part=None):
     """Runs in its own process: climb, then kick-and-climb until time is up, reporting every new best. The first climb
-    from the current fleets takes hours (each pass judges every move), so it sends its state every REPORT_EVERY s.
-    part (i, n): this worker's share of the first climb's first pass (Search.hill_climb)."""
+    from the current fleets takes hours (each pass judges every move), so it sends its state every REPORT_EVERY s;
+    stopped (Ctrl+C), it sends the state after the last move it kept, so a stop loses nothing it found.
+    start_dump: the fleets to climb from (the plan optimize goes on from), else the data's. part (i, n): this worker's
+    share of the first climb's first pass (Search.hill_climb)."""
+    last = [start_dump]
+    try:
+        _explore(folder, seed, start_dump, minutes, q, part, last)
+    except KeyboardInterrupt:
+        if last[0] is not None:
+            from .data import Data
+            from .state import State
+            from .model import Evaluator
+            data = Data(folder)
+            st = State(data)
+            load_dump(st, last[0])
+            q.put(('best', seed, Search(data, Evaluator(data), State(data)).score(st), last[0]))
+
+
+def _explore(folder, seed, start_dump, minutes, q, part, last):
     from .data import Data
     from .state import State
     from .model import Evaluator
@@ -813,13 +833,15 @@ def explore_worker(folder, seed, start_dump, minutes, q, part=None):
     if start_dump:
         load_dump(cur, start_dump)
     s = Search(data, ev, start, random.Random(seed))
+    s.kept = lambda st: last.__setitem__(0, dump(st))
     deadline = time.time() + minutes * 60 if minutes else None
     s.enforce_rares(cur)
     s.report = lambda st: q.put(('best', seed, s.score(st), dump(st)))
     s.hill_climb(cur, deadline, part=part)
-    s.report = None
+    s.report = s.kept = None
     best = cur.copy(); best_sc = s.score(best)
     q.put(('best', seed, best_sc, dump(best)))
+    last[0] = None                              # from here each new best is sent as found; a kicked trial isn't one yet
     while not deadline or time.time() < deadline:
         trial = best.copy()
         s.kick(trial, n=s.rng.randint(2, 5))

@@ -17,6 +17,7 @@ python3 nsa.py research-order            # which research level to do next, in o
 python3 nsa.py simulate                   # how each fleet's fight goes now
 python3 nsa.py predict                    # new fight reports, as the calibration expects them (out/predictions.md)
 python3 nsa.py replay                     # the reports with an opponent loadout fought again ship against ship (out/replays.md; --fit, --mc 100)
+python3 nsa.py capture                    # saves the game window's screens as you go through a fight report and the opponent's fleets (photos/capture-<date>/)
 python3 nsa.py import-fight photos/       # an opponent's fleet and ship screenshots read into its loadout (data/fights/loadouts/, out/import.md)
 python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 6 minutes)
 python3 nsa.py calibrate --holdout 2 --model fleets   # a test: fit without the 2 newest reports, predict them
@@ -38,7 +39,10 @@ the Production options that turn them into a universal one of a class (7 of the 
 computers; chips 7). The spare hulls are the ships of ships.json without a fleet: an unassembled hull goes there
 too, with `"fleet": null`, so there is one list to keep. Update the counts when they change.
 
-`optimize` without `--minutes` runs until you press Ctrl+C. It goes by the simulated damage alone: the ship ranking
+`optimize` without `--minutes` runs until you press Ctrl+C; each worker then hands over the fleets after the last
+move it kept, so a stop loses nothing found, and the next `optimize` goes on from out/plan.json instead of starting
+again, as long as the plan was made from the fleets and items data/ has now (after apply-plan or an edit of items,
+levels or fleets it starts from the current fleets and says why; `--fresh` always does). It goes by the simulated damage alone: the ship ranking
 (out/ship_ranks.json) only steers which hulls `upgrades` levels, not what they carry or where they sit. `upgrades`
 only levels hulls that are in a fleet, so a new hull you want levelled must be put in one by hand. `--workers N` sets
 how many processes search in parallel (default: all cores but one). Each worker first climbs from your current fleets,
@@ -146,6 +150,7 @@ now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
 | out/                                     | What the commands write; the apply commands read their lists from here                                       |
 | tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
 | tools/shot.swift                         | Reads ship and fleet screenshots for `import-fight` (built on first use): the text, the star badges, each item slot's icon, level and size |
+| tools/capture.swift                      | Saves the game window's screens on the Mac for `capture` (built on first use); it only looks, never clicks |
 | archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
 
 The folder is a git repository (git leaves out photos/: the fight reports hold what the screenshots show).
@@ -629,6 +634,17 @@ and the hidden weapons all right; item levels 99.7-99.9%; items 96.5% (weapons) 
 nearly all the misses on the check list. With all four's icons: weapon items 99.8%, types 99.3%, the rest slots I had
 typed wrong by hand (the item's own type disagreed). About 3 s a ship screen to read (9 at a time: 191 in 3-5 minutes),
 then seconds.
+
+**Capturing on the Mac** (`python3 nsa.py capture`, tools/capture.swift): with the game open on this MacBook, it
+saves the game window (not the rest of the screen, without its title bar) into photos/capture-<date and time>/ each
+time the screen changes and then holds still: a new screen, or a scroll that stopped. Parts that keep moving (the
+ship turning, the background) don't count, and a screen it has saved already isn't saved again. Go through the fight
+report as you'd take screenshots, stopping a moment on each screen (the round log and Smart Analysis scrolled a screen
+at a time), then the opponent's fleet screens and ships; Ctrl+C stops it, `--minutes N` after N minutes. It only
+looks: you tap and scroll (scripted clicks or scrolls would be the automation the game's terms forbid, 7(e)). macOS
+asks once to let the app you run it from record the screen (System Settings > Privacy & Security > Screen & System
+Audio Recording). The Mac's window is 4:3 (2134 x 1601 pixels), the iPad's screens 1.44:1: until import-fight's places
+are measured on the Mac's screens too, it leaves those ship screens out and says so.
 
 **Replays, ship against ship** (`python3 nsa.py replay`, nsalib/duel.py): each report with a loadout fought again
 with the opponent's own ships, rebuilt from the bare screen values: times its hull's research (ours stands in for

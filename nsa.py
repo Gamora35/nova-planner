@@ -679,6 +679,28 @@ def cmd_import_fight(args):
     step.done()
 
 
+def cmd_capture(args):
+    """The game window's screens saved as you go through them, for import-fight (nsalib/screens.py, capture)."""
+    from nsalib import screens
+    folder = args.folder or os.path.join(HERE, 'photos', time.strftime('capture-%Y-%m-%d-%H%M'))
+    short = os.path.relpath(folder) if not os.path.relpath(folder).startswith('..') else folder
+    print('Saving the game window\'s screens into %s: each time the screen changes and then holds still.\n'
+          'Go through what to keep: the fight report (scroll its round log and Smart Analysis slowly, stopping a moment '
+          'each screen), then the opponent\'s fleet screens and each ship. It only looks: you tap and scroll.\n'
+          'Ctrl+C when done.' % short)
+    try:
+        got = screens.capture(folder, every=args.every, minutes=args.minutes or 0)
+    except RuntimeError as e:
+        sys.exit(str(e))
+    if got is None:
+        sys.exit('macOS doesn\'t let this app record the screen yet. System Settings > Privacy & Security > Screen & System '
+                 'Audio Recording: switch on the app you run nsa.py from (Visual Studio Code, or Terminal), quit and '
+                 'reopen it, then run this again.')
+    print('%d screens saved in %s.' % (len(got), short))
+    if got:
+        print('Next: python3 nsa.py import-fight %s' % short)
+
+
 def fit_files(args):
     """What calibrate and predict write: the calibration, the predictions and the fight reports' setups."""
     return [os.path.join(args.data, f) for f in ('calibration.json', 'predictions.json', 'fights')] + \
@@ -792,7 +814,7 @@ def write_plan(d, ev, start, best, out, title='Fleet plan'):
     write_text(os.path.join(out, 'plan.md'), md)
     report.write_state_files(d, best, out, 'plan_')
     with open(os.path.join(out, 'plan.json'), 'w', encoding='utf-8') as f:
-        json.dump(dump(best), f)
+        json.dump(dict(dump(best), start=dump(start)), f)       # start: what optimize checks before going on from it
     write_json(os.path.join(out, 'plan_moves.json'),
                dict({'_note': 'The moves of plan.md, for "python nsa.py apply-plan": it makes them on the data as it is then. '
                               'applied: when apply-plan wrote them.', 'made': time.strftime('%Y-%m-%d %H:%M')},
@@ -809,6 +831,27 @@ def data_mtime(folder):
     return m
 
 
+def resume_plan(d, start, out):
+    """The fleets of out/plan.json to go on from, if it was made from the fleets the data has now; else (None, why)."""
+    p = os.path.join(out, 'plan.json')
+    if not os.path.exists(p):
+        return None, None
+    try:
+        doc = read_json(p)
+        if 'start' in doc:
+            if doc['start'] != json.loads(json.dumps(dump(start))):
+                return None, 'out/plan.json was made from other fleets or items than data/ has now (applied, or edited since)'
+        elif set(doc['loc']) != set(str(k) for k in start.loc) or set(doc['level']) != set(start.level):
+            return None, 'out/plan.json was made from other items or ships than data/ has now'
+        st = start.copy()
+        load_dump(st, doc)
+    except (DataError, KeyError, TypeError, ValueError) as e:
+        return None, 'out/plan.json can\'t be read (%s)' % e
+    if st.problems():
+        return None, 'out/plan.json doesn\'t fit the data now (%s)' % st.problems()[0]
+    return st, None
+
+
 def cmd_optimize(args):
     while True:
         d = load(args)
@@ -818,16 +861,36 @@ def cmd_optimize(args):
             print('Fix these first (python nsa.py check):'); [print('  ' + p) for p in pr]; return
         ev = Evaluator(d)
         s0 = Search(d, ev, start)
-        print('Searching with %d worker%s%s. Ctrl+C stops; the best plan so far is always in %s.' % (
-            args.workers, 's' if args.workers > 1 else '', ' for %g minutes' % args.minutes if args.minutes else '',
-            os.path.join(args.out, 'plan.md')))
         t0 = time.time(); mt = data_mtime(args.data)
         best_sc, best = s0.score(start), None
         base_sc = ref = best_sc                 # ref: what the next plan is compared with (Search.recount)
+
+        def take(obj, dmp, what='better plan'):
+            nonlocal best, best_sc, ref
+            best_sc, ref = obj, s0.recount(ref, obj)
+            best = start.copy(); load_dump(best, dmp)
+            write_plan(d, ev, start, best, args.out)
+            gains = ', '.join('F%d %+.2f%%' % (f, (ev.fleet_value(best, f) / s0.base[f] - 1) * 100) for f in s0.fleets)
+            print('[%5.0f s] %s: %s (weighted %+.3f)' % (time.time() - t0, what, gains, s0.weighted(best_sc) - s0.weighted(base_sc)), flush=True)
+
+        if not args.fresh:                      # go on from the plan found so far (stopped with Ctrl+C before)
+            plan, why = resume_plan(d, start, args.out)
+            if plan is not None:
+                sc = s0.score(plan)
+                if s0.better(ref, sc):
+                    take(sc, dump(plan), 'going on from out/plan.md')
+                else:
+                    print('out/plan.json is no better than the current fleets (by the scoring now): starting from them.')
+            elif why:
+                print(why + ': starting from the current fleets.')
+        print('Searching with %d worker%s%s. Ctrl+C stops; the best plan so far is always in %s%s.' % (
+            args.workers, 's' if args.workers > 1 else '', ' for %g minutes' % args.minutes if args.minutes else '',
+            os.path.join(args.out, 'plan.md'), ', and the next run goes on from it (--fresh: from the current fleets)'))
         ctx = mp.get_context('spawn')
         q = ctx.Queue()
+        from_dump = dump(best) if best is not None else None
         procs = [ctx.Process(target=explore_worker, daemon=True,
-                             args=(args.data, 1000 + i, None, args.minutes, q, (i, args.workers) if args.workers > 1 else None))
+                             args=(args.data, 1000 + i, from_dump, args.minutes, q, (i, args.workers) if args.workers > 1 else None))
                  for i in range(args.workers)]
         for p in procs:
             p.start()
@@ -839,11 +902,7 @@ def cmd_optimize(args):
                 except queue.Empty:
                     kind = None
                 if kind == 'best' and s0.better(ref, obj):
-                    best_sc, ref = obj, s0.recount(ref, obj)
-                    best = start.copy(); load_dump(best, dmp)
-                    o = write_plan(d, ev, start, best, args.out)
-                    gains = ', '.join('F%d %+.2f%%' % (f, (ev.fleet_value(best, f) / s0.base[f] - 1) * 100) for f in s0.fleets)
-                    print('[%5.0f s] better plan: %s (weighted %+.3f)' % (time.time() - t0, gains, s0.weighted(best_sc) - s0.weighted(base_sc)), flush=True)
+                    take(obj, dmp)
                 if time.time() - last_tick > 60:
                     last_tick = time.time()
                     print('[%5.0f s] searching...' % (time.time() - t0), flush=True)
@@ -851,7 +910,19 @@ def cmd_optimize(args):
                     print('Data changed: restarting with the new data.'); changed = True
                     break
         except KeyboardInterrupt:
-            print('\nStopped.')
+            # the workers got the Ctrl+C too: each sends the fleets after the last move it kept (Ctrl+C again: don't wait)
+            print('\nStopped: taking what the workers found since their last report (a few seconds)...', flush=True)
+            try:
+                stop = time.time() + 30
+                while time.time() < stop and (any(p.is_alive() for p in procs) or not q.empty()):
+                    try:
+                        kind, seed, obj, dmp = q.get(timeout=0.5)
+                    except queue.Empty:
+                        continue
+                    if kind == 'best' and s0.better(ref, obj):
+                        take(obj, dmp)
+            except KeyboardInterrupt:
+                pass
         finally:
             for p in procs:
                 p.terminate()
@@ -1277,6 +1348,11 @@ def main():
                    '(after checking them by hand) in data/icons.json')
     p.add_argument('--workers', type=int, default=8, help='screenshots read at a time (default 8)')
     commits(p)
+    p = sub.add_parser('capture', help='save the game window\'s screens as you go through a fight report and the opponent\'s '
+                       'fleets (photos/capture-<date>/), for import-fight')
+    p.add_argument('folder', nargs='?', help='where to save them (default photos/capture-<date and time>/)')
+    p.add_argument('--every', type=float, default=0.4, help='seconds between looks at the window (default 0.4)')
+    p.add_argument('--minutes', type=float, help='stop after this many minutes (default: at Ctrl+C)')
     sub.add_parser('status', help='what is waiting: lists not applied, a plan not applied, new fight reports, git')
     p = sub.add_parser('undo', help='take back the last step a command made (its git commit)')
     asks(p)
@@ -1288,6 +1364,8 @@ def main():
     p.add_argument('--minutes', type=float, default=0, help='stop after this many minutes (default: run until Ctrl+C)')
     p.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p.add_argument('--watch', action='store_true', help='restart when a data file changes')
+    p.add_argument('--fresh', action='store_true', help='start from the current fleets, not from the plan out/plan.json '
+                   'holds (optimize goes on from it when it was made from the data as it is)')
     p = sub.add_parser('upgrades', help='what to level next')
     for r in upgrades.RES:
         p.add_argument('--' + r.replace('_', '-'), dest=r, type=float, help='%s you have' % upgrades.LABEL[r])
@@ -1343,7 +1421,7 @@ def main():
     args = ap.parse_args()
     {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
      'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
-     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'status': cmd_status,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'capture': cmd_capture, 'status': cmd_status,
      'undo': cmd_undo}[args.cmd](args)
 
 

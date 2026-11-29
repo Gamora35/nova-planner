@@ -12,14 +12,14 @@ TOOL = os.path.join(ROOT, 'tools', 'shot')
 VERSION = 3                     # of tools/shot's reading: older cached readings are read again
 
 
-def tool():
-    """tools/shot, built from tools/shot.swift when it's missing or older than its source."""
-    src = TOOL + '.swift'
-    if not os.path.exists(TOOL) or os.path.getmtime(TOOL) < os.path.getmtime(src):
-        r = subprocess.run(['swiftc', '-O', src, '-o', TOOL], capture_output=True, text=True)
+def tool(exe=TOOL, flags=()):
+    """tools/shot (or another tool of tools/), built from its .swift when it's missing or older than its source."""
+    src = exe + '.swift'
+    if not os.path.exists(exe) or os.path.getmtime(exe) < os.path.getmtime(src):
+        r = subprocess.run(['swiftc', '-O'] + list(flags) + [src, '-o', exe], capture_output=True, text=True)
         if r.returncode != 0:
-            raise RuntimeError('building tools/shot failed:\n' + r.stderr[-2000:])
-    return TOOL
+            raise RuntimeError('building tools/%s failed:\n%s' % (os.path.basename(exe), r.stderr[-2000:]))
+    return exe
 
 
 def _cache(path):
@@ -562,6 +562,7 @@ def report_fleets(rep):
     return out
 
 
+ASPECT = 2360 / 1640            # the screens' shape tools/shot.swift's places are measured on (the iPad's)
 FIELDS = ('hull', 'row', 'level', 'stars', 'class', 'power', 'leadership', 'DPS', 'ACU', 'HP', 'SHD', 'Armor', 'EVD', 'FTL',
           'SLS', 'res_kin', 'res_beam', 'components', 'items', 'weapons', 'hidden_weapons', 'skills', 'img')
 
@@ -586,6 +587,10 @@ def loadout(readings, data, lib, rep=None, templates=None):
             players.append(fs['player'])
             starts.append((len(ships), fs['fleet'], img))
         elif k == 'ship':
+            if abs(r['w'] / r['h'] - ASPECT) > 0.02 * ASPECT:
+                problems.append((img, 'a %dx%d screen: the reading knows the iPad\'s %.2f:1 layout only, not this one\'s '
+                                      '%.2f:1 yet: left out' % (r['w'], r['h'], ASPECT, r['w'] / r['h'])))
+                continue
             sh = ship_screen(r, hulls)
             flags = sh.pop('flags')
             comps, items, weapons, hidden = items_of(sh, lib, data.catalog, flags, templates.get(sh['hull']))
@@ -722,3 +727,35 @@ def report_for(data, player):
     """The newest fight report against `player` (by its name, clan tag aside), or None."""
     reps = [r for r in data.fights if player and plain(r.get('opponent')) == plain(player)]
     return max(reps, key=lambda r: (str(r.get('date', '')), r.get('name', '')), default=None)
+
+
+# ---- capturing the game window on the Mac --------------------------------------------------------------------------
+
+CAPTURE = os.path.join(ROOT, 'tools', 'capture')
+
+
+def capture(folder, every=0.4, minutes=0, log=print):
+    """Save the game window's screens into `folder` as you go through them (tools/capture.swift): a frame each time
+    the screen changes and then holds still, never the same screen twice. Ctrl+C (or `minutes`) stops it. It only
+    looks. The frames saved, in order; None if macOS doesn't let it record the screen yet."""
+    exe = tool(CAPTURE, ['-parse-as-library'])
+    p = subprocess.Popen([exe, folder, str(every), str(minutes)], stdout=subprocess.PIPE, text=True)
+    out, warned = [], False
+    try:
+        for line in p.stdout:
+            line = line.strip()
+            if line == 'no-permission':
+                p.wait()
+                return None
+            if line == 'no-window' and not warned:
+                log('The game\'s window isn\'t on the screen: open Nova Space Armada (not minimised).')
+                warned = True
+            elif line.startswith('saved '):
+                f, size = line.split()[1:3]
+                out.append(f)
+                log('  %d: %s (%s)' % (len(out), os.path.basename(f), size))
+                warned = False
+    except KeyboardInterrupt:
+        p.terminate()
+    p.wait()
+    return out
