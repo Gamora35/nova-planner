@@ -20,33 +20,15 @@ enhancement, and with --places the most they add to the weighted score in their 
 
 Writes out/scrap_report.md and prints the same.
 """
-import argparse, json, os, sys
+import argparse, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, item_label, fleet_weights
+from nsalib.data import Data, item_label, fleet_weights, read_json, write_text
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import Search, load_dump
-from nsalib.upgrades import climb_cost, beats, _vec
-
-
-def kind(t):
-    """What an item does: gun type, engine, armor plate or resistance plate, or the unit's stat (rares keep theirs under fixed)."""
-    if t.section == 'Weapons':
-        return t.gun
-    if t.section == 'Engine':
-        return 'engine'
-    p = dict(t.fixed, **t.per_level)
-    if t.section == 'Armor':
-        return 'armor' if 'armor' in p else 'wr'
-    for k in ('shd', 'acu', 'evd'):
-        if k in p:
-            return k
-    wr = p.get('wr')
-    if isinstance(wr, list):
-        return 'wr%d' % max(range(3), key=lambda i: wr[i])
-    return 'wr'
+from nsalib.upgrades import climb_cost, beats, kind, _vec
 
 
 def at_least(a, b):
@@ -195,7 +177,7 @@ def main():
     d = Data(os.path.join(HERE, 'data'))
     st = State(d)
     if a.from_plan:
-        load_dump(st, json.load(open(a.from_plan)))
+        load_dump(st, read_json(a.from_plan))
     L = ['# What to scrap', '']
     items = item_part(d, st, a.reserve_hulls)
     L += ['## Spare items safe to scrap', '',
@@ -251,8 +233,8 @@ def main():
                 '%+.3f%%' % (best[0] * 100) if best[0] is not None else '-', ', '.join(twin) or '-'))
         L.append('')
     txt = '\n'.join(L)
-    with open(os.path.join(HERE, 'out', 'scrap_report.md'), 'w') as f:
-        f.write(txt)
+    os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
+    write_text(os.path.join(HERE, 'out', 'scrap_report.md'), txt)
     print(txt)
 
 

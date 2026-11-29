@@ -1,10 +1,30 @@
 """Ship-screen readouts (data/readouts.json): what the game showed for a ship with given items, in a fleet position or
 out of a fleet. 'check' compares them with the model; 'fit-readouts' sets the values the rules can't give (base evasion
-and accuracy, and the hull's resistance where the Hulls tab doesn't show it) so the model matches them."""
-from .data import parse_item, normalize_pos, DataError, with_enhancements
-from .model import assembly, screen, screen_text, parse_shown, same_shown
+and accuracy, and the hull's resistance where the Hulls tab doesn't show it) so the model matches them.
+
+A readout keeps what its ship screen was made of besides its items, level and position, so research, enhancements or
+admiral rows that change later don't make it look wrong: its "date", and once stamped (stamp(): the first check after
+you add it, and the commands that change those, before they do) the enhancements switched on that day, its hull's
+research.json bonuses ("research") and its fleet and row bonus ("screen_bonus"). A readout without a date (all of them
+before Nov 29) could only be compared with today's data, which it no longer shows: check leaves it out (--undated
+compares it anyway) and fit-readouts skips it; retake it."""
+import os
+from .data import parse_item, normalize_pos, DataError, with_enhancements, read_json, write_json
+from .model import assembly, screen, screen_bonus, screen_text, parse_shown, same_shown
 
 STATS = ('DPS', 'ACU', 'HP', 'SHD', 'Armor', 'EVD', 'WR')
+
+
+class AsRead:
+    """The data with a readout's stamped research in place of research.json's: the ship screen as it was read."""
+    def __init__(self, data, research):
+        self._data, self._research = data, research
+
+    def hull_research(self, ship):
+        return self._research
+
+    def __getattr__(self, k):
+        return getattr(self._data, k)
 
 
 def items_of(data, r):
@@ -24,10 +44,13 @@ def where(r):
 
 
 def ship_of(data, r):
-    """The ship as the readout was taken: with the enhancements its "enhancements" list names (taken before one was
-    switched on), otherwise as ships.json has it now."""
+    """The ship as the readout was taken: with the enhancements its "enhancements" list names, else those switched on
+    on its "date" (by their "since"), else as ships.json has it now."""
     s = data.ships[r['ship']]
     on = r.get('enhancements')
+    if on is None and r.get('date'):
+        from .calibrate import enhancements_at
+        on = enhancements_at(data, [s.name], r['date'])[s.name]
     if on is None:
         return s
     bad = [k for k in on if k not in (s.raw.get('enhancements') or {})]
@@ -36,12 +59,17 @@ def ship_of(data, r):
     return with_enhancements(s, on, data.stats)
 
 
+def bonus_of(data, r):
+    """The fleet and row bonus the readout's screen included: as stamped, else as admirals.json has it now."""
+    return r['screen_bonus'] if 'screen_bonus' in r else screen_bonus(data, *where(r))
+
+
 def compare(data, r):
     """(model values, model as shown, [(stat, model text, shown text)] that differ)."""
     s = ship_of(data, r)
-    a = assembly(data, s, int(r.get('level') or s.level), items_of(data, r))
-    f, p = where(r)
-    v = screen(data, a, f, p)
+    view = AsRead(data, r['research']) if 'research' in r else data
+    a = assembly(view, s, int(r.get('level') or s.level), items_of(data, r))
+    v = screen(view, a, *where(r), bonus=bonus_of(data, r))
     t = screen_text(v)
     diff = []
     for k in STATS:
@@ -70,7 +98,6 @@ def gap(k, x, want):
 def fit(data, r):
     """New base evd/acu and hull resistance at level 1 for one readout; only what the readout shows.
     wr_ok is False when no single hull value gives all three shown resistances (the closest one is returned)."""
-    from .model import screen_bonus
     s = ship_of(data, r)
     L = int(r.get('level') or s.level)
     v, t, diff, a = compare(data, r)
@@ -83,8 +110,7 @@ def fit(data, r):
     wr = sh.get('WR')
     if wr:
         R = [float(x) for x in wr.split('/')]
-        f, pos = where(r)
-        mv = a.m['res'] + screen_bonus(data, f, pos).get('res_pct', 0.0)
+        mv = a.m['res'] + bonus_of(data, r).get('res_pct', 0.0)
         gl = 1 + s.growth * (L - 1)
         hw = s.hull_stats(L)[3]
         items = [x - hw for x in a.RESb]
@@ -107,3 +133,33 @@ def fit(data, r):
             i = min(range(3), key=lambda j: items[j])     # the type with the fewest item points: least item error
             out['wr'] = max(0.0, ((R[i] + 0.5 - a.flat) / (mv + a.m['res_t'][i]) - items[i]) / gl); out['wr_ok'] = False
     return out
+
+
+def to_stamp(data):
+    """The readouts that have a date and no stamps yet."""
+    return [r for r in data.readouts if r.get('date') and 'research' not in r and r.get('ship') in data.ships]
+
+
+def stamp(data, log=print):
+    """Write into readouts.json what each new readout (a "date", no stamps yet) was read with, as data/ has it now:
+    the enhancements switched on that day (by their "since") unless it lists them, its hull's research.json bonuses and
+    its fleet and row bonus. Returns the ships stamped."""
+    from .calibrate import enhancements_at
+    path = os.path.join(data.folder, 'readouts.json')
+    if not to_stamp(data) or not os.path.exists(path):
+        return []
+    doc = read_json(path)
+    done = []
+    for r in doc.get('readouts', []):
+        n = r.get('ship')
+        if not r.get('date') or 'research' in r or n not in data.ships:
+            continue
+        if 'enhancements' not in r:
+            r['enhancements'] = enhancements_at(data, [n], r['date'])[n]
+        r['research'] = {k: round(v, 6) for k, v in sorted(data.hull_research(data.ships[n]).items())}
+        r['screen_bonus'] = {k: round(v, 6) for k, v in sorted(screen_bonus(data, *where(r)).items())}
+        done.append(n)
+    write_json(path, doc)
+    data.readouts = doc['readouts']
+    log('Readouts now holding what they were read with (enhancements, research, fleet and row bonus): ' + ', '.join(done))
+    return done

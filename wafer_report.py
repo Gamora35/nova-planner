@@ -8,11 +8,11 @@ the fleets as optimize weighs them (settings.json fleet_first; the weighted gain
 
 Writes out/wafer_report.md and prints the same.
 """
-import argparse, copy, json, os, sys
+import argparse, copy, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, fleet_weights, weights_text
+from nsalib.data import Data, read_json, write_text, fleet_weights, weights_text
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -96,7 +96,7 @@ def main():
     d = Data(os.path.join(HERE, 'data'))
     st = State(d)
     if args.from_plan:
-        load_dump(st, json.load(open(os.path.join(HERE, 'out', 'plan.json'))))
+        load_dump(st, read_json(os.path.join(HERE, 'out', 'plan.json')))
     fl = sorted(d.admirals)
     base = values(d, st)
     print('Valuing spare wafers on every legendary hull, then each fitted overload...', flush=True)
@@ -130,7 +130,7 @@ def main():
 
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
     md = os.path.join(HERE, 'out', 'wafer_report.md')
-    open(md, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    write_text(md, '\n'.join(L) + '\n')
     print('\n'.join(L))
     print('\nWrote %s.' % md)
 

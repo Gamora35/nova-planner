@@ -20,6 +20,9 @@
   {"name": "standard", "weight": 0.5},
   {"name": "Heaven's Veil", "weight": 0.5, "fleets": [1, 2, 3], "strength_ratio": 1.0}
  ],
+ "_planner_opponent": "What optimize, upgrades and the reports fight: \"replays\" (Nov 29): the opponents of the fight reports with a loadout, ship against ship (nsalib/duel.py, rules from python nsa.py replay --fit), a fleet valued by its damage averaged over them (a win sooner counting more); \"pool\": calibrate's average opponent. replay_screen: a move that comes out worse by more than this against the median opponent (made of real ships from the loadouts) isn't fought against the others; 0 (now) fights every move against all of them. Nov 29: with the replays' caches a move costs 0.21 s against all four and 0.056 s against the median, and only 1 in 7 item swaps comes out 0.5% worse there (none of them a gain against the four), so the test cost more than it saved.",
+ "planner_opponent": "replays",
+ "replay_screen": 0,
  "enemy": {
   "_strength": "The opponent of a planning fight: strength_ratio x your strength (our_strength, or with null your latest fight report's). fire_per_m: its fire per second per million strength at full strength; hp_per_m: the damage it takes to destroy a million of its strength (calibrate fits both). fleet_pressure: how its fire spreads over your living fleets (Fleet 1 = 1).",
   "strength_ratio": 1.1,

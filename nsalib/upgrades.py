@@ -5,10 +5,13 @@ Every candidate is one item level (+1) or a hull level up to the next level or b
 data/costs.json (item levels by size, times the factor of the item's score). With fleet_first (settings.json, on unless
 false) the fleets go in order: Fleet 1's ships get every resource they can use with a gain for Fleet 1, best gain per
 price first; a lower fleet's ship only what is left (what Fleet 1 can't use or afford), by its own fleet's gain, and
-only where no higher fleet loses 0.01% or more. Free fits from the spares come first, whatever the fleet. With budgets, each pick is the best value
-per share of the budgets it uses; after each pick the
-levels change, so later picks see it. Without budgets, items are ranked per Hyperfluid (Fluid below level 10) and hulls
-per Hypercube (Cube Fiber below level 30), with the other resource converted at the rates in settings.json.
+only where no higher fleet loses 0.01% or more, counted from that fleet's value at its own last pick (so small losses
+add up). Free fits from the spares come first, whatever the fleet. With budgets, each pick is the best value per share
+of the budgets it uses; after each pick the levels change, so later picks see it. A candidate is valued once per
+line-up of its own fleet; the one about to be picked is valued again if another fleet has changed since, so the order
+and the gains listed are those of the fleets as they are by then. Without budgets, items are ranked per Hyperfluid
+(Fluid below level 10) and hulls per Hypercube (Cube Fiber below level 30), with the other resource converted at the
+rates in settings.json.
 
 With a Molten Alloy budget, converting a fitted item to a higher score (costs.json "conversion") is a candidate too: it
 costs the alloy of the item's section (common alloy stands in for any), the new item starts at level 1, and the refund
@@ -47,12 +50,12 @@ COMMON = 'alloy_common'
 
 def kind(t):
     """What an item does, for conversions that keep it: gun type, engine, shield, fire control, evasion, one resistance,
-    armor plate or resistance plate."""
+    armor plate or resistance plate (a rare by the stats it keeps under fixed)."""
     if t.section == 'Weapons':
         return t.gun
     if t.section == 'Engine':
         return 'engine'
-    p = t.per_level
+    p = dict(t.fixed, **t.per_level)
     if t.section == 'Armor':
         return 'armor' if 'armor' in p else 'wr'
     for k in ('shd', 'acu', 'evd'):
@@ -306,11 +309,14 @@ def packages(data, state, reserved=()):
     return out
 
 
-def _apply(state, c, back=False):
+def _apply(state, c, back=False, was=None):
+    """Make candidate c on the state, or take it back (back; was: what making it returned). Returns {uid: the Item a
+    conversion replaced}: taking it back puts that same Item back, so trying a conversion leaves data.items as it was."""
     if c[0] == 'pkg':
+        out = {}
         for q in (reversed(c[6]) if back else c[6]):
-            _apply(state, q, back)
-        return
+            out.update(_apply(state, q, back, was))
+        return out
     what, ship, u, a, b = c[:5]
     v = a if back else b
     if what == 'fit':
@@ -320,12 +326,15 @@ def _apply(state, c, back=False):
         state.ilvl[x] = v
     elif what == 'convert':
         old, new = c[6]
-        state.data.items[u] = Item(u, old if back else new, v)
+        replaced = state.data.items[u]
+        state.data.items[u] = ((was or {}).get(u) or Item(u, old, v)) if back else Item(u, new, v)
         state.ilvl[u] = v
+        return {} if back else {u: replaced}
     elif what == 'item':
         state.ilvl[u] = v
     else:
         state.level[ship] = v
+    return {}
 
 
 def _affordable(cost, left):
@@ -403,15 +412,29 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
             return sum(price_of(q) for q in c[6])
         cost = c[5]
         if c[0] in ('item', 'fit'):
-            return cost['hyperfluid'] + cost['fluid'] / fph if cost['hyperfluid'] else cost['fluid'] / fph
-        return cost['hypercube'] + cost['cube'] / cph if cost['hypercube'] else cost['cube'] / cph
+            return cost['hyperfluid'] + cost['fluid'] / fph
+        return cost['hypercube'] + cost['cube'] / cph
+    fleets = sorted(data.admirals)
+    now = lambda: tuple(ev.lineup_id(state, h) for h in fleets)
+    def value(c, f):
+        """c's gain for its own fleet and weighted, what it changes in each fleet's value, from the state now; and the
+        line-ups then."""
+        b0 = ev.battle(state)
+        was = _apply(state, c)
+        b1 = ev.battle(state)
+        _apply(state, c, back=True, was=was)
+        return (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W),
+                {g: b1[g] - b0[g] for g in b0}, now())
+    # fleet_first: a higher fleet may lose less than 0.01% for a lower one's pick, counted from its value when it last
+    # had a pick (or at the start), so those small losses add up
+    ref = dict(ev.battle(state))
     picks = []
     cache = {}
     came_off = {}                             # uid -> the ship a fit took it off (it waits in spare for a later fit)
     for step in range(max_steps):
-        best = None
         if prio is not None:
             prio = {n: W[p[0]] for n, p in state.place.items()}
+        cands = []
         for c in candidates(data, state, convert, prio, pkgs):
             kinds = {q[0] for q in c[6]} if c[0] == 'pkg' else {c[0]}
             if which != 'both' and kinds != {which} and not (which == 'item' and kinds <= {'item', 'convert', 'fit'}):
@@ -429,29 +452,32 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
                 price = 1e-9                    # free: before anything that costs
             f = state.place[c[1]][0]
             key = (c[0], c[1], c[2], c[3], c[4], c[6][1].name if c[0] in ('convert', 'fit') else
-                   tuple((q[0], q[2], q[3], q[4]) for q in c[6]) if c[0] == 'pkg' else None, state.lineup_sig(f))
-            if key not in cache:            # valued once per line-up of its own fleet: its gain across all fleets then
-                b0 = ev.battle(state)
-                _apply(state, c)
-                b1 = ev.battle(state)
-                _apply(state, c, back=True)
-                cache[key] = (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W),
-                              any((b1[h] - b0[h]) / base[h] <= -SHIFT_TOL for h in b0 if h < f))
-            g, wg, hurts = cache[key]
-            fav = weight[c[1]] if kinds == {'hull'} else 1.0      # the ranking steers hull level-ups only
-            if first:                       # by fleet (free fits first), then its own fleet's gain per price
-                if g <= 0 or hurts:
-                    continue
-                ratio = (-(0 if price <= 1e-9 else f), g * fav / price)
-            else:
-                if wg <= 0:
-                    continue
-                ratio = wg * fav / price
-            if best is None or ratio > best[0]:
-                best = (ratio, c, g, wg, f)
+                   tuple((q[0], q[2], q[3], q[4]) for q in c[6]) if c[0] == 'pkg' else None, ev.lineup_id(state, f))
+            cands.append((c, kinds, price, f, key))
+        at, cur = now(), ev.battle(state)
+        while True:
+            best = None
+            for c, kinds, price, f, key in cands:
+                if key not in cache:            # valued once per line-up of its own fleet (the winner again below)
+                    cache[key] = value(c, f)
+                g, wg, delta, _ = cache[key]
+                fav = weight[c[1]] if kinds == {'hull'} else 1.0      # the ranking steers hull level-ups only
+                if first:                       # by fleet (free fits first), then its own fleet's gain per price
+                    if g <= 0 or any((cur[h] + delta[h] - ref[h]) / base[h] <= -SHIFT_TOL for h in ref if h < f):
+                        continue
+                    ratio = (-(0 if price <= 1e-9 else f), g * fav / price)
+                else:
+                    if wg <= 0:
+                        continue
+                    ratio = wg * fav / price
+                if best is None or ratio > best[0]:
+                    best = (ratio, c, g, wg, f, key)
+            if best is None or cache[best[5]][3] == at:
+                break
+            cache[best[5]] = value(best[1], best[4])   # valued before another fleet changed: again, then choose again
         if best is None:
             break
-        _, c, g, wg, f = best
+        _, c, g, wg, f, _ = best
         if c[0] == 'pkg':                       # its parts one by one, each with what it adds after the ones before
             if left is not None:
                 _spend(c[5], left)
@@ -466,9 +492,13 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
                               'package': c[7]})
                 if log:
                     log('  %s' % line(picks[-1]))
+            b1 = ev.battle(state)
+            ref = {h: b1[h] if h >= f else ref[h] for h in ref}
             continue
         before = state.item(c[2]).type if c[2] is not None else None
         _apply(state, c)
+        b1 = ev.battle(state)
+        ref = {h: b1[h] if h >= f else ref[h] for h in ref}
         if left is not None:
             _spend(c[5], left)
         p = {'kind': c[0], 'ship': c[1], 'item': before.name if before else None,

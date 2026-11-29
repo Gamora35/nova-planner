@@ -5,11 +5,11 @@ components at their shown whole-number values, times one multiplier per stat (ba
 the ship's enhancements + breakthrough). screen() adds what the in-fleet screen also shows: the admiral's fleet bonus
 and the row bonuses. In a fight, admiral skills, row, flagship and ship skills come on top from admirals.json and
 effects.json: bonuses of one kind add up (attack with attack, damage with damage, final damage with final damage), the
-kinds multiply.
+kinds multiply, and damage reductions multiply each other: (1 - r1) x (1 - r2) ... (the game's System Detail).
 
 The fight runs from event to event (a shield breaking, a ship dying). Between events every rate is constant, so it is
 exact for the model and fast. Skills of a ship stop when it dies; conditions such as "exactly 3 destroyers" or "while its
-shield holds" are re-checked at every event.
+shield holds" are re-checked at every event, and a timed one ("time<12": Protection Force's first 12 s) ends at its mark.
 
 All five fleets fight one shared opponent (Battle): its fire spreads over the living fleets by fleet_pressure, so when a
 fleet falls the others take its share. In calibrate its strength wears down with the damage it takes, its fire with it,
@@ -18,6 +18,7 @@ planner's opponent is strength_ratio (1.1) times your strength, from your latest
 fleet's score is the damage it deals before it falls.
 """
 import math
+from collections import OrderedDict
 from .data import pos_row, CLASSES, GUNS
 
 RES_I = {'kin': 0, 'beam': 1, 'mis': 2}
@@ -25,13 +26,25 @@ TYPES = ('beam', 'kin', 'mis')
 
 
 SUB_SP = {'mis': 0.5, 'beam': 0.15, 'kin': 0.3}     # shield penetration of a subweapon strike: that of most guns of its type
+TIME_EPS = 1e-6     # a fight time this close to a condition's mark (time<12) counts as reached
 
 
 def hit(acc, evd):
+    """The game's final accuracy: what a gun's attacks deal on average, as a share of a hit. Above 100% every attack
+    hits and deals that much more damage (130%: x1.3, a separate multiplier), so it has no cap."""
     if acc >= evd:
-        return min(1.0, 0.30 + (acc - evd) / 10000.0)
+        return 0.30 + (acc - evd) / 10000.0
     gap = evd - acc
     return 0.30 - 0.30 * gap / (5000.0 + gap)
+
+
+def add_stat(d, k, v):
+    """A bonus into a ship's sums: bonuses of one kind add up, but a damage reduction multiplies what the others
+    leave of the damage taken, (1 - r1) x (1 - r2) ... (the game's rule), kept as the total change."""
+    if k.startswith('dmg_taken'):
+        d[k] = (1 + d.get(k, 0.0)) * (1 + v) - 1
+    else:
+        d[k] = d.get(k, 0.0) + v
 
 
 def step(table, level):
@@ -155,9 +168,10 @@ def screen_bonus(data, fleet, pos):
     return b
 
 
-def screen(data, a, fleet=None, pos=None):
-    """What the ship screen shows, in a fleet position (fleet bonus and row bonus included) or out of a fleet."""
-    b = screen_bonus(data, fleet, pos)
+def screen(data, a, fleet=None, pos=None, bonus=None):
+    """What the ship screen shows, in a fleet position (fleet bonus and row bonus included) or out of a fleet. bonus:
+    those as a readout stamped them, in place of admirals.json's now."""
+    b = screen_bonus(data, fleet, pos) if bonus is None else bonus
     mv = a.m['res'] + b.get('res_pct', 0.0)
     g = a.guns
     return {'DPS': sum(x[0] * (1 + a.att[''] + a.att.get(x[4] or '', 0.0) + b.get('attack', 0.0) + b.get('attack.' + (x[4] or ''), 0.0))
@@ -186,18 +200,23 @@ def enemy_params(data, scenario=None, fleet=None):
     if cal:
         for k, v in cal.get('enemy', {}).items():
             e[k] = v
-    rs = dict((e.get('row_share_by_fleet') or {}).get(str(fleet)) or e['row_share'])
-    if scenario and scenario.get('row_share'):
-        ov = scenario['row_share']
-        rest = 1.0 - sum(ov.values())
-        others = sum(v for k, v in rs.items() if k not in ov)
-        for k in rs:
-            rs[k] = ov[k] if k in ov else rs[k] * rest / others
-    e['row_share'] = rs
+    e['row_share'] = scenario_rows((e.get('row_share_by_fleet') or {}).get(str(fleet)) or e['row_share'], scenario)
     if e.get('model') == 'fleets':                 # our guns meet its strong fleet and its others (calibrate fits both)
         e['targets'] = targets_of(e)
         e['target_mix'] = list(e.get('planner_mix') or [1.0, 0.0])
     return e
+
+
+def scenario_rows(rs, scenario):
+    """A split of the fire by row with a scenario's own row shares in place, the other rows scaled to the rest."""
+    rs = dict(rs)
+    ov = (scenario or {}).get('row_share')
+    if ov:
+        rest = 1.0 - sum(ov.values())
+        others = sum(v for k, v in rs.items() if k not in ov)
+        for k in rs:
+            rs[k] = ov[k] if k in ov else rs[k] * rest / others
+    return rs
 
 
 def targets_of(e):
@@ -229,7 +248,6 @@ def battle_enemy(data, scenario=None):
 def ship_factors(data):
     """Calibrated per-ship factors, with a dead band: factors within +-25% (setting ship_factor_deadband) count as 1 and
     larger ones are pulled in by that much, so the search can't chase noise by moving items to a ship with a factor of 1.1."""
-    import math
     cal = data.calibration
     if not cal or not data.settings.get('use_ship_factors', True):
         return {}
@@ -277,9 +295,12 @@ class FleetSim:
             row = self.rows[i]
             lv = adm['row_levels'].get(row, 0)
             for k, v in adm['row_bonus_per_level'].get(row, {}).items():
-                self.static[i][k] = self.static[i].get(k, 0.0) + v * lv
+                add_stat(self.static[i], k, v * lv)
             for k, v in self.asm[i].fx.items():
-                self.static[i][k] = self.static[i].get(k, 0.0) + v
+                add_stat(self.static[i], k, v)
+            for k, v in data.ships[self.names[i]].chips.items():     # chips: shield on the screen, the rest in a fight
+                if k != 'shd':
+                    add_stat(self.static[i], k, v)
         # two copies of the same hull give a buff for others once (two different hulls with the same skill stack):
         # one entry per hull and skill, the best copy's value, as long as one copy lives
         def skill_key(e):
@@ -321,14 +342,18 @@ class FleetSim:
                 if isinstance(o, tuple):
                     self.dyn[i].append((o, dyn_conds, e.stat, tuple(v for _, v in grp)))
                 elif (o == -1 or o == i) and not dyn_conds:
-                    self.static[i][e.stat] = self.static[i].get(e.stat, 0.0) + e.value
+                    add_stat(self.static[i], e.stat, e.value)
                 else:
                     self.dyn[i].append((o, dyn_conds, e.stat, e.value))
+        # the times a condition such as time<12 changes at (Protection Force: the fight's first 12 s)
+        self.marks = sorted({c[2] for d in self.dyn for _, conds, _, _ in d for c in conds if c[0] == 'time'})
+        self.t = 0.0
         # max HP and shield, with the bonuses present at the start
         alive = [True] * n
         sums0 = [self._sums(i, alive, [True] * n, self._counts(alive)) for i in range(n)]
         self.hpmax = [a.HP + a.HPb * s.get('hp_pct', 0.0) for a, s in zip(self.asm, sums0)]
         self.shdmax = [max(0.0, a.SHD + a.SHDb * s.get('shd_pct', 0.0)) for a, s in zip(self.asm, sums0)]
+        self.memo = {}                  # alive and shield flags -> what plan() works out from them (_state)
 
     def _targets(self, t, o):
         n = len(self.names)
@@ -369,10 +394,13 @@ class FleetSim:
                 if c[0] == 'shield':
                     if not shield[i]:
                         ok = False; break
+                elif c[0] == 'time':
+                    if (self.t >= c[2] - TIME_EPS) != (c[1] == '>='):
+                        ok = False; break
                 elif not _cmp(counts.get(c[1], 0), c[2], c[3]):
                     ok = False; break
             if ok:
-                s[stat] = s.get(stat, 0.0) + v
+                add_stat(s, stat, v)
         return s
 
     # ---------------------------------------------------------------- rates
@@ -385,9 +413,9 @@ class FleetSim:
         R = (a.RES[0] + a.RESb[0] * rp, a.RES[1] + a.RESb[1] * rp, a.RES[2] + a.RESb[2] * rp)
         evd = (a.EVD + s.get('evd', 0.0)) * (1 + s.get('evd_pct', 0.0) + s.get('evd_pct_per_level', 0.0) * a.level)
         frm = sum(w * s.get('dmg_taken_from.' + c, 0.0) for c, w in e['fire_from_class'].items())
-        k_all = s.get('dmg_taken', 0.0) + frm
-        kh = max(0.05, 1 + k_all + s.get('dmg_taken_hp', 0.0))
-        ks = max(0.05, 1 + k_all + s.get('dmg_taken_shd', 0.0))
+        k_all = (1 + s.get('dmg_taken', 0.0)) * (1 + frm)          # damage reductions multiply
+        kh = max(0.05, k_all * (1 + s.get('dmg_taken_hp', 0.0)))
+        ks = max(0.05, k_all * (1 + s.get('dmg_taken_shd', 0.0)))
         Ae = armor * (1 - e['armor_pen']); ar = Ae / (900 + Ae)
         sr = h1 = h2 = 0.0
         for t in TYPES:
@@ -396,7 +424,8 @@ class FleetSim:
             sf = (1 - r / (900 + r)) * ks
             hf = (1 - ar) * (1 - r / (500 + r)) * kh
             sr += x * (1 - sp) * sf; h1 += x * sp * hf; h2 += x * hf
-        return sr, h1, h2, [self._out(a, s, R, tg) * self.dmg_f[i] if need is None or need[k] else 0.0
+        fires = s.get('no_attack', 0.0) <= 0                # Protection Force: Dzta'madr holds its fire meanwhile
+        return sr, h1, h2, [self._out(a, s, R, tg) * self.dmg_f[i] if fires and (need is None or need[k]) else 0.0
                             for k, tg in enumerate(self.targets)]
 
     def _out(self, a, s, R, e):
@@ -453,35 +482,52 @@ class FleetSim:
         self.alive = [True] * n; self.shield = [x > 0 for x in self.shd]
         self.life = [0.0] * n; self.dealt = [0.0] * n
         self.out_rate = 0.0; self.out_by = [0.0] * len(self.targets); self.taken = 0.0
+        self.t = 0.0
+
+    MEMO = 512          # states kept per fleet (a fight goes through about twice as many as the fleet has ships)
+
+    def _state(self, need):
+        """What plan() needs that changes only at this fleet's own events (a shield breaking, a ship dying): each ship's
+        share of the fleet's fire (by row, by focus within a row) and its rates per unit of fire. Kept by the alive and
+        shield flags (and the time marks passed), so the other fleets' events and the fire level changing don't work them
+        out again (that was four fifths of the fight's time), nor does the next fight of the same fleet."""
+        key = (tuple(self.alive), tuple(self.shield), need, sum(self.t >= m - TIME_EPS for m in self.marks))
+        got = self.memo.get(key)
+        if got is None:
+            n, alive = len(self.names), self.alive
+            rows = {}
+            for i in range(n):
+                if alive[i]:
+                    rows.setdefault(self.rows[i], []).append(i)
+            share = [0.0] * n
+            for r, idx in rows.items():
+                for i in idx:
+                    share[i] = self.enemy['row_share'][r] / len(idx) * self.focus[i]
+            ptot = sum(share) or 1.0
+            counts = self._counts(alive)
+            got = ([x / ptot for x in share],
+                   [self._rates(i, self._sums(i, alive, self.shield, counts), need) if alive[i] else None for i in range(n)])
+            if len(self.memo) >= self.MEMO:
+                self.memo.clear()
+            self.memo[key] = got
+        return got
 
     def plan(self, fire, mix=None):
         """The rates now under `fire` (the opponent's fire on this fleet per second), our fire split over the targets
         by `mix` (default self.mix); returns the time to the next event (a shield breaking, a ship dying). out_rate: the
         fleet's damage per second until then; out_by: what it would deal per second with all its fire on each target."""
-        n = len(self.names); e = self.enemy; alive = self.alive
+        n = len(self.names); alive = self.alive
         mix = mix or self.mix
         nt = len(self.targets)
-        need = [x > 0 for x in mix] if nt > 1 else None
+        need = tuple(x > 0 for x in mix) if nt > 1 else None
+        share, per = self._state(need)
         self.out_by = [0.0] * nt
-        counts = self._counts(alive)
-        # fire share by row, by focus within a row
-        rows = {}
-        for i in range(n):
-            if alive[i]:
-                rows.setdefault(self.rows[i], []).append(i)
-        share = [0.0] * n
-        for r, idx in rows.items():
-            for i in idx:
-                share[i] = e['row_share'][r] / len(idx) * self.focus[i]
-        ptot = sum(share) or 1.0
-        share = [x / ptot for x in share]
         self.rate = [None] * n
         dt = 1e18; self.out_rate = 0.0
         for i in range(n):
             if not alive[i]:
                 continue
-            s = self._sums(i, alive, self.shield, counts)
-            sr, h1, h2, outs = self._rates(i, s, need)
+            sr, h1, h2, outs = per[i]
             if nt == 1:
                 out = outs[0]; self.out_by[0] += out
             else:
@@ -498,6 +544,9 @@ class FleetSim:
             self.rate[i] = (a, b, out)
             self.out_rate += out
             dt = min(dt, ti)
+        for m in self.marks:                        # a timed condition ends (or starts) there
+            if self.t < m - TIME_EPS:
+                return min(dt, m - self.t)
         return dt
 
     def advance(self, dt, t):
@@ -516,6 +565,7 @@ class FleetSim:
             self.hp[i] -= b * dt
             if self.hp[i] <= 1e-6 * max(1.0, self.hpmax[i]):
                 self.alive[i] = False; self.life[i] = t
+        self.t = t
         return done
 
     def result(self, t):
@@ -544,7 +594,7 @@ class Battle:
     ones fall fast). The fight ends when one
     side is gone or at the time cap. pool None: it never wears down (the planner's opponent: a fight you'd win would
     only share out a fixed amount of damage between your fleets, so a fleet is scored on what it deals before it falls)."""
-    STEP = 3.0                  # the fire is re-set at least this often as the opponent wears down
+    STEP = 3.0                  # the fire is re-set at least this often as the opponent wears down (pool None: no need)
 
     def __init__(self, sims, dps, pool, pressure, shape=1.0):
         self.sims, self.dps, self.pool, self.shape = sims, dps, pool, shape
@@ -563,7 +613,7 @@ class Battle:
                 break
             fire = self.dps * (left / pool) ** self.shape
             wt = sum(self.pressure.get(f, 1.0) for f in live)
-            dt = min(self.STEP, cap - t)
+            dt = min(self.STEP, cap - t) if self.pool else cap - t
             for f in live:
                 dt = min(dt, sims[f].plan(fire * self.pressure.get(f, 1.0) / wt))
             out = sum(sims[f].out_rate for f in live)
@@ -653,6 +703,25 @@ def _cmp(a, op, b):
 
 
 # ------------------------------------------------------------------------------------------------ evaluator with caching
+class LRU(OrderedDict):
+    """A dict that forgets its least recently used entries past `size` (rather than everything at once when full)."""
+    def __init__(self, size):
+        super().__init__()
+        self.size = size
+
+    def get(self, key, default=None):
+        if key not in self:
+            return default
+        self.move_to_end(key)
+        return self[key]
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self.move_to_end(key)
+        if len(self) > self.size:
+            self.popitem(last=False)
+
+
 class Evaluator:
     def __init__(self, data):
         self.data = data
@@ -663,14 +732,41 @@ class Evaluator:
         self.foes = [battle_enemy(data, sc) for sc in self.scen]
         self.factors = ship_factors(data)
         self.cap = float(data.settings.get('time_cap_s', 600))
-        self.asm_cache = {}
-        self.sim_cache = {}
-        self.fleet_cache = {}               # line-up of every fleet -> {fleet: value}: one shared fight values them all
+        # the caches go by a number per line-up of one fleet: a key of every fleet's whole line-up took 50 KB
+        self.ids, self.next_id = LRU(5000), 0
+        self.asm_cache = LRU(20000)
+        self.sim_cache = LRU(1000)          # compiled fleets, with the rates they have worked out (FleetSim.memo)
+        self.fleet_cache = LRU(100000)      # line-up of every fleet -> {fleet: value}: one shared fight values them all
         self.calls = 0
+        self.tokens = 0                     # each compiled fleet's number, for the replays' caches (duel.Planner)
+        # settings.json planner_opponent "replays": the fights are the replays against the opponents with a loadout,
+        # ship against ship (duel.Planner); "pool" (the default): the calibrated opponent below
+        self.replay = None
+        if data.settings.get('planner_opponent', 'pool') == 'replays':
+            from .duel import Planner
+            self.replay = Planner(data, self)
 
     def clear(self):
         """Forget the compiled fleets and fights (after changing data, such as an admiral's levels)."""
         self.sim_cache.clear(); self.fleet_cache.clear()
+        if self.replay:
+            self.replay.clear()
+
+    def anchor(self, state):
+        """The state the next moves start from (Search.value): with the replays, a move that comes out clearly worse
+        against the median opponent is measured from it instead of fought against every opponent."""
+        if self.replay:
+            self.replay.anchor(state)
+
+    def lineup_id(self, state, f):
+        """A number for fleet f's line-up (positions, levels, items): the same line-up, the same number while it is
+        remembered; a line-up forgotten and seen again gets a new one, so a cache can only miss, never mix them up."""
+        sig = state.lineup_sig(f)
+        i = self.ids.get(sig)
+        if i is None:
+            i = self.ids[sig] = self.next_id
+            self.next_id += 1
+        return i
 
     def enemy(self, k, fleet):
         key = (k, fleet)
@@ -684,21 +780,20 @@ class Evaluator:
         if a is None:
             ship = self.data.ships[name]
             a = assembly(self.data, ship, state.level[name], [(state.data.items[u].type, state.ilvl[u]) for u in state.on[name]])
-            if len(self.asm_cache) > 40000:
-                self.asm_cache.clear()
             self.asm_cache[sig] = a
         return a
 
-    def sim(self, state, k, f):
-        """Fleet f compiled for scenario k (reused while its line-up is the same: a fight resets it)."""
-        key = (k, f, state.lineup_sig(f))
+    def sim(self, state, k, f, lid=None):
+        """Fleet f compiled for scenario k (reused while its line-up is the same: a fight resets it). lid: its
+        lineup_id, if worked out already."""
+        key = (k, f, self.lineup_id(state, f) if lid is None else lid)
         s = self.sim_cache.get(key)
         if s is None:
             lineup = [(n, p, self.asm(state, n)) for n, p in sorted(state.fleet(f), key=lambda x: x[1])]
             lineup = [x for x in lineup if self.data.ships[x[0]].ready]
             s = FleetSim(self.data, f, lineup, self.enemy(k, f), self.factors)
-            if len(self.sim_cache) > 20000:
-                self.sim_cache.clear()
+            self.tokens += 1
+            s.token = ('ours', self.tokens)
             self.sim_cache[key] = s
         return s
 
@@ -709,15 +804,19 @@ class Evaluator:
     def battle(self, state, detail=False):
         """{fleet: damage dealt}, averaged over the scenarios, from one fight of all fleets against the shared opponent;
         a fleet that sits a scenario out scores nothing in it. With detail also [(scenario, {fleet: (FleetSim, result)},
-        battle info)] (only the fleets in that scenario)."""
+        battle info)] (only the fleets in that scenario). With the replays (duel.Planner) a scenario against each opponent."""
+        if self.replay:
+            return self.replay.battle(state, detail)
         fleets = sorted(self.data.admirals)
-        sig = tuple(state.lineup_sig(f) for f in fleets)
-        if not detail and sig in self.fleet_cache:
-            return self.fleet_cache[sig]
+        ids = {f: self.lineup_id(state, f) for f in fleets}
+        sig = tuple(ids[f] for f in fleets)
+        hit = None if detail else self.fleet_cache.get(sig)
+        if hit is not None:
+            return hit
         self.calls += 1
         tot = {f: 0.0 for f in fleets}; det = []
         for k, w in enumerate(self.wts):
-            sims = {f: self.sim(state, k, f) for f in self.fleets_in(k)}
+            sims = {f: self.sim(state, k, f, ids[f]) for f in self.fleets_in(k)}
             foe = self.foes[k]
             res, info = Battle(sims, foe['dps'], None, foe['pressure']).run(self.cap)
             for f in sims:
@@ -726,8 +825,6 @@ class Evaluator:
                 det.append((self.scen[k]['name'], {f: (sims[f], res[f]) for f in sims}, info))
         if detail:
             return tot, det
-        if len(self.fleet_cache) > 40000:
-            self.fleet_cache.clear()
         self.fleet_cache[sig] = tot
         return tot
 
@@ -735,6 +832,8 @@ class Evaluator:
         """Fleet f's damage in the shared fight with every other fleet as in ref: what f's own line-up is worth, apart
         from how long the other fleets soak fire for it (the planner's opponent never wears down, so Fleet 1 falls just
         after the others and its fleet_value counts mostly their lives)."""
+        if self.replay:
+            return self.replay.own_value(state, f, ref)
         tot = 0.0
         for k, w in enumerate(self.wts):
             fl = self.fleets_in(k)

@@ -104,8 +104,9 @@ def plan(data, ev, state, budgets, shared=None, log=None):
                     log('  %s' % line(data.admirals[f]['admiral'], picks[-1]))
             out[f] = picks
     finally:
-        data.admirals.clear()
-        data.admirals.update(saved)
+        for f, adm in saved.items():            # in place: data.admirals_doc holds the same dicts
+            data.admirals[f].clear()
+            data.admirals[f].update(adm)
         data.effects = parse_effects(all_effect_rows(data.effect_rows, data.admirals, data.ships.values()), set(data.ships))
         ev.clear()
     return out

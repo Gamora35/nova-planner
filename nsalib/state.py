@@ -1,10 +1,11 @@
 """A fleet configuration: which hull sits where, which item sits on which hull, hull and item levels."""
-from .data import SECTIONS, SIZES, pos_row
+from .data import SECTIONS, SIZES
 
 
 class State:
     def __init__(self, data, empty=False):
         self.data = data
+        self.ref = None                 # fleet_first: the search's fleet values as last counted (data.recount)
         if empty:
             return
         self.loc = dict(data.start_loc)                     # item uid -> ship name or 'spare'
@@ -26,6 +27,7 @@ class State:
         c = State(self.data, empty=True)
         c.loc = dict(self.loc); c.ilvl = dict(self.ilvl); c.place = dict(self.place); c.level = dict(self.level)
         c.on = {k: list(v) for k, v in self.on.items()}
+        c.ref = dict(self.ref) if self.ref else None
         return c
 
     # ---------------------------------------------------------------- queries

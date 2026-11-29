@@ -78,10 +78,11 @@ def plan(d, st, steps=None, log=None):
 
     apart = [(c['name'], 'leadership: it changes which ships fit, not a fight (run optimize after levelling it)')
              for c in cands if c['stat'].lower() == 'leadership']
+    by_name = {c['name']: c for c in cands}                 # a research can require Commanding Link too
     cands = [c for c in cands if c['stat'].lower() != 'leadership']
     def open_(c):
         return c['entry']['level'] < c['top'] and all(
-            next(x for x in cands if x['name'] == n)['entry']['level'] >= int(lv) for n, lv in c['requires'].items())
+            by_name[n]['entry']['level'] >= int(lv) for n, lv in c['requires'].items())
 
     now = []
     for c in cands:

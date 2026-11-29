@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which enhancement to take with a hull computer: every enhancement you can unlock next on the hulls of one class,
-valued by the planner (each fleet's damage in the fight simulation, weighted by settings.json fleet_weights: the score
-optimize uses, relative to the fleets now).
+valued by the planner (each fleet's damage in the fight simulation, weighted as optimize weighs the fleets: Fleet 1
+first with settings.json fleet_first, else fleet_weights; relative to the fleets now).
 
 Unlock order, from the order of the hull's enhancements in ships.json: the 1st, then the 2nd, then any of the 3rd to
 5th, the 6th once all of the 3rd to 5th are on; a "Promote X" enhancement also needs X on.
@@ -17,7 +17,7 @@ import argparse, json, os, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json, fleet_weights, weights_text
+from nsalib.data import Data, read_json, write_text, fleet_weights, weights_text
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -25,8 +25,9 @@ from nsalib import report
 
 
 def available(enh):
-    """Names of the enhancements that can be unlocked next, by the tier rule."""
-    names = list(enh)
+    """Names of the enhancements that can be unlocked next, by the tier rule (notes and entries that aren't
+    enhancements left out, as data.py leaves them out: they would shift the tiers)."""
+    names = [k for k, v in enh.items() if not k.startswith('_') and isinstance(v, dict)]
     on = [bool(enh[k].get('enabled')) for k in names]
     out = []
     for i, k in enumerate(names):
@@ -53,7 +54,7 @@ def main():
     args = ap.parse_args()
     src = os.path.join(HERE, 'data')
     doc = read_json(os.path.join(src, 'ships.json'))
-    plan = json.load(open(os.path.join(HERE, 'out', 'plan.json'))) if args.from_plan else None
+    plan = read_json(os.path.join(HERE, 'out', 'plan.json')) if args.from_plan else None
 
     def values(folder):
         d = Data(folder)
@@ -84,7 +85,8 @@ def main():
                 e = next(x for x in doc2['ships'] if x['name'] == r['name'])['enhancements'][k]
                 e['enabled'] = True
                 e.pop('since', None)
-                json.dump(doc2, open(os.path.join(folder, 'ships.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+                with open(os.path.join(folder, 'ships.json'), 'w', encoding='utf-8') as f:
+                    json.dump(doc2, f, ensure_ascii=False)
                 v = values(folder)[2]
                 g = {f: v[f] / base[f] - 1 for f in fl}
                 rows.append((sum(W[f] * g[f] for f in fl), r['name'], r['rarity'], k, g))
@@ -110,7 +112,7 @@ def main():
         L += ['', 'No %s hull has an enhancement to unlock.' % args.cls.upper()]
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
     md = os.path.join(HERE, 'out', 'enhancement_pick.md')
-    open(md, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    write_text(md, '\n'.join(L) + '\n')
     print('\n'.join(L))
     print('\nWrote %s.' % md)
 

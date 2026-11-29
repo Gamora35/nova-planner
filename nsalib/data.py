@@ -54,12 +54,26 @@ def top_change(before, after, base, tol=SHIFT_TOL):
     return None, 0.0
 
 
+def recount(ref, after, base, tol=SHIFT_TOL):
+    """fleet_first's reference after a kept change: each fleet's value as last counted. The highest-ranked fleet that
+    moved by tol or more from ref, and the fleets below it, count from their new values; the fleets above it keep
+    theirs, so their changes too small to count add up until they do (judged against the values of the last change,
+    Fleet 1 could lose 0.009% a move, move after move)."""
+    top, _ = top_change(ref, after, base, tol)
+    return dict(ref) if top is None else {f: after[f] if f >= top else ref[f] for f in ref}
+
+
 def read_json(path):
     try:
         with open(path, encoding='utf-8') as f:
             return json.load(f)
     except json.JSONDecodeError as e:
         raise DataError('%s: %s' % (os.path.basename(path), e))
+
+
+def write_text(path, text):
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
 
 
 def to_json(obj, ind=0, width=118):
@@ -98,7 +112,7 @@ def parse_item(text):
     """'Phoebe GRG 15', 'Lupus FC 30 ×2', 'rare medium beam ×3', 'Thylacoleo Reactor' -> (name, level or None, count)."""
     p = text.strip()
     n = 1
-    m = re.search(r'\s*[×xX]\s*(\d+)\s*$', p)
+    m = re.search(r'\s*(?:×|(?<=[\s\d])[xX])\s*(\d+)\s*$', p)    # an x counts after a space or a digit: not "Phoenix 15"
     if m:
         n = int(m.group(1)); p = p[:m.start()].strip()
     p = re.sub(r'\s*\([^)]*\)\s*$', '', p).strip()
@@ -234,6 +248,9 @@ class Ship:
         share = stats['hull_lv1_share_of_lv60'][self.rarity]
         self.growth = (1 - share) / share / 59.0
         self.chips = {k: float(v) for k, v in (r.get('chips') or {}).items() if not k.startswith('_')}
+        bad = [k for k in self.chips if k != 'shd' and k.split('.')[0] not in STAT_KEYS]
+        if bad:
+            raise DataError('ships.json: %s has chips %s (shd, or a fight stat such as dmg_taken)' % (self.name, ', '.join(bad)))
         # enhancements by name, each {"enabled": true/false, stat: value}; the model uses the sum of the enabled ones.
         # "promotes": NAME replaces that enhancement's values; "skill": NAME replaces values in that skill (skill_rows).
         # Entries without "enabled" count as enabled (older files); an old flat {stat: value} still reads.
@@ -315,7 +332,8 @@ def pos_index(p):
 # ------------------------------------------------------------------------------------------------ effects
 STAT_KEYS = {'attack', 'damage', 'final_damage', 'acu', 'evd', 'evd_pct', 'hp_pct', 'shd_pct', 'armor_pct', 'res_pct', 'armor_pen',
              'res_pen', 'shield_pen', 'dmg_taken', 'dmg_taken_hp', 'dmg_taken_shd', 'dmg_taken_from', 'volley', 'extra_hits', 'mega_cannon',
-             'damage_vs', 'damage_to_shield', 'damage_hp_shielded', 'strike', 'strike_per_level', 'strike_every', 'evd_pct_per_level'}
+             'damage_vs', 'damage_to_shield', 'damage_hp_shielded', 'strike', 'strike_per_level', 'strike_every', 'evd_pct_per_level',
+             'no_attack'}
 
 
 class Effect:
@@ -374,6 +392,11 @@ def parse_effects(rows, ship_names):
                 if not m:
                     raise DataError('%s: bad condition %r' % (where, c))
                 e.conds.append(('count', m.group(1) or '*', m.group(2), int(m.group(3))))
+            elif c.startswith('time'):                         # seconds since the fight began: time<12
+                m = re.match(r'time\s*(<|>=)\s*(\d+(?:\.\d+)?)$', c)
+                if not m:
+                    raise DataError('%s: bad condition %r (time<N or time>=N)' % (where, c))
+                e.conds.append(('time', m.group(1), float(m.group(2))))
             else:
                 raise DataError('%s: unknown condition %r' % (where, c))
         e.target = r['target']

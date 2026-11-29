@@ -15,8 +15,9 @@ Greedy, best weighted gain first, among three kinds of step:
 Each enhancement is valued alone on its ship (with that ship's earlier picks); the total at the end is valued with all
 of them. A hull on the bench is worth nothing until a plan fields it, so its enhancements don't get computers; a step
 that gives its fleet less than --min (0.01%) isn't taken, so no hull is destroyed for next to nothing. Its fleet: the
-highest-ranked one it changes by 0.01% or more (with fleet_first a Fleet 2 gain weighs 1/1000 of Fleet 1's, so --min
-on the weighted gain would drop every step outside Fleet 1).
+highest-ranked one it changes by 0.01% or more. With fleet_first a step is worth its fleet's gain, weighted, and the
+fleets' below it; the fleets above it moved less than 0.01% (the shared fight shifting) and count nothing: at Fleet
+1's weight such a shift of -0.005% would cancel a Fleet 2 gain of +5%.
 
     python computer_plan.py              legendary and epic
     python computer_plan.py --from-plan  against the line-up of out/plan.json
@@ -28,7 +29,7 @@ import argparse, json, os, shutil, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json, write_json, fleet_first, fleet_weights, weights_text, top_change
+from nsalib.data import Data, read_json, write_json, write_text, fleet_first, fleet_weights, weights_text, top_change
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -71,11 +72,21 @@ class Valuer:
                 e = by[s]['enhancements'][k]
                 e['enabled'] = True
                 e.pop('since', None)
-            json.dump(doc, open(os.path.join(self.folder, 'ships.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+            with open(os.path.join(self.folder, 'ships.json'), 'w', encoding='utf-8') as f:
+                json.dump(doc, f, ensure_ascii=False)
             v = self._values(self.folder)[2]
             g = {f: v[f] / self.base[f] - 1 for f in self.base}
             self.cache[key] = (sum(self.W[f] * g[f] for f in g), g)
         return self.cache[key]
+
+    def step(self, g0, g1):
+        """(what a step from the gains g0 to g1 is worth, the highest-ranked fleet it changes by 0.01% or more): with
+        fleet_first that fleet's gain and the lower fleets', weighted, the fleets above it left out (they moved less
+        than 0.01%); otherwise the weighted gain of all."""
+        top, _ = top_change({f: 1 + x for f, x in g0.items()}, {f: 1 + x for f, x in g1.items()}, {f: 1.0 for f in g0})
+        if self.first and top is None:
+            return 0.0, None
+        return sum(self.W[f] * (g1[f] - g0[f]) for f in g0 if not self.first or f >= top), top
 
     def close(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -92,12 +103,14 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
     ships = [r for r in doc['ships'] if r['rarity'] == rar and not r.get('industrial')]   # industrial hulls: other costs
     hull_of = {r['name']: r['hull'] for r in ships}
     cls_of = {r['name']: r['class'] for r in ships}
-    enh = {r['name']: json.loads(json.dumps(r['enhancements'])) for r in ships}
+    enh = {r['name']: {k: dict(v) for k, v in (r.get('enhancements') or {}).items() if not k.startswith('_') and isinstance(v, dict)}
+           for r in ships}
+    n_on = lambda n: sum(1 for e in enh[n].values() if e.get('enabled'))
     spare = {}                                       # hull -> spare ships to destroy, cheapest first
-    for r in sorted(ships, key=lambda r: (r['level'], sum(1 for e in r['enhancements'].values() if e.get('enabled')))):
+    for r in sorted(ships, key=lambda r: (r['level'], n_on(r['name']))):
         if r['name'] not in fielded and not r.get('destroyed'):
             spare.setdefault(r['hull'], []).append(r['name'])
-    back = lambda n: gives + per * sum(1 for e in enh[n].values() if e.get('enabled'))   # what destroying n gives
+    back = lambda n: gives + per * n_on(n)          # what destroying n gives
     on = {r['name']: [] for r in ships}
     picks, conversions, destroyed = [], [], []
     single = {}
@@ -110,10 +123,8 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
             if s not in fielded or not modelled(enh[s][k]):
                 single[key] = (0.0, least)
             else:
-                (w1, g1), (w0, g0) = val.gain({s: on[s] + [k]}), val.gain({s: on[s]})
-                top, _ = top_change({f: 1 + x for f, x in g0.items()}, {f: 1 + x for f, x in g1.items()},
-                                    {f: 1.0 for f in g0})
-                single[key] = (w1 - w0, least * (val.W[top] if val.first and top else 1.0))
+                v, top = val.step(val.gain({s: on[s]})[1], val.gain({s: on[s] + [k]})[1])
+                single[key] = (v, least * (val.W[top] if val.first and top else 1.0))
         return single[key]
 
     def cands():
@@ -202,7 +213,7 @@ def main():
     args = ap.parse_args()
     src = os.path.join(HERE, 'data')
     cfg = read_json(os.path.join(src, 'computers.json'))
-    plan = json.load(open(os.path.join(HERE, 'out', 'plan.json'))) if args.from_plan else None
+    plan = read_json(os.path.join(HERE, 'out', 'plan.json')) if args.from_plan else None
     val = Valuer(src, plan)
     try:
         doc = val.doc
@@ -253,7 +264,7 @@ def main():
     if lines:
         L += ['', 'Once you have done some in the game, `python nsa.py apply-computers 1-2` (their numbers) or `all` writes '
               'them into data/ships.json and data/computers.json, and destroys the hulls they take.']
-    open(md, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    write_text(md, '\n'.join(L) + '\n')
     write_json(os.path.join(HERE, 'out', 'computer_plan.json'),
                {'_note': 'The steps of computer_plan.md, for "python nsa.py apply-computers": held and universal are what '
                          'each takes from data/computers.json (a destroyed hull\'s computers counted in), destroy the spare '

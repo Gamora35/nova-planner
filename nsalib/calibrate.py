@@ -33,14 +33,19 @@ Older reports count less: each report's part of the fit (and of the ship factors
 settings.json enemy.report_half_life_days before the newest report, since the research of its day and the opponents
 of that time aren't kept with it.
 
+The fit: the simplex (Nelder-Mead) moves the opponent's parameters with each report's fire level held, then a scan
+sets each report's level, and so on in turns.
+
 The prediction check: before it fits, calibrate predicts each report the previous calibration hasn't seen, at the
-common fire level (what the planner knows before a fight), and keeps the score in data/predictions.json and
-out/predictions.md. --holdout fits without the newest reports and predicts them, to compare models.
+common fire level and against the calibration's average opponent (its fire mix, and for "fleets" its fleets), not the
+report's own loadout or the kills of its fleets, which are known only after the fight: what the planner knows before a
+fight. It keeps the score in data/predictions.json and out/predictions.md. --holdout fits without the newest reports
+and predicts them, to compare models.
 """
 import datetime, math, multiprocessing as mp, os, re, time
 from collections import Counter
-from .data import (pos_row, write_json, read_json, parse_item, item_label, DataError, SECTIONS, parse_effects,
-                   with_enhancements, all_effect_rows, admirals_at, admiral_levels)
+from .data import (pos_row, write_json, write_text, read_json, parse_item, item_label, DataError, SECTIONS,
+                   parse_effects, with_enhancements, all_effect_rows, admirals_at, admiral_levels)
 from .state import State
 from .model import FleetSim, Battle, FleetsBattle, enemy_params, assembly, targets_of
 
@@ -753,8 +758,12 @@ def run(data, out_dir, log=print, holdout=None, model=None, workers=None):
         factors = data.settings.get('use_ship_factors', True)
         NR = 7 if factors else 2                     # the opponent, then the ship factors, in turns; without factors a restart
         for rnd in range(NR):
-            x, L = nelder_mead(F.loss, x, step=0.4 if rnd == 0 else 0.15, iters=1200 if rnd == 0 else 600, log=log)
-            x = F.fit_levels(x); L = F.loss(x)
+            # the simplex moves the opponent's parameters with each report's fire level held: the scan after it sets
+            # the levels anyway (on its grid), and a simplex of 29 dimensions instead of 14 learns slowly
+            lv = x[F.NP:]
+            xs, L = nelder_mead(lambda p: F.loss(list(p) + lv), x[:F.NP], step=0.4 if rnd == 0 else 0.15,
+                                iters=1200 if rnd == 0 else 600, log=log)
+            x = F.fit_levels(list(xs) + lv); L = F.loss(x)
             log('round %d: loss %.3f (%.0f s)' % (rnd + 1, L, time.time() - t0))
             if factors and rnd < NR - 1:
                 F.factors = F.ship_factors(x)
@@ -795,7 +804,7 @@ def run(data, out_dir, log=print, holdout=None, model=None, workers=None):
         rows = predict(data, cal, held, out_dir, log, record=False)
         os.makedirs(out_dir, exist_ok=True)
         md = os.path.join(out_dir, 'holdout_%s.md' % model)
-        open(md, 'w', encoding='utf-8').write('\n'.join(
+        write_text(md, '\n'.join(
             ['# Holdout test: the %s opponent' % model, '',
              'Fitted %s from %d reports without %s (loss %.3f, %.0f s), then those predicted at the common fire level, as '
              'the planner sees a fight before it happens.' % (cal['fitted'], len(F.obs), ', '.join(held), L, time.time() - t0), '']
@@ -805,7 +814,7 @@ def run(data, out_dir, log=print, holdout=None, model=None, workers=None):
         return dict(cal, rows=rows)
     write_json(os.path.join(data.folder, 'calibration.json'), cal)
     os.makedirs(out_dir, exist_ok=True)
-    open(os.path.join(out_dir, 'calibration.md'), 'w', encoding='utf-8').write('\n'.join(calibration_lines(F, e, levels, cal, res_all, common)))
+    write_text(os.path.join(out_dir, 'calibration.md'), '\n'.join(calibration_lines(F, e, levels, cal, res_all, common)))
     log('Wrote data/calibration.json and out/calibration.md (%.0f s).' % (time.time() - t0))
     data.calibration = cal
     return cal
@@ -924,6 +933,8 @@ def predict(data, cal, names, out_dir, log=print, record=True):
     data.calibration = cal
     model = cal['enemy'].get('model', 'pool')
     F = Fitter(data, names, model)
+    for o in F.obs:         # what the planner knows before the fight: the average opponent, not its loadout or its kills
+        o['fire_mix'] = o['foe_stats'] = None
     if data.settings.get('use_ship_factors', True):
         F.factors = dict(cal.get('ship_factors', {}))
     e = enemy_params(data, None)
@@ -954,9 +965,9 @@ def predict(data, cal, names, out_dir, log=print, record=True):
         doc['predictions'] += [r for r in rows if (r['report'], r['calibration']) not in have]
         write_json(path, doc)
         os.makedirs(out_dir, exist_ok=True)
-        open(os.path.join(out_dir, 'predictions.md'), 'w', encoding='utf-8').write('\n'.join(
+        write_text(os.path.join(out_dir, 'predictions.md'), '\n'.join(
             ['# Predictions', '', 'Each fight report as the calibration before it expected it (at the common fire level, as '
-             'the planner sees a fight): the honest test of the model. calibrate adds the reports it hasn\'t seen before it '
+             'the planner sees a fight: the average opponent, not that one\'s loadout or kills): the honest test of the model. calibrate adds the reports it hasn\'t seen before it '
              'fits them; `python nsa.py predict` does it without fitting.', ''] + prediction_lines(doc['predictions'])) + '\n')
         log('Kept in data/predictions.json; the score is in out/predictions.md.')
     return rows

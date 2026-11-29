@@ -12,13 +12,17 @@ Moves it tries:
 Every move must keep slot sizes, energy, leadership caps and the classes each admiral slot takes. With fleet_first (on
 unless false in settings.json) the fleets count in order: a move is kept when the highest-ranked fleet it changes by
 0.01% or more gains, and a fleet gains at least its min_gain (min_gain_hull_move for hull moves), whatever the fleets
-below lose; so Fleet 1 takes the items and hulls that make it stronger from Fleets 2-5. Otherwise a move is kept when the
-fleets it touches gain by fleet_weights, the touched fleet it helps most gains at least that fleet's min_gain, and, with
-protect_higher_fleets, no higher-ranked fleet loses. With protect_own_strength (on by default),
-a fleet whose own strength (its damage with the other fleets as at the start) drops while a lower-ranked fleet's rises
-needs the lower fleets to gain at least the damage it loses (Fleet 1 at 10x Fleet 2: Fleet 1 -1% needs Fleet 2 +10%),
-so Fleet 1 can't give its tanks' armor to Fleets 2-3 just because they would then soak fire for it longer. Rares last: a rare stays fitted only if
-no epic or legendary of that section and size is spare or energy is short even with a spare reactor in place of a unit.
+below lose; so Fleet 1 takes the items and hulls that make it stronger from Fleets 2-5. "Changes" counts from each
+fleet's value as last counted (State.ref, data.recount), not from the move before: changes too small to count add up,
+so Fleet 1 can't lose 0.009% a move, move after move. Otherwise a move is kept when the fleets it touches gain by
+fleet_weights, the touched fleet it helps most gains at least that fleet's min_gain, and, with protect_higher_fleets,
+no higher-ranked fleet loses. With protect_own_strength (on by default, and only with protect_higher_fleets), a fleet
+whose own strength (its damage with the other fleets as at the start) drops while a lower-ranked fleet's rises needs
+the lower fleets to gain at least the damage it loses (Fleet 1 at 10x Fleet 2: Fleet 1 -1% needs Fleet 2 +10%), so
+Fleet 1 can't give its tanks' armor to Fleets 2-3 just because they would then soak fire for it longer; it holds for
+every move and for every kick-and-climb trial. Rares last: a rare stays fitted only if no epic or legendary of that
+section and size is spare or energy is short even with a spare reactor in place of a unit. A hull brought in without
+items gets the spares that score best by their stats (as refits rank them); the fight judges the move.
 
 The ship ranking (out/ship_ranks.json) plays no part here: fittings and line-ups go by the simulated damage alone, and
 the ranking only steers which hulls upgrades levels.
@@ -31,11 +35,14 @@ a tank that lives longer also lets its fleet's damage dealers fire longer. "Best
 share of the best item of that slot size); the fight simulation judges the result like any move.
 
 hill_climb() runs until no move helps (from the current fleets that takes hours; Search.report gets the state so far
-every REPORT_EVERY s). explore() then keeps kicking the result with a few random moves and climbing again, keeping the
-best: that is the part that runs as long as you let it.
+every REPORT_EVERY s). Workers climbing from the same fleets split the first pass between them (part). explore_worker()
+then keeps kicking the result with a few random moves and climbing again, keeping the best: that is the part that runs
+as long as you let it. prune() undoes the changes that are worth little before a plan is written, as long as no fleet
+ends up its min_gain or more below the plan in all.
 """
-import random, time
-from .data import SECTIONS, SIZES, pos_row, fleet_first, fleet_weights, top_change
+import random, time, zlib
+from .data import fleet_first, fleet_weights, top_change, recount
+from .model import LRU
 
 EPS = 1e-12
 REPORT_EVERY = 300  # s: how often a climb that keeps moves sends its state so far (Search.report)
@@ -53,7 +60,7 @@ class Search:
         self.THH = {f: float(st['min_gain_hull_move'][str(f)]) for f in self.fleets}
         self.protect = st.get('protect_higher_fleets', True)
         self.own_rule = self.protect and st.get('protect_own_strength', True)
-        self._own = {}
+        self._own = LRU(40000)
         self.rares_last = st.get('rares_last', True)
         self.base = {f: max(ev.fleet_value(start, f), 1e-9) for f in self.fleets}
         self.rng = rng or random.Random(1)
@@ -67,11 +74,9 @@ class Search:
 
     def own(self, state, f):
         """Fleet f's own strength: its damage with the other fleets as at the start (cached by its line-up)."""
-        k = (f, state.lineup_sig(f))
+        k = (f, self.ev.lineup_id(state, f))
         v = self._own.get(k)
         if v is None:
-            if len(self._own) > 40000:
-                self._own.clear()
             v = self._own[k] = max(self.ev.own_value(state, f, self.start), 1e-9)
         return v
 
@@ -81,7 +86,8 @@ class Search:
     def value(self, state):
         """{fleet: value}; with protect_own_strength also 'own': {fleet: own strength}. For the state before a move (its
         own strengths are cached); after the move score() will do, _judge works them out only if it gets that far."""
-        v = {f: self.fv(state, f) for f in self.fleets}
+        self.ev.anchor(state)                 # the replays measure clearly worse moves from here (Evaluator.anchor)
+        v = self.score(state)
         if self.own_rule:
             v['own'] = self.owns(state)
         return v
@@ -90,19 +96,30 @@ class Search:
         return self.weighted(self.score(state))
 
     def score(self, state):
-        """{fleet: value}: what better() compares."""
-        return {f: self.fv(state, f) for f in self.fleets}
+        """{fleet: value}: what better() compares (one look-up of the shared fight for all fleets)."""
+        b = self.ev.battle(state)
+        return {f: b[f] for f in self.fleets}
 
     def weighted(self, sc):
         return sum(self.W[f] * sc[f] / self.base[f] for f in self.fleets)
 
     def better(self, a, b):
-        """Is score b better than score a? fleet_first: the highest-ranked fleet that moves by 0.01% or more gains;
-        otherwise the weighted sum rises by more than 1e-7."""
+        """Is score b better than a? fleet_first: the highest-ranked fleet that moves by 0.01% or more from a gains (a:
+        the values as last counted, recount(), so changes too small to count add up); otherwise the weighted sum rises
+        by more than 1e-7."""
         if self.first:
             f, d = top_change(a, b, self.base)
             return f is not None and d > 0
         return self.weighted(b) > self.weighted(a) + 1e-7
+
+    def recount(self, ref, sc):
+        """What better() compares the next score with, once sc is kept: fleet_first's reference (data.recount), else sc."""
+        return recount(ref, sc, self.base) if self.first else dict(sc)
+
+    def _kept(self, state, after):
+        """A move on state is kept, its scores `after`: fleet_first's reference counts it."""
+        if self.first:
+            state.ref = recount(state.ref or after, after, self.base)
 
     @staticmethod
     def own_lost(a, b):
@@ -121,17 +138,18 @@ class Search:
         gain and hold it to Fleet 1's min_gain). free: a spare goes in (one action, no other ship gives anything up),
         so no min_gain; a higher fleet is still protected. state: as after the move, for its own strengths (worked out
         last: they take a fight per changed fleet). Returns weighted gain if the move is kept, else None.
-        fleet_first: the highest-ranked fleet the move changes by 0.01% or more must gain, and it or a touched fleet
-        by its min_gain."""
+        fleet_first: the highest-ranked fleet the move changes by 0.01% or more from state.ref (the values as last
+        counted) must gain, and the move must give it or a touched fleet its min_gain."""
         fl = self.fleets
         if self.first:
             if not fleets:
                 return None
-            top, d = top_change({f: before[f] for f in fl}, {f: after[f] for f in fl}, self.base)
+            ref = state.ref or before
+            top, d = top_change({f: ref[f] for f in fl}, {f: after[f] for f in fl}, self.base)
             if top is None or d <= 0:
                 return None
             th = self.THH if hull else self.TH
-            if not free and d < th[top] and not any((after[f] - before[f]) / self.base[f] >= th[f] for f in fleets):
+            if not free and not any((after[f] - before[f]) / self.base[f] >= th[f] for f in set(fleets) | {top}):
                 return None
             if 'own' in before and self.own_lost(before['own'], self.owns(state)):
                 return None
@@ -150,14 +168,17 @@ class Search:
         return wg
 
     def trial_ok(self, before, after):
-        """A kick-and-climb trial is kept only if, with protect_higher_fleets, no fleet loses while a lower-ranked
-        fleet gains: the random kicks skip the per-move rule, so without this a plan could trade Fleet 3 for Fleet 4."""
-        if not self.protect or self.first:      # fleet_first: better() already ranks the fleets
-            return True
-        g = {f: self.fv(after, f) / max(self.fv(before, f), 1e-9) - 1 for f in self.fleets}
-        if any(g[f] < -LOSS_TOL and any(g[h] > 1e-6 for h in self.fleets if h > f) for f in self.fleets):
+        """A kick-and-climb trial is kept only if no fleet's own strength went to a lower-ranked one
+        (protect_own_strength: the kicks are random moves no rule judged, with fleet_first too) and, with
+        protect_higher_fleets and without fleet_first (whose better() ranks the fleets), no fleet loses while a
+        lower-ranked fleet gains: without this a plan could trade Fleet 3 for Fleet 4."""
+        if self.own_rule and self.own_lost(self.owns(before), self.owns(after)):
             return False
-        return not (self.own_rule and self.own_lost(self.owns(before), self.owns(after)))
+        if not self.protect or self.first:
+            return True
+        a, b = self.score(before), self.score(after)
+        g = {f: b[f] / max(a[f], 1e-9) - 1 for f in self.fleets}
+        return not any(g[f] < -LOSS_TOL and any(g[h] > 1e-6 for h in self.fleets if h > f) for f in self.fleets)
 
     # ---------------------------------------------------------------- helpers
     def in_fleet(self, state, ship):
@@ -199,7 +220,8 @@ class Search:
 
     # ---------------------------------------------------------------- item moves
     def item_candidates(self, state):
-        """(uid on a fleet ship, other uid) pairs and (fleet ship, key, uid for an empty slot), deduplicated."""
+        """(uid on a fleet ship, other uid) pairs and (fleet ship, key, uid for an empty slot), deduplicated: a swap of
+        two fleet ships' items comes once, not from each side."""
         by_key = {}
         for loc, uids in state.on.items():
             spare = self.spare_like(state, loc)
@@ -207,7 +229,7 @@ class Search:
                 it = state.item(u)
                 sig = ('spare' if spare else loc, it.type.name, state.ilvl[u])
                 by_key.setdefault(it.key, {}).setdefault(sig, u)
-        cands = []
+        cands, pairs = [], set()
         for ship, (f, p) in state.place.items():
             if not self.data.ships[ship].ready:
                 continue
@@ -219,8 +241,9 @@ class Search:
                     continue
                 seen.add(mine)
                 for sig, v in by_key.get(it.key, {}).items():
-                    if sig[0] == ship or sig[1:] == mine:
+                    if sig[0] == ship or sig[1:] == mine or (min(u, v), max(u, v)) in pairs:
                         continue
+                    pairs.add((min(u, v), max(u, v)))
                     cands.append(('swap', u, v))
             for key in set(state.free_slots(ship)):
                 key = tuple(key)
@@ -250,6 +273,8 @@ class Search:
                 wg = self._judge(before, after, fleets, state, free=self.spare_like(state, la) or self.spare_like(state, lb))
             if wg is None or not apply:
                 state.swap_items(a, b)
+            else:
+                self._kept(state, after)
             return wg
         if c[0] == 'fill':
             _, ship, v = c
@@ -267,6 +292,8 @@ class Search:
                 wg = self._judge(before, after, fleets, state, free=self.spare_like(state, src))
             if wg is None or not apply:
                 state.move_item(v, src)
+            else:
+                self._kept(state, after)
             return wg
 
     # ---------------------------------------------------------------- hull moves
@@ -357,10 +384,13 @@ class Search:
                 state.place[n] = v
 
     def _fill_from_spares(self, state, ship):
-        """Greedy: for each free slot the spare that helps the ship's fleet most (non-rares first)."""
+        """Greedy: for each free slot the spare that scores best by its stats (non-rares first; each stat as a share of
+        the best item of that slot type, as refits rank them), so bringing a hull in takes one fight, not one per spare
+        and slot. Wafers last and by the fight: their worth hangs on the guns, and there are few of them."""
         moved = []
         f = state.place[ship][0]
-        for key in sorted(state.free_slots(ship), key=lambda k: k[0] == 'Wafer'):   # wafers last: their worth hangs on the guns
+        score = self._item_scores(state)
+        for key in sorted(state.free_slots(ship), key=lambda k: k[0] == 'Wafer'):
             key = tuple(key)
             best = None
             seen = set()
@@ -375,7 +405,8 @@ class Search:
                     seen.add(sig)
                     state.move_item(v, ship)
                     if state.energy(ship) >= 0:
-                        val = (0 if it.rare else 1, self.fv(state, f), it.type.score or 0)
+                        worth = self.fv(state, f) if key[0] == 'Wafer' else score.get(v, 0.0)
+                        val = (0 if it.rare else 1, worth, it.type.score or 0)
                         if best is None or val > best[0]:
                             best = (val, v, loc)
                     state.move_item(v, loc)
@@ -389,12 +420,14 @@ class Search:
         rec = self._hull_apply(state, c)
         if rec is None:
             return None
-        fl = rec[3]
-        if any(self.rare_violation(state, n) for n, _ in [(x, 0) for f in fl for x, _ in state.fleet(f)]):
+        if any(self.rare_violation(state, x) for f in rec[3] for x, _ in state.fleet(f)):
             self._undo_hull(state, rec); return None
-        wg = self._judge(snap, self.score(state), rec[3], state, hull=True)
+        after = self.score(state)
+        wg = self._judge(snap, after, rec[3], state, hull=True)
         if wg is None or not apply:
             self._undo_hull(state, rec)
+        else:
+            self._kept(state, after)
         return wg
 
     # ---------------------------------------------------------------- passes
@@ -489,9 +522,7 @@ class Search:
         score = self._item_scores(state)
         donors = {}
         for loc, uids in state.on.items():
-            rank = 99 if self.spare_like(state, loc) else state.place[loc][0] if loc in state.place else None
-            if rank is None:
-                continue
+            rank = 99 if self.spare_like(state, loc) else state.place[loc][0]
             for u in uids:
                 if state.item(u).type.section != 'Wafer':
                     donors.setdefault(state.item(u).key, []).append((score.get(u, 0.0), rank, u))
@@ -565,6 +596,8 @@ class Search:
         wg = self._judge(before, after, fleets, state, free=free)
         if wg is None or not apply:
             self._refit_undo(state, done)
+        else:
+            self._kept(state, after)
         return wg, raw
 
     def refit_pass(self, state, deadline=None, log=None):
@@ -604,31 +637,36 @@ class Search:
             self._reported = time.time()
             self.report(state)
 
-    def hill_climb(self, state, deadline=None, log=None, hulls=True, refits=True):
+    def hill_climb(self, state, deadline=None, log=None, hulls=True, refits=True, part=None):
         """First-improvement passes over all moves in random order until a pass keeps nothing; then the refits, and
-        on again while they find something."""
+        on again while they find something. part (i, n): the first pass tries only the i-th of n shares of the moves
+        (by a fixed hash), so n workers climbing from the same fleets split that pass instead of each making all of it;
+        the passes after it try every move."""
+        if self.first and state.ref is None:
+            state.ref = self.score(state)
         while True:
-            if self._climb(state, deadline, log, hulls) == 0 and not (refits and self.refit_pass(state, deadline, log)):
-                return 0
+            if self._climb(state, deadline, log, hulls, part) == 0 and not (refits and self.refit_pass(state, deadline, log)):
+                return
+            part = None
             if deadline and time.time() > deadline:
-                return 0
+                return
 
-    def _climb(self, state, deadline=None, log=None, hulls=True):
-        """First-improvement passes over all moves in random order until a pass keeps nothing."""
+    def _climb(self, state, deadline=None, log=None, hulls=True, part=None):
+        """First-improvement passes over all moves in random order until a pass of all of them keeps nothing (part:
+        the first pass tries only its share, see hill_climb). Returns the moves kept in the pass a deadline stopped."""
         while True:
             kept = 0
             cands = self.item_candidates(state)
             if hulls:
                 cands += self.hull_candidates(state)
+            if part:
+                cands = [c for c in cands if zlib.crc32(repr(c).encode()) % part[1] == part[0]]
             self.rng.shuffle(cands)
             cands.sort(key=lambda c: c[0] != 'fill')    # empty slots first: a pass takes minutes, fills are cheap wins
             for c in cands:
                 if deadline and time.time() > deadline:
                     return kept
                 if c[0] in ('swap', 'fill'):
-                    # a candidate may be stale after earlier moves in this pass
-                    if c[0] == 'swap' and (c[1] not in state.loc or c[2] not in state.loc):
-                        continue
                     wg = self.try_item(state, c)
                 else:
                     if c[0] in ('hswap', 'hmove') and c[1] not in state.place:
@@ -643,8 +681,9 @@ class Search:
                     if log:
                         log('  %+.4f %s' % (wg, describe(state, c)))
                     self._progress(state)
-            if kept == 0:
+            if kept == 0 and not part:
                 return 0
+            part = None
 
     def kick(self, state, n=3):
         """n random allowed moves, whatever they do to the score."""
@@ -675,8 +714,11 @@ class Search:
         return done
 
     def prune(self, state, log=None):
-        """Undo changes against the start that are worth less than the fleet's min_gain, to keep the move list short."""
+        """Undo changes against the start that are worth little, to keep the move list short: each goes back if, with
+        every change undone so far, no fleet ends up its min_gain (min_gain_hull_move for a hull move) or more below the
+        plan. Judged against the plan, not the step before, so the undos together cost no fleet more than that."""
         start = self.start
+        plan = self.score(state)
         while True:
             reverted = False
             changed = [u for u in state.loc if state.loc[u] != start.loc[u]]
@@ -696,7 +738,7 @@ class Search:
                 if not cand and home != 'spare' and self.fits(state, home, key):
                     moves.append(('back', u, home))
                 for m in moves:
-                    if self._revert_if_cheap(state, m):
+                    if self._revert_if_cheap(state, m, plan):
                         reverted = True; break
             for n in list(state.place):
                 a, b = start.place.get(n), state.place.get(n)
@@ -704,45 +746,32 @@ class Search:
                     continue
                 occ = [m for m, q in state.fleet(a[0]) if q == a[1]]
                 c = ('hswap', n, occ[0]) if occ else ('hmove', n, a[0], a[1])
-                snap = {f: self.fv(state, f) for f in self.fleets}
                 rec = self._hull_apply(state, c)
                 if rec is None:
                     continue
-                fl = rec[3]
-                if self.first:
-                    top, d = top_change(snap, self.score(state), self.base)
-                    cheap = top is None or d >= -self.THH[top]
-                else:
-                    loss = sum(self.W[f] * (snap[f] - self.fv(state, f)) / self.base[f] for f in self.fleets)
-                    cheap = loss <= min(self.W[f] * self.THH[f] for f in fl)
-                if cheap and not any(self.rare_violation(state, x) for f in fl for x, _ in state.fleet(f)):
+                if self._cheap(plan, self.score(state), hull=True) and \
+                        not any(self.rare_violation(state, x) for f in rec[3] for x, _ in state.fleet(f)):
                     reverted = True
                 else:
                     self._undo_hull(state, rec)
             if not reverted:
                 return
 
-    def _revert_if_cheap(self, state, m):
+    def _cheap(self, plan, after, hull=False):
+        """No fleet its min_gain (min_gain_hull_move for a hull) or more below the plan: the undos so far are cheap."""
+        th = self.THH if hull else self.TH
+        return all((after[f] - plan[f]) / self.base[f] > -th[f] for f in self.fleets)
+
+    def _revert_if_cheap(self, state, m, plan):
         locs = [state.loc[m[1]], m[2] if m[0] == 'back' else state.loc[m[2]]]
-        fleets = {state.place[l][0] for l in locs if l in state.place}
-        before = self.score(state)
         src = state.loc[m[1]]
         if m[0] == 'swap':
             state.swap_items(m[1], m[2])
         else:
             state.move_item(m[1], m[2])
         ok = all(self.energy_ok(state, l) for l in locs if l != 'spare') and not any(self.rare_violation(state, l) for l in locs if l != 'spare')
-        if ok:
-            after = self.score(state)
-            if self.first:
-                top, d = top_change(before, after, self.base)
-                if top is None or d >= -self.TH[top]:
-                    return True
-            else:
-                loss = sum(self.W[f] * (before[f] - after[f]) / self.base[f] for f in self.fleets)
-                lim = min((self.W[f] * self.TH[f] for f in fleets), default=0.0)
-                if loss <= lim:
-                    return True
+        if ok and self._cheap(plan, self.score(state)):
+            return True
         if m[0] == 'swap':
             state.swap_items(m[1], m[2])
         else:
@@ -770,9 +799,10 @@ def describe(state, c):
 
 
 # ---------------------------------------------------------------- worker for the continuous search
-def explore_worker(folder, seed, start_dump, minutes, q):
+def explore_worker(folder, seed, start_dump, minutes, q, part=None):
     """Runs in its own process: climb, then kick-and-climb until time is up, reporting every new best. The first climb
-    from the current fleets takes hours (each pass judges every move), so it sends its state every REPORT_EVERY s."""
+    from the current fleets takes hours (each pass judges every move), so it sends its state every REPORT_EVERY s.
+    part (i, n): this worker's share of the first climb's first pass (Search.hill_climb)."""
     from .data import Data
     from .state import State
     from .model import Evaluator
@@ -786,7 +816,7 @@ def explore_worker(folder, seed, start_dump, minutes, q):
     deadline = time.time() + minutes * 60 if minutes else None
     s.enforce_rares(cur)
     s.report = lambda st: q.put(('best', seed, s.score(st), dump(st)))
-    s.hill_climb(cur, deadline)
+    s.hill_climb(cur, deadline, part=part)
     s.report = None
     best = cur.copy(); best_sc = s.score(best)
     q.put(('best', seed, best_sc, dump(best)))
@@ -794,16 +824,21 @@ def explore_worker(folder, seed, start_dump, minutes, q):
         trial = best.copy()
         s.kick(trial, n=s.rng.randint(2, 5))
         s.enforce_rares(trial)
+        trial.ref = None                        # the kicked fleets climb from their own values; best's judge the result
         s.hill_climb(trial, deadline)
         sc = s.score(trial)
-        if s.better(best_sc, sc) and s.trial_ok(best, trial):
+        ref = best.ref or best_sc
+        if s.better(ref, sc) and s.trial_ok(best, trial):
+            trial.ref = s.recount(ref, sc)
             best, best_sc = trial, sc
             q.put(('best', seed, best_sc, dump(best)))
         q.put(('tick', seed, best_sc, None))
 
 
 def dump(state):
-    return {'loc': state.loc, 'place': state.place, 'level': state.level, 'ilvl': state.ilvl}
+    """The state as plain dicts, copied: a multiprocessing Queue pickles what it is given later, on its own thread,
+    while the climb goes on changing the state (a report could hold a move that was being tried)."""
+    return {'loc': dict(state.loc), 'place': dict(state.place), 'level': dict(state.level), 'ilvl': dict(state.ilvl)}
 
 
 def load_dump(state, d):

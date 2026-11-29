@@ -2,7 +2,6 @@
 import os, re, time
 from collections import OrderedDict
 from .data import write_json, item_label, SECTIONS, pos_row
-from .model import FleetSim
 from . import upgrades as U
 
 
@@ -142,14 +141,18 @@ def _where(x):
 
 def plan_markdown(data, ev, search, start, end, title='Fleet plan', extra=None):
     ins, outs, hull = diff(start, end)
-    L = ['# %s' % title, '', 'Made %s. Calibration: %s.' % (time.strftime('%Y-%m-%d %H:%M'),
-                                                         data.calibration['fitted'] if data.calibration else 'none (settings.json only)'), '']
+    against = ('Scored by replays against %s (data/duel.json fitted %s)' % (', '.join(ev.replay.names), ev.replay.fitted)
+               if ev.replay else 'Calibration: %s' % (data.calibration['fitted'] if data.calibration else 'none (settings.json only)'))
+    L = ['# %s' % title, '', 'Made %s. %s.' % (time.strftime('%Y-%m-%d %H:%M'), against), '']
     L += ['| Fleet | Now | With this plan | Change |', '| --- | --- | --- | --- |']
     for f in search.fleets:
         a, b = ev.fleet_value(start, f), ev.fleet_value(end, f)
         L.append('| %d | %s | %s | %+.2f%% |' % (f, _k(a), _k(b), (b / a - 1) * 100 if a else 0))
-    L += ['', 'The values are damage dealt before the fleet is wiped out, averaged over the opponent scenarios in settings.json; '
-              'only the change between columns means much.', '']
+    L += ['', ('The values are each fleet\'s damage in the replays against those opponents, ship against ship (in a fight won, '
+               'times 240 s / its length: a sooner win counts more), averaged over them and the scenarios in settings.json; '
+               if ev.replay else
+               'The values are damage dealt before the fleet is wiped out, averaged over the opponent scenarios in settings.json; ')
+              + 'only the change between columns means much.', '']
     if hull:
         L += ['## Hull moves', '']
         for n, a, b in hull:

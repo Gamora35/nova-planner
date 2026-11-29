@@ -11,11 +11,11 @@ from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json, SECTIONS as ALL_SECTIONS
-
-SECTIONS = tuple(s for s in ALL_SECTIONS if s != 'Wafer')     # wafers: no levels, no promotions
+from nsalib.data import Data, read_json, write_text, SECTIONS as ALL_SECTIONS
 from nsalib.state import State
 from nsalib.upgrades import kind
+
+SECTIONS = tuple(s for s in ALL_SECTIONS if s != 'Wafer')     # wafers: no levels, no promotions
 
 GUN = {'kin': 'Kinetic', 'beam': 'Laser', 'mis': 'Missile'}
 KIND = {'engine': 'Engines', 'armor': 'Armor plates', 'wr': 'Resistance plates', 'shd': 'Shield generators',
@@ -97,7 +97,7 @@ def main():
         L.append('')
     p = os.path.join(HERE, 'out', 'items_overview.md')
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    open(p, 'w', encoding='utf-8').write('\n'.join(L))
+    write_text(p, '\n'.join(L))
     print('Wrote %s' % p)
 
 

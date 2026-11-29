@@ -4,13 +4,13 @@ import argparse, json, multiprocessing as mp, os, queue, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, DataError, write_json, item_label, RESEARCH_STATS, Research, weights_text
+from nsalib.data import Data, DataError, read_json, write_json, write_text, item_label, RESEARCH_STATS, Research, weights_text
 from nsalib.state import State
 from nsalib.model import our_strength, Evaluator
 from nsalib.search import Search, explore_worker, load_dump, dump
 from nsalib import report, upgrades, calibrate, admirals as admiral_plan, research_order
 from nsalib import readouts as RO
-from nsalib import names, vcs
+from nsalib import names, vcs, duel
 
 DATA = os.path.join(HERE, 'data')
 OUT = os.path.join(HERE, 'out')
@@ -43,6 +43,13 @@ def confirm(args, what='these changes'):
 def step_words():
     """The command line, for the step's git commit: "apply-upgrades 1-5"."""
     return ' '.join(a if ' ' not in a else '"%s"' % a for a in sys.argv[1:] if a not in ('-y', '--yes', '--no-commit'))
+
+
+def stamp_before(d):
+    """Before a command changes what fight reports and readouts don't keep themselves (line-ups, enhancements, admiral
+    levels): the reports without a setup and the new readouts get the data as it is now, as they were fought and read."""
+    calibrate.stamp_setups(d, State(d))
+    RO.stamp(d)
 
 
 WORDS = {'armor_pct': 'armor', 'shd_pct': 'shield', 'res_pct': 'resistance', 'hp_pct': 'HP', 'acu': 'accuracy', 'evd': 'evasion',
@@ -82,6 +89,10 @@ def admiral_lines(d):
 
 def cmd_check(args):
     d = load(args)
+    if RO.to_stamp(d):                         # new readouts: keep what they were read with, as calibrate keeps setups
+        step = vcs.Step(args, step_words(), [os.path.join(args.data, 'readouts.json')])
+        RO.stamp(d)
+        step.done()
     st = State(d)
     pr = st.problems()
     print('Data in %s: %d ships, %d items (%d spare), %d blueprint items you can make, %d effects, %d fight reports, '
@@ -100,7 +111,8 @@ def cmd_check(args):
     if not d.readouts:
         return
     print('\nModel against readouts.json (model/shown, and how far outside the shown value):')
-    n_ok = n_close = 0
+    n_ok = n_close = n_cmp = 0
+    undated = []
     for r in d.readouts:
         n = r['ship']
         if n not in d.ships:
@@ -109,6 +121,9 @@ def cmd_check(args):
             continue
         if not d.ships[n].ready:
             print('  %-26s not ready' % n); continue
+        if not r.get('date') and not args.undated:
+            undated.append(n); continue
+        n_cmp += 1
         v, t, diff, a = RO.compare(d, r)
         mine = sorted(st.items_sig(n))
         theirs = sorted((ty.name, lv) for ty, lv in RO.items_of(d, r))
@@ -119,8 +134,13 @@ def cmd_check(args):
             n_close += 1
         if (diff and (args.all or max(x[3] for x in diff) > args.close)) or note:
             print('  %-26s %s%s' % (n, '  '.join('%s %s/%s %.2f%%' % (k, m, w, g * 100) for k, m, w, g in diff) or 'matches', note))
-    print('  %d of %d readouts match exactly, %d more within %.1f%% (one display step or so)%s.' % (
-        n_ok, len(d.readouts), n_close, args.close * 100, '' if args.all else '; --all lists those too'))
+    if n_cmp:
+        print('  %d of %d readouts match exactly, %d more within %.1f%% (one display step or so)%s.' % (
+            n_ok, n_cmp, n_close, args.close * 100, '' if args.all else '; --all lists those too'))
+    if undated:
+        print('  %d readouts without a "date", not compared: they don\'t keep the research, enhancements and admiral '
+              'rows they were read with, which have changed since (--undated compares them with today\'s anyway). '
+              'Retake them, with the day: %s.' % (len(undated), ', '.join(dict.fromkeys(undated))))
 
 
 def pct(k, v):
@@ -176,7 +196,7 @@ def cmd_admirals_upgrade(args):
         p = os.path.join(args.out, 'plan.json')
         if not os.path.exists(p):
             sys.exit('No %s yet: run optimize first, or leave out --from-plan.' % p)
-        load_dump(st, json.load(open(p)))
+        load_dump(st, read_json(p))
     by_name = {}
     for f, adm in d.admirals.items():
         by_name[adm['admiral'].lower()] = f
@@ -233,7 +253,7 @@ def cmd_admirals_upgrade(args):
     path = os.path.join(args.out, 'admiral_upgrades.md')
     old = os.path.join(args.out, 'admiral_upgrades.json')
     if os.path.exists(old):                 # a list nobody applied: keep it, its lines may be done in the game already
-        prev = json.load(open(old, encoding='utf-8'))
+        prev = read_json(old)
         open_lines = [str(x['n']) for x in prev.get('lines', []) if not x.get('applied')]
         if open_lines:
             for ext in ('md', 'json'):
@@ -243,7 +263,7 @@ def cmd_admirals_upgrade(args):
             print('The previous list (%s) has lines not applied: %s. Kept as admiral_upgrades.prev.md; if you did them in '
                   'the game, apply them with "python nsa.py apply-admirals <numbers> --prev" and run this again.'
                   % (prev.get('made', '?'), ', '.join(open_lines)))
-    open(path, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    write_text(path, '\n'.join(L) + '\n')
     for x in lines:
         x['gain'] = round(x['gain'], 9)
     write_json(os.path.join(args.out, 'admiral_upgrades.json'),
@@ -257,7 +277,6 @@ def cmd_apply_admirals(args):
     """Write lines of out/admiral_upgrades.json that you've done in the game into data/admirals.json: the skill or row
     level, and the admiral's memory packs left after it."""
     from nsalib.edit import parse_lines
-    from nsalib.data import read_json
     path = os.path.join(args.out, 'admiral_upgrades.prev.json' if args.prev else 'admiral_upgrades.json')
     if not os.path.exists(path):
         sys.exit('No %s: run "python nsa.py admirals-upgrade ..." first (the same packs give the same list again).' % path)
@@ -311,6 +330,7 @@ def cmd_apply_admirals(args):
         print('Not applied: %s.' % ', '.join(map(str, failed)))
     if done and confirm(args, 'these into data/admirals.json'):
         step = vcs.Step(args, step_words())
+        stamp_before(load(args))
         write_json(ap, adoc)
         stamp = time.strftime('%Y-%m-%d %H:%M')
         for L in done:
@@ -325,7 +345,6 @@ def cmd_apply_computers(args):
     """Write steps of out/computer_plan.json that you've done in the game into data/: the enhancement switched on in
     ships.json (and out/plan_ships.json), the computers it took off computers.json, the spare hulls it destroyed."""
     from nsalib.edit import parse_lines
-    from nsalib.data import read_json
     path = os.path.join(args.out, 'computer_plan.json')
     if not os.path.exists(path):
         sys.exit('No %s: run "python computer_plan.py" first.' % path)
@@ -383,9 +402,11 @@ def cmd_apply_computers(args):
         print('Not applied: %s.' % ', '.join(map(str, failed)))
     if done and confirm(args, 'these into data/ships.json and computers.json'):
         step = vcs.Step(args, step_words())
+        d = load(args)
+        stamp_before(d)
         items = read_json(ip)
         if gone:
-            dismantle(load(args), sdoc, items, gone, destroy=True)
+            dismantle(d, sdoc, items, gone, destroy=True)
             if pdoc:
                 for r in pdoc['ships']:
                     if r['name'] in gone:
@@ -411,7 +432,7 @@ def cmd_research_order(args):
         p = os.path.join(args.out, 'plan.json')
         if not os.path.exists(p):
             sys.exit('No %s yet: run optimize first, or leave out --from-plan.' % p)
-        load_dump(st, json.load(open(p)))
+        load_dump(st, read_json(p))
     print('Ordering research levels...')
     try:
         picks, now, apart = research_order.plan(d, st, args.steps, log=print)
@@ -449,7 +470,7 @@ def cmd_research_order(args):
         L += ['', '## Not in the order', ''] + ['- %s: %s' % x for x in apart]
     os.makedirs(args.out, exist_ok=True)
     md = os.path.join(args.out, 'research_order.md')
-    open(md, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    write_text(md, '\n'.join(L) + '\n')
     for a, b, k in research_order.merge(picks)[:10]:
         print('  %s %d → %d (%s), weighted total %s' % (a['name'], a['frm'], b['to'], txt(a['stat'], a['value_from'], b['value_to']), pc(b['total'])))
     print('Wrote %s (%d levels).' % (md, len(picks)))
@@ -461,16 +482,21 @@ def cmd_simulate(args):
     ev = Evaluator(d)
     for k, sc in enumerate(ev.scen):
         fl = ev.fleets_in(k)
+        who = 'all fleets' if len(fl) == len(d.admirals) else 'Fleets ' + ', '.join(map(str, fl))
+        if ev.replay:
+            print('%s (weight %.2g): %s against each of %s, ship against ship (as many of its strongest fleets): each '
+                  'fleet\'s damage, in a win times 240 s / the fight\'s length.' % (sc['name'], ev.wts[k], who, ', '.join(ev.replay.names)))
+            continue
         print('%s (weight %.2g): %s against one opponent of %.2fM strength (%.2g x yours), its fire not wearing down: '
               'each fleet\'s damage before it falls.' % (
-                  sc['name'], ev.wts[k], 'all fleets' if len(fl) == len(d.admirals) else 'Fleets ' + ', '.join(map(str, fl)),
-                  ev.foes[k]['strength'] / 1e6, ev.foes[k]['strength'] / our_strength(d)))
+                  sc['name'], ev.wts[k], who, ev.foes[k]['strength'] / 1e6, ev.foes[k]['strength'] / our_strength(d)))
     for f in sorted(d.admirals):
         if args.fleet and f != args.fleet:
             continue
         v, det = ev.fleet_value(st, f, detail=True)
         print('\nFleet %d (%s): %s' % (f, d.admirals[f]['admiral'], ', '.join('%s %.3gM damage, %s' % (
-            nm, r['damage'] / 1e6, 'still there at the end (%.0f s)' % max(r['life']) if any(sim.alive) else 'wiped at %.0f s' % max(r['life']))
+            nm, r['damage'] / 1e6, 'still there at the end (%.0f s)' % max(r['life']) if r.get('alive', any(sim.alive))
+            else 'wiped at %.0f s' % max(r['life']))
             for nm, sim, r in det)))
         for line in report.fleet_table(d, ev, st, f):
             print(line)
@@ -493,6 +519,70 @@ def cmd_predict(args):
     step.done()
 
 
+def cmd_replay(args):
+    """The fight reports with the opponent's loadout fought again ship against ship (nsalib/duel.py), against what
+    happened; --fit first fits the rules the reports can't show to them (data/duel.json)."""
+    d = load(args)
+    reps = duel.with_loadout(d)
+    if not reps:
+        sys.exit('No fight report has a loadout (data/fights/loadouts/<report>.json): see README.md, "fights/loadouts".')
+    step = None
+    if args.fit:
+        step = vcs.Step(args, step_words(), [duel.rules_path(d)])
+        print('Fitting the rules to %d reports (%s), a few minutes...' % (len(reps), ', '.join(r['name'] for r in reps)))
+        rules, L = duel.fit(d, log=lambda m: print(m) if args.verbose else None, workers=args.workers)
+        write_json(duel.rules_path(d), {
+            '_note': 'nsa.py replay --fit: the rules of the ship-against-ship replays (nsalib/duel.py) fitted to the reports '
+                     'with a loadout. k_ours, k_theirs: each side\'s fire against what its ships show (the opponent\'s '
+                     'research and admirals against ours); front, main, rear: the split of a fleet\'s incoming fire by row '
+                     '(the flagship the rest); armor_k, res_hull_k: the constants of armor/(k + armor) and '
+                     'resistance/(k + resistance) against hull damage; hit_base: the hit chance at accuracy = evasion.',
+            'fitted': time.strftime('%Y-%m-%d %H:%M'), 'reports': [r['name'] for r in reps], 'loss': round(L, 4),
+            'rules': {k: round(v, 4) for k, v in rules.items()}})
+        print('Loss %.3f; kept in data/duel.json.' % L)
+    r = duel.rules_of(d)
+    fitted = os.path.exists(duel.rules_path(d))
+    L = ['# Fight replays, ship against ship', '',
+         'Each report with the opponent\'s loadout fought again: our fleets as fought (its setup), the opponent\'s ships '
+         'rebuilt from its loadout (bare screen values times its hull\'s research, ours standing in for theirs, the '
+         'breakthrough of its level and its enhancements by its stars). Each fleet\'s fire spreads evenly over the other '
+         'side\'s living fleets, the expected value of the game\'s random pick each round. "Real" is the report, '
+         '"model" the replay; damage is each fleet\'s total, life when its last ship fell (+: still there at the end).', '',
+         'Rules: %s%s.' % (', '.join('%s %.3g' % (k, v) for k, v in sorted(r.items())),
+                           ' (data/duel.json, fitted to these same reports: in-sample)' if fitted else
+                           ' (the game mechanics tab, not fitted: `python nsa.py replay --fit`)'), '']
+    for rep in reps:
+        x = duel.Replay(d, rep)
+        res = x.run(r)
+        T = rep['duration_s']
+        head = '| | Result | End | Their strength destroyed | ' + ' | '.join('Fleet %d' % f for f in sorted(res['ours'])) + ' |'
+        fl = lambda dmg, life, alive: '%.2fM, %.0f s%s' % (dmg / 1e6, life, '+' if alive else '')
+        real = '| Real | %s | %d s | %.0f%% | ' % (rep['result'], T, rep['opponent_lost'] / rep['opponent_strength'] * 100) + \
+            ' | '.join(fl(rep['fleets'][str(f)]['damage'], rep['fleets'][str(f)]['life'], rep['fleets'][str(f)].get('alive'))
+                       for f in sorted(res['ours'])) + ' |'
+        model = '| Model | %s | %.0f s | %.0f%% | ' % ('victory' if res['won'] else 'defeat' if res['lost'] else 'time out (defeat)',
+                                                    res['end'], res['their_lost'] * 100) + \
+            ' | '.join('%s (%+.0f%%)' % (fl(m['damage'], m['life'], m['alive']), (m['damage'] / rep['fleets'][str(f)]['damage'] - 1) * 100)
+                       for f, m in sorted(res['ours'].items())) + ' |'
+        L += ['## %s' % rep['name'], '', head, '|' + ' :- |' * (4 + len(res['ours'])), real, model]
+        if args.mc:
+            runs = [x.run(r, mc=True, seed=k) for k in range(args.mc)]
+            f1 = sorted(m['ours'][1]['damage'] for m in runs)
+            L += ['', '%d model runs with a random target fleet each round, as the game picks: won %d, Fleet 1 damage '
+                  '%.2fM-%.2fM (the middle 80%%).' % (args.mc, sum(m['won'] for m in runs), f1[len(f1) // 10] / 1e6,
+                                                        f1[len(f1) - 1 - len(f1) // 10] / 1e6)]
+        L += ['', 'Loss %.3f.' % x.loss(res), '']
+        print('%s: real %s at %d s, %.0f%% destroyed | model %s at %.0f s, %.0f%% | Fleet 1 damage real %.2fM, model %.2fM' % (
+            rep['name'], rep['result'], T, rep['opponent_lost'] / rep['opponent_strength'] * 100,
+            'victory' if res['won'] else 'defeat' if res['lost'] else 'time out', res['end'], res['their_lost'] * 100,
+            rep['fleets']['1']['damage'] / 1e6, res['ours'][1]['damage'] / 1e6))
+    os.makedirs(args.out, exist_ok=True)
+    write_text(os.path.join(args.out, 'replays.md'), '\n'.join(L) + '\n')
+    print('Wrote %s.' % os.path.join(args.out, 'replays.md'))
+    if step:
+        step.done()
+
+
 def fit_files(args):
     """What calibrate and predict write: the calibration, the predictions and the fight reports' setups."""
     return [os.path.join(args.data, f) for f in ('calibration.json', 'predictions.json', 'fights')] + \
@@ -504,7 +594,7 @@ def cmd_undo(args):
     top = vcs.root(args.data)
     if not top:
         sys.exit('%s is not in a git repository: nothing to undo.' % args.data)
-    last = vcs.last_step(top, [os.path.relpath(p, top) for p in (args.data, args.out)])
+    last = vcs.last_step(top, [r for r in (vcs.rel(top, p) for p in (args.data, args.out)) if r])
     if not last:
         sys.exit('The last change to data/ and out/ is not a step of nsa.py, or it was undone already. "git log '
                  '--oneline" lists the commits; "git revert <hash>" takes back any one of them.')
@@ -526,7 +616,6 @@ def cmd_undo(args):
 def cmd_status(args):
     """What is waiting: lists with lines not applied, a plan not applied, fight reports the calibration hasn't seen,
     changes git doesn't have yet."""
-    from nsalib.data import read_json
     from nsalib.report import _numbers
     d = load(args)
     pr = State(d).problems()
@@ -566,14 +655,18 @@ def cmd_status(args):
         if open_:
             waiting.append('out/%s (made %s): lines %s not applied: the ones you\'ve done, python nsa.py %s <numbers>' % (
                 f.replace('.json', '.md'), doc.get('made', '?'), _numbers(open_), cmd))
+    undated = [r['ship'] for r in d.readouts if not r.get('date') and r.get('ship') in d.ships and not d.ships[r['ship']].destroyed]
+    if undated:
+        waiting.append('data/readouts.json: %d readouts without a date, which check leaves out: retake them, with the day '
+                       '(README, "readouts.json")' % len(undated))
     print('Waiting:' if waiting else 'Waiting: nothing; every list in out/ is applied.')
     for w in waiting:
         print('  ' + w)
     top = vcs.root(args.data)
     if not top:
         print('git: %s is not in a repository.' % args.data); return
-    rel = [os.path.relpath(p, top) for p in (args.data, args.out)]
-    ch = vcs.pending(top, rel)
+    rel = [vcs.rel(top, p) for p in (args.data, args.out)]
+    ch = vcs.pending(top, [r for r in rel if r])
     data_ch = [c for c in ch if c.startswith(rel[0] + '/')]
     out_ch = [c for c in ch if not c.startswith(rel[0] + '/')]
     if data_ch:
@@ -592,7 +685,7 @@ def cmd_status(args):
 def load_ranks(out):
     """Hull standings from out/ship_ranks.json (python rank_ships.py), or None."""
     p = os.path.join(out, 'ship_ranks.json')
-    return json.load(open(p, encoding='utf-8'))['hulls'] if os.path.exists(p) else None
+    return read_json(p)['hulls'] if os.path.exists(p) else None
 
 
 def write_plan(d, ev, start, best, out, title='Fleet plan'):
@@ -600,9 +693,10 @@ def write_plan(d, ev, start, best, out, title='Fleet plan'):
     s.prune(best)
     os.makedirs(out, exist_ok=True)
     md = report.plan_markdown(d, ev, s, start, best, title)
-    open(os.path.join(out, 'plan.md'), 'w', encoding='utf-8').write(md)
+    write_text(os.path.join(out, 'plan.md'), md)
     report.write_state_files(d, best, out, 'plan_')
-    json.dump(dump(best), open(os.path.join(out, 'plan.json'), 'w'))
+    with open(os.path.join(out, 'plan.json'), 'w', encoding='utf-8') as f:
+        json.dump(dump(best), f)
     write_json(os.path.join(out, 'plan_moves.json'),
                dict({'_note': 'The moves of plan.md, for "python nsa.py apply-plan": it makes them on the data as it is then. '
                               'applied: when apply-plan wrote them.', 'made': time.strftime('%Y-%m-%d %H:%M')},
@@ -633,10 +727,11 @@ def cmd_optimize(args):
             os.path.join(args.out, 'plan.md')))
         t0 = time.time(); mt = data_mtime(args.data)
         best_sc, best = s0.score(start), None
-        base_sc = best_sc
+        base_sc = ref = best_sc                 # ref: what the next plan is compared with (Search.recount)
         ctx = mp.get_context('spawn')
         q = ctx.Queue()
-        procs = [ctx.Process(target=explore_worker, args=(args.data, 1000 + i, None, args.minutes, q), daemon=True)
+        procs = [ctx.Process(target=explore_worker, daemon=True,
+                             args=(args.data, 1000 + i, None, args.minutes, q, (i, args.workers) if args.workers > 1 else None))
                  for i in range(args.workers)]
         for p in procs:
             p.start()
@@ -647,8 +742,8 @@ def cmd_optimize(args):
                     kind, seed, obj, dmp = q.get(timeout=2)
                 except queue.Empty:
                     kind = None
-                if kind == 'best' and s0.better(best_sc, obj):
-                    best_sc = obj
+                if kind == 'best' and s0.better(ref, obj):
+                    best_sc, ref = obj, s0.recount(ref, obj)
                     best = start.copy(); load_dump(best, dmp)
                     o = write_plan(d, ev, start, best, args.out)
                     gains = ', '.join('F%d %+.2f%%' % (f, (ev.fleet_value(best, f) / s0.base[f] - 1) * 100) for f in s0.fleets)
@@ -678,7 +773,6 @@ def cmd_upgrades(args):
     st = State(d)
     before, shown, old = [], [], None
     if args.redo_from:
-        from nsalib.data import read_json
         jp = os.path.join(args.out, 'upgrades.json')
         if not os.path.exists(jp):
             sys.exit('No %s to plan again from.' % jp)
@@ -691,7 +785,7 @@ def cmd_upgrades(args):
         p = os.path.join(args.out, 'plan.json')
         if not os.path.exists(p):
             sys.exit('No %s yet: run optimize first, or leave out --from-plan.' % p)
-        load_dump(st, json.load(open(p)))
+        load_dump(st, read_json(p))
     ev = Evaluator(d)
     budget = {r: getattr(args, r) for r in upgrades.RES if getattr(args, r) is not None}
     if old and not budget:
@@ -715,7 +809,9 @@ def cmd_upgrades(args):
             if not L.get('applied') and not upgrades.replay(d, st, L):
                 sys.exit('Line %d: %s has no %s %d now: apply-upgrades the lines you have done, or plan again '
                          'without --redo-from.' % (L['n'], L['ship'], L['item'], L['from']))
-        shown = report.still_listed(d, open(md, encoding='utf-8').read(), before) if os.path.exists(md) else []
+        if os.path.exists(md):
+            with open(md, encoding='utf-8') as f:
+                shown = report.still_listed(d, f.read(), before)
         print('Keeping lines 1-%d (%d still listed in upgrades.md), planning again from %d...' % (
             len(before), len(shown), args.redo_from))
     else:
@@ -724,9 +820,8 @@ def cmd_upgrades(args):
     picks = upgrades.plan(d, ev, st, budget or None, steps, which, log=print, ranks=ranks,
                           spent=[L['cost'] for L in before], base=base)
     os.makedirs(args.out, exist_ok=True)
-    open(md, 'w', encoding='utf-8').write(
-        report.upgrades_markdown(d, picks, budget, upgrades.hull_weights(d, ranks) if ranks else None,
-                                 before, shown, args.redo_from))
+    write_text(md, report.upgrades_markdown(d, picks, budget, upgrades.hull_weights(d, ranks) if ranks else None,
+                                            before, shown, args.redo_from))
     lines = [dict({'n': k, 'kind': p['kind'], 'ship': p['ship'], 'item': p['item'], 'from': p['from'], 'to': p['to'],
                    'cost': {r: v for r, v in p['cost'].items() if v}, 'fleet': p['fleet'], 'gain': round(p['gain'], 9)},
                   **({'into': p['into']} if p['kind'] == 'convert' else
@@ -743,7 +838,6 @@ def cmd_upgrades(args):
 def cmd_apply_upgrades(args):
     """Write lines of out/upgrades.json that you've done in the game into data/items.json and data/ships.json."""
     from nsalib.edit import Edits, parse_lines
-    from nsalib.data import read_json
     path = os.path.join(args.out, 'upgrades.json')
     if not os.path.exists(path):
         sys.exit('No %s: run "python nsa.py upgrades ..." first (the same budget gives the same list again).' % path)
@@ -838,15 +932,18 @@ def cmd_fit(args):
     if not d.readouts:
         sys.exit('No readouts in data/readouts.json: see README.md, "New hulls and readouts".')
     path = os.path.join(args.data, 'ships.json')
-    doc = json.load(open(path, encoding='utf-8'))
+    doc = read_json(path)
     rows = {r['name']: r for r in doc['ships']}
     n_fit = 0
+    undated = []
     for r in d.readouts:
         n = r['ship']
         if args.ship and n not in args.ship:
             continue
         if n not in d.ships:
             print('readouts.json: unknown ship %s' % n); continue
+        if not r.get('date'):                    # fitted to today's research and enhancements, it would be fitted wrong
+            undated.append(n); continue
         s = d.ships[n]
         if s.hull_lv1[0] <= 0:
             print('%s: no hull_lv1 in ships.json, skipped' % n); continue
@@ -867,8 +964,13 @@ def cmd_fit(args):
             msg += '  (no hull resistance gives all three shown values%s)' % (
                 ' inside the Hulls tab value' if s.raw.get('hull_wr_shown') else '')
         print('fitted %-26s %s' % (n, msg or 'all shown values match'))
+    if undated:
+        print('Not fitted, their readouts have no "date" (so not what they were read with; retake them, or give one the '
+              'day it was read if research, enhancements and admiral rows are as they were then): %s.'
+              % ', '.join(dict.fromkeys(undated)))
     if n_fit and confirm(args, 'these %d ships into data/ships.json' % n_fit):
         step = vcs.Step(args, step_words())
+        RO.stamp(d)
         write_json(path, doc)
         print('Updated %d ships in ships.json.' % n_fit)
         step.done()
@@ -904,7 +1006,6 @@ def dismantle(d, ships_doc, items, names, destroy=False):
 def cmd_dismantle(args):
     """Ships you dismantled in the game: their items go to spare, the hull stays as a spare hull. As the destroy
     command: hulls you destroyed, which the planner no longer uses."""
-    from nsalib.data import read_json
     d = load(args)
     bad = [n for n in args.ships if n not in d.ships]
     if bad:
@@ -918,6 +1019,7 @@ def cmd_dismantle(args):
     if not confirm(args, 'this into data/items.json and data/ships.json'):
         return
     step = vcs.Step(args, step_words())
+    stamp_before(d)                          # the fight reports without a setup keep the line-up they were fought with
     write_json(ip, items); write_json(sp, doc)
     step.done()
     if placed:
@@ -929,7 +1031,7 @@ def cmd_apply(args):
     position, each item from its ship to the next (the copy that was levelled since, if it was), hulls the plan takes out
     of a fleet dismantled. What you changed since optimize ran (levels, new items) stays."""
     from nsalib.edit import Edits
-    from nsalib.data import parse_item, read_json
+    from nsalib.data import parse_item
     from collections import Counter
     mp = os.path.join(args.out, 'plan_moves.json')
     if not os.path.exists(mp):
@@ -1023,7 +1125,6 @@ def cmd_apply(args):
 
 def cmd_rename(args):
     """Name the copies of each hull by their levels (nsalib/names.py), in data/ and out/."""
-    from nsalib.data import read_json
     m = names.level_names(read_json(os.path.join(args.data, 'ships.json'))['ships'])
     if not m:
         print('Every ship name matches its level already.'); return
@@ -1053,6 +1154,8 @@ def main():
     p = sub.add_parser('check', help='check the data files and compare the model with data/readouts.json')
     p.add_argument('--all', action='store_true', help='list every readout that differs, also the near ones')
     p.add_argument('--close', type=float, default=0.003, help='share that counts as near (default 0.003 = 0.3%%)')
+    p.add_argument('--undated', action='store_true', help='compare the readouts without a date too (with today\'s data)')
+    commits(p)
     p = sub.add_parser('simulate', help='fight simulation of the current fleets')
     p.add_argument('--fleet', type=int)
     p = sub.add_parser('calibrate', help='fit the opponent model to data/fights/*.json')
@@ -1062,6 +1165,12 @@ def main():
     p.add_argument('--workers', type=int, help='processes fighting the reports in parallel (default: all cores but one)')
     commits(p)
     p = sub.add_parser('predict', help='the fight reports the calibration has not seen yet, as it expects them (out/predictions.md)')
+    commits(p)
+    p = sub.add_parser('replay', help='the reports with an opponent loadout fought again ship against ship (out/replays.md)')
+    p.add_argument('--fit', action='store_true', help='first fit the rules the reports can\'t show to them (data/duel.json)')
+    p.add_argument('--mc', type=int, metavar='N', help='also N runs with a random target fleet each round, as the game')
+    p.add_argument('--workers', type=int, help='processes for --fit (default: all cores but one)')
+    p.add_argument('--verbose', action='store_true', help='show the fit\'s steps')
     commits(p)
     sub.add_parser('status', help='what is waiting: lists not applied, a plan not applied, new fight reports, git')
     p = sub.add_parser('undo', help='take back the last step a command made (its git commit)')
@@ -1129,7 +1238,7 @@ def main():
     args = ap.parse_args()
     {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
      'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
-     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'status': cmd_status,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'status': cmd_status,
      'undo': cmd_undo}[args.cmd](args)
 
 

@@ -1,8 +1,9 @@
 """Ship names that tell copies of one hull apart by their level: "Ophion Lv42" and "Ophion Lv43", "Lam Lv30 #1" and
 "Lam Lv30 #2" when two share a level; a hull you hold one of keeps the hull's name. sync() renames the ships whose
 level moved on, in every file that names ships: data/ships.json, items.json, readouts.json, the fight reports' setups,
-and out/'s plan and upgrades files. Hull names (ships.json "hull", computers.json, research.json, out/ship_ranks.json)
-stay."""
+calibration.json's ship factors, and out/'s plan, plan moves, upgrades and computer plan files (what apply-plan,
+apply-upgrades and apply-computers read). Hull names (ships.json "hull", computers.json, research.json,
+out/ship_ranks.json) stay."""
 import glob, json, os, re
 
 from .data import read_json, write_json
@@ -55,12 +56,13 @@ def rename(data_dir, out_dir, m):
     def edit(path, fn, raw=False):
         if not os.path.exists(path):
             return
-        doc = json.load(open(path, encoding='utf-8')) if raw else read_json(path)
+        doc = read_json(path)
         before = json.dumps(doc, sort_keys=True)
         fn(doc)
         if json.dumps(doc, sort_keys=True) != before:
             if raw:
-                json.dump(doc, open(path, 'w'))
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump(doc, f)
             else:
                 write_json(path, doc)
             done.append(path)
@@ -85,16 +87,34 @@ def rename(data_dir, out_dir, m):
             doc['loc'] = {u: m.get(l, l) for u, l in doc['loc'].items()}
     def upgrades(doc):
         for L in doc.get('lines', []):
+            for k in ('ship', 'src'):           # src: the ship a fit took its item off
+                if L.get(k) in m:
+                    L[k] = m[L[k]]
+    def moves(doc):
+        for h in doc.get('hulls', []):
+            h['ship'] = m.get(h['ship'], h['ship'])
+        for x in doc.get('items', []):          # a ship, 'spare' or 'make'
+            x['from'], x['to'] = m.get(x['from'], x['from']), m.get(x['to'], x['to'])
+    def computers(doc):
+        for L in doc.get('lines', []):
             L['ship'] = m.get(L.get('ship'), L.get('ship'))
+            if L.get('destroy'):
+                L['destroy'] = [m.get(n, n) for n in L['destroy']]
+    def calibration(doc):
+        if doc.get('ship_factors'):
+            doc['ship_factors'] = _keys(doc['ship_factors'], m)
     edit(os.path.join(data_dir, 'ships.json'), ships)
     edit(os.path.join(data_dir, 'items.json'), items)
     edit(os.path.join(data_dir, 'readouts.json'), readouts)
+    edit(os.path.join(data_dir, 'calibration.json'), calibration)
     for p in sorted(glob.glob(os.path.join(data_dir, 'fights', '*.json'))):
         edit(p, fight)
     edit(os.path.join(out_dir, 'plan.json'), plan, raw=True)
     edit(os.path.join(out_dir, 'plan_ships.json'), ships)
     edit(os.path.join(out_dir, 'plan_items.json'), items)
+    edit(os.path.join(out_dir, 'plan_moves.json'), moves)
     edit(os.path.join(out_dir, 'upgrades.json'), upgrades)
+    edit(os.path.join(out_dir, 'computer_plan.json'), computers)
     return done
 
 

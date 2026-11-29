@@ -296,7 +296,7 @@
    "slots": {"Engine": "1M", "Weapons": "4M 1S", "Armor": "3M", "Units": "2M 1S"},
    "hull_lv1": {"hp": 13441.1, "shd": 7839.8, "armor": 159.32, "wr": 86.1602},
    "hull_wr_shown": {"level": 80, "wr": 300},
-   "chips": {"shd": 25000, "_note": "5 chips: 25k basic shield, added before the shield multiplier"},
+   "chips": {"shd": 25000, "dmg_taken": -0.2, "_note": "5 chips: 25k basic shield, added before the shield multiplier, and 20% less damage taken (the game's Chip Update: its own multiplier)"},
    "enhancements": {
     "Airtight Structure": {"enabled": true, "hp_pct": 1.5},
     "Beam Directionality": {"enabled": true, "attack.beam": 1.2},
@@ -1573,8 +1573,12 @@
     "System Coordination": {"condition": "count:CL>=3", "armor_pct": 0.1, "_note": "also the fleet part below"},
     "System Coordination, fleet part": {"target": "fleet:CL", "condition": "count:CL>=3", "dmg_taken_hp": -0.08},
     "Protection Force": {
-     "_note": "the fleet takes -50% damage for the first 12 s of a fight, while Dzta'madr can't attack; the planner's fight model can't express a timed skill, so it is not modelled"
-    }
+     "target": "fleet",
+     "condition": "time<12",
+     "dmg_taken": -0.5,
+     "_note": "the fleet takes 50% less damage for the first 12 s of a fight; also the own part below"
+    },
+    "Protection Force, own part": {"condition": "time<12", "no_attack": 1, "_note": "Dzta'madr can't attack meanwhile"}
    },
    "flagship_skill": {"Group Ambush": {"target": "fleet", "acu": 450}},
    "check": "hull values from its assembled Lv1 screen (Nov 8; HP 24K, shield 6.77K, armor 297, resistance 35 = class only); base accuracy from its reference screen (6.15K at Lv80 less its guns' average). Engine size from its FTL of 111.",

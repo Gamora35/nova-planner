@@ -3,10 +3,12 @@
 tank in the front row and as a damage dealer in the main or rear row, plus what each is worth as flagship.
 
 Each ship goes into a standard fleet at the same level and fights the opponent of data/calibration.json the way
-nsalib/model.py fights (fire shared by row and handed to the other rows when one is wiped out, shields first, skills
-stop when their ship dies, the three scenarios of settings.json). Its value in a role is the fleet's extra damage with it
-in that row against the slot left empty: a tank earns it by keeping the others alive, a damage dealer by its own damage,
-and both by their fleet skills. Soak is the opponent's raw damage the ship takes before it dies.
+nsalib/model.py fights (fire split by row as calibrated and handed to the other rows when one is wiped out, shields
+first, skills stop when their ship dies, the scenarios of settings.json with their own row shares and strength ratio).
+The fight is its own: the reference ships are their screens, not hulls with catalog items. Its value in a role is the
+fleet's extra damage with it in that row against the slot left empty: a tank earns it by keeping the others alive, a
+damage dealer by its own damage, and both by their fleet skills. Soak is the opponent's raw damage the ship takes
+before it dies.
 
     python rank_ships.py            writes out/ship_tables.md and out/ship_ranks.json, and prints the tables
 
@@ -14,24 +16,24 @@ out/ship_ranks.json gives each hull its standing (its best role of tank, damage 
 ship in that role, 0 to 1);
 `nsa.py upgrades` favours the hulls that stand high (settings.json upgrades.rank_favor).
 """
-import json, os, statistics, sys
+import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import read_json
-from nsalib.model import hit
+from nsalib.data import read_json, write_text
+from nsalib.model import hit, add_stat, scenario_rows, FleetSim, SUB_SP, TYPES, RES_I
+from nsalib.report import md_table
 
 settings = read_json(os.path.join(HERE, 'data', 'settings.json'))
 cal_path = os.path.join(HERE, 'data', 'calibration.json')
 cal = read_json(cal_path) if os.path.exists(cal_path) else {'enemy': {}}
 E = dict(settings['enemy'])
-E.update({k: v for k, v in cal['enemy'].items() if k in ('dps', 'evasion', 'armor', 'resistance', 'unshielded_share', 'fire_mix')})
+E.update({k: v for k, v in cal['enemy'].items()
+          if k in ('dps', 'evasion', 'armor', 'resistance', 'unshielded_share', 'fire_mix', 'row_share')})
 if cal['enemy'].get('model') == 'fleets':     # most of a fight is against the opponent's strong fleet
     E.update(cal['enemy']['main_target'])
 U = E['unshielded_share']; CMIX = E['targets_class_mix']; FROM = E['fire_from_class']
-TYPES = ('beam', 'kin', 'mis'); RES_I = {'kin': 0, 'beam': 1, 'mis': 2}
-SUB_SP = {'mis': .5, 'beam': .15, 'kin': .3}
-FIGHT_S = 110.0                       # Fleet 1 lasted 90-129 s in the reports: the length a 12 s opening counts against
+RATIO = float(E.get('strength_ratio', 1.1))    # the strength ratio E['dps'] was worked out with (calibrate)
 GUN = {  # the reference items at Lv20: atk, cd, acu, sp
     ('mis', 'L'): (13870, 6, 4500, .55), ('mis', 'M'): (8320, 6, 4500, .55), ('mis', 'S'): (2770, 6, 4500, .55),
     ('beam', 'L'): (5150, 3, 6500, .20), ('beam', 'M'): (3090, 3, 6500, .20), ('beam', 'S'): (1290, 4, 7000, .20),
@@ -58,9 +60,7 @@ def classes(t):
 
 
 def mitig(sp, ap, rp, hps=0.0, dts=0.0):
-    Ae = E['armor'] * max(0.0, 1 - ap); Re = E['resistance'] * max(0.0, 1 - rp)
-    hullf = (1 - Ae / (900 + Ae)) * (1 - Re / (500 + Re)); shdf = 1 - Re / (900 + Re)
-    return (1 - U) * (sp * hullf * (1 + hps) + (1 - sp) * shdf * (1 + dts)) + U * hullf
+    return FleetSim._mitig(E, sp, ap, rp, hps, dts, U)
 
 
 def output(s, b):
@@ -104,8 +104,8 @@ def defence(s, b):
     armor = s['armor'] * (1 + b.get('armor_pct', 0.0))
     res = [r * (1 + b.get('res_pct', 0.0)) for r in s['wr']]
     evd = (s['evd'] + b.get('evd', 0.0)) * (1 + b.get('evd_pct', 0.0))
-    k_all = b.get('dmg_taken', 0.0) + b.get('dmg_taken_from.CLBB', 0.0) * (FROM['CL'] + FROM['BB'])
-    kh = max(.05, 1 + k_all + b.get('dmg_taken_hp', 0.0)); ks = max(.05, 1 + k_all + b.get('dmg_taken_shd', 0.0))
+    k_all = (1 + b.get('dmg_taken', 0.0)) * (1 + b.get('dmg_taken_from.CLBB', 0.0) * (FROM['CL'] + FROM['BB']))
+    kh = max(.05, k_all * (1 + b.get('dmg_taken_hp', 0.0))); ks = max(.05, k_all * (1 + b.get('dmg_taken_shd', 0.0)))
     Ae = armor * (1 - E['armor_pen']); ar = Ae / (900 + Ae)
     sr = h1 = h2 = 0.0
     for t in TYPES:
@@ -135,22 +135,22 @@ def buffs(i, line, alive, t):
         for stat, v, tgt, _ in o.get('fleet', []):
             if stat == 'opening_shield':
                 if t < 12:
-                    b['dmg_taken'] = b.get('dmg_taken', 0.0) - v
+                    add_stat(b, 'dmg_taken', -v)
             elif s['class'] in classes(tgt):
-                b[stat] = b.get(stat, 0.0) + v
+                add_stat(b, stat, v)
         if row == 'Flagship':
             for stat, v in o.get('flagship', {}).items():
                 if stat == 'final_damage.DN':
                     if s['class'] == 'DN':
                         b['final_damage'] = b.get('final_damage', 0.0) + v
                 else:
-                    b[stat] = b.get(stat, 0.0) + v
+                    add_stat(b, stat, v)
     for stat, v in s.get('_carried', {}).items():
-        b[stat] = b.get(stat, 0.0) + v
+        add_stat(b, stat, v)
     return b
 
 
-def fight(line, row_share, cap=600.0):
+def fight(line, row_share, dps, cap=600.0):
     n = len(line)
     hp = [s['hp'] for s, _ in line]
     shd = [s['shd'] * (1 + s.get('own', {}).get('shd_pct', 0.0)) for s, _ in line]
@@ -173,7 +173,7 @@ def fight(line, row_share, cap=600.0):
             s = line[i][0]; b = buffs(i, line, alive, t)
             sr, h1, h2 = defence(s, b)
             out = 0.0 if t < s.get('own', {}).get('idle_s', 0) else output(s, b)
-            f = E['dps'] * share[i] / tot
+            f = dps * share[i] / tot
             if shield[i]:
                 a, c = sr * f, h1 * f
                 ti = min(shd[i] / a if a > 0 else 1e18, hp[i] / c if c > 0 else 1e18)
@@ -198,11 +198,17 @@ def fight(line, row_share, cap=600.0):
 
 
 def value(line):
-    tot = 0.0
+    """The line's damage, averaged over the scenarios: each with its own row shares and its opponent's strength (two
+    scenarios alike are one fight)."""
+    tot, seen = 0.0, {}
     for sc in settings['scenarios']:
-        rs = dict(E['row_share']); rs.update(sc.get('row_share', {}))
-        tot += sc['weight'] * fight(line, rs)
-    return tot
+        rs = scenario_rows(E['row_share'], sc)
+        dps = E['dps'] * float(sc.get('strength_ratio', RATIO)) / RATIO
+        key = (tuple(sorted(rs.items())), dps)
+        if key not in seen:
+            seen[key] = fight(line, rs, dps)
+        tot += sc['weight'] * seen[key]
+    return tot / sum(sc['weight'] for sc in settings['scenarios'])
 
 
 def base_without(x, moves, flag=None):
@@ -244,15 +250,6 @@ def variant(x, change):
         else:
             y[k] = v
     return y
-
-
-def md_table(head, rows, right=()):
-    """A markdown table with every column padded to one width; columns in `right` are right-aligned."""
-    cells = [list(map(str, head))] + [[str(c) for c in r] for r in rows]
-    w = [max(len(r[i]) for r in cells) for i in range(len(head))]
-    pad = lambda r: '| ' + ' | '.join(c.rjust(w[i]) if i in right else c.ljust(w[i]) for i, c in enumerate(r)) + ' |'
-    rule = '| ' + ' | '.join('-' * (w[i] - 1) + ':' if i in right else '-' * w[i] for i in range(len(head))) + ' |'
-    return [pad(cells[0]), rule] + [pad(r) for r in cells[1:]]
 
 
 def main():
@@ -324,7 +321,7 @@ def main():
                    'best ship in that role (0 to 1); standing is the best of the three. nsa.py upgrades reads it.',
                    'hulls': ranks}, f, indent=1, ensure_ascii=False)
     path = os.path.join(HERE, 'out', 'ship_tables.md')
-    open(path, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    write_text(path, '\n'.join(L) + '\n')
     print('\n'.join(L))
 
 
