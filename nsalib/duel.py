@@ -118,7 +118,8 @@ def rebuild(data, sh, name, tm, stars_low=3):
     a = Assembly()
     a.m, a.att, a.flat, a.fx, a.level = m, att, flat, {}, sh['level']
     a.HPb, a.SHDb, a.ARb = float(sh['HP']), float(sh['SHD']), float(sh['Armor'])
-    a.RESb = (float(sh['res_kin']), float(sh['res_beam']), float(sh['res_beam']))   # missile not shown: as laser
+    a.RESb = (float(sh['res_kin']), float(sh['res_beam']),
+              float(sh['res_mis'] if sh.get('res_mis') is not None else sh['res_beam']))   # missile, where read; else as laser
     a.HP, a.SHD, a.Armor = a.HPb * m['hp'], a.SHDb * m['shd'], a.ARb * m['armor']
     a.RES = tuple(flat + x * (m['res'] + d) for x, d in zip(a.RESb, m['res_t']))
     # guns: each weapon's own fire and accuracy, scaled so they add up to the screen's DPS; the screen's accuracy is

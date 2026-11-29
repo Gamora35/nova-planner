@@ -17,8 +17,9 @@ python3 nsa.py research-order            # which research level to do next, in o
 python3 nsa.py simulate                   # how each fleet's fight goes now
 python3 nsa.py predict                    # new fight reports, as the calibration expects them (out/predictions.md)
 python3 nsa.py replay                     # the reports with an opponent loadout fought again ship against ship (out/replays.md; --fit, --mc 100)
-python3 nsa.py capture                    # saves the game window's screens as you go through a fight report and the opponent's fleets (photos/capture-<date>/)
-python3 nsa.py import-fight photos/       # an opponent's fleet and ship screenshots read into its loadout (data/fights/loadouts/, out/import.md)
+python3 nsa.py capture                    # records the game window as you go through a fight, then takes its screens from the video (photos/capture-<date>/)
+python3 nsa.py frames photos/capture-<date>/video.mov   # takes the screens from a recording again
+python3 nsa.py import-fight photos/capture-<date>/   # a fight's screens read: its report, round log and the opponent's loadout (data/fights/, out/import.md)
 python3 nsa.py calibrate                  # fits the opponent model to data/fights/*.json (about 6 minutes)
 python3 nsa.py calibrate --holdout 2 --model fleets   # a test: fit without the 2 newest reports, predict them
 python3 nsa.py undo                       # takes back the last command that wrote into data/ (its git commit)
@@ -150,7 +151,7 @@ now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
 | out/                                     | What the commands write; the apply commands read their lists from here                                       |
 | tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
 | tools/shot.swift                         | Reads ship and fleet screenshots for `import-fight` (built on first use): the text, the star badges, each item slot's icon, level and size |
-| tools/capture.swift                      | Saves the game window's screens on the Mac for `capture` (built on first use); it only looks, never clicks |
+| tools/capture.swift                      | Records the game window on the Mac and takes the screens from the video, for `capture` and `frames` (built on first use); it only looks, never clicks |
 | archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
 
 The folder is a git repository (git leaves out photos/: the fight reports hold what the screenshots show).
@@ -616,13 +617,30 @@ changed something since). Their strong fleet holds about two thirds of their pow
 two fifths of their HP + shield, and is the toughest: evasion 4300-5100 against about 3400, armor 1300-1700 against
 400-800.
 
-**Importing a loadout** (`python3 nsa.py import-fight photos/`, nsalib/screens.py): after the fight, tap the
+**Importing a fight** (`python3 nsa.py import-fight photos/capture-<date>/`, nsalib/fightreport.py and
+nsalib/screens.py): from the screens of a capture (below) it writes the fight report, data/fights/<date>_<opponent>.json
+(the date from the capture folder's name): from the result screen the result, both sides' strength, strength lost
+and ships, and per opponent fleet its kills ("Strength Destroyed"), ships, rows and losses (opponent_detail); from
+Smart Analysis, View More, Fleet Data, per fleet and ship of ours its damage ("Damage Dealt") and life ("Time of
+Survival"); from the Battle Report the round log, data/fights/rounds/<same>.txt, each fleet hit of a round once. Each
+of those screens is a list that scrolls, and a frame shows a stretch of it: the stretches are put together where they
+overlap (Smart Analysis sorts its fleets by the column chosen: they go by their names there), and the checks go to
+out/import.md: a ship without its damage or life, a side whose lists have fewer ships than it counts (a list cut at
+the bottom), a round log shorter than the fight. The new report gets the line-up as it is then (its setup: fought with
+it). Then the opponent's loadout (below), sorted by that report. Nov 30: a capture of 404 screens became the report
+(each fleet's ship damage adding up to its total, its longest life its own) and the 45 ships of the loadout in two
+seconds once the screens were read; replayed with the rules fitted on Nov 28 (not on it), the model lost at 109 s
+against the real 114 s, Fleet 1 dealing 15.58M against the real 16.80M.
+
+**Importing a loadout** (the same command, or screenshots: `python3 nsa.py import-fight photos/`): after the fight, tap the
 opponent's name, then for each fleet its fleet screen and each of its ships, and put the screenshots in photos/ (or
 any folder; several opponents in one batch are told apart by the name on their fleet screens). It reads them with
 macOS Vision (tools/shot.swift, built on first use; about 3 s a ship screen, each screenshot read once, its reading
 kept in .nsa_shot/ beside it) and writes data/fights/loadouts/<report>.json for the newest report against that player
 (`--report` names another). The report's Smart Analysis lists sort the ship screens into its fleets and give the rows,
 so the order of the fleets and the fleet screens' own names don't matter (players name their fleets "[1]" or "**").
+A ship seen in several frames one after the other (a video: between two visits to the fleet screen) is one ship, its
+values from the frame read best and what that one lacks from the others.
 Items are told by their icons against data/icons.json, the icons of the loadouts checked by hand; a hull ships.json has
 gives the slot sizes and the 7th weapon behind the skill panel. out/import.md lists what to check on the images: a
 level not read, a legendary icon not known yet ("legendary ?": name it in icon_sheets/LegendaryItems), a weapon type
@@ -636,15 +654,26 @@ typed wrong by hand (the item's own type disagreed). About 3 s a ship screen to 
 then seconds.
 
 **Capturing on the Mac** (`python3 nsa.py capture`, tools/capture.swift): with the game open on this MacBook, it
-saves the game window (not the rest of the screen, without its title bar) into photos/capture-<date and time>/ each
-time the screen changes and then holds still: a new screen, or a scroll that stopped. Parts that keep moving (the
-ship turning, the background) don't count, and a screen it has saved already isn't saved again. Go through the fight
+records the game window (not the rest of the screen) into photos/capture-<date and time>/video.mov, 5 frames a second
+(HEVC, about 1 MB for 15 s of a still screen), until Ctrl+C or `--minutes N`; then it takes the screens worth reading
+from the video into the same folder, without the window's title bar: a frame each time the screen changed and then held still: a new screen, or a scroll that stopped (while a list keeps scrolling,
+also whenever half its lines are new). It compares the screens by their picture, drawn small, and by their text,
+read quickly each look: parts that keep moving (the ship turning, the background) don't count, another fleet's name
+or a log's next lines do, and a screen with the same picture and text as one saved already isn't saved again (the
+fleet screen you come back to between ships). The video stays: if a screen is missing, `python3 nsa.py frames
+<video>` takes them again (`--per-second`: how often it looks, default 4), without fighting again. Taking them is
+quick: 78 s of video in 11 s (the 56 screens of a test video of Nov 29's capture, every one found again). Go through the fight
 report as you'd take screenshots, stopping a moment on each screen (the round log and Smart Analysis scrolled a screen
-at a time), then the opponent's fleet screens and ships; Ctrl+C stops it, `--minutes N` after N minutes. It only
+at a time; scrolling on is fine too), then the opponent's fleet screens and ships. It only
 looks: you tap and scroll (scripted clicks or scrolls would be the automation the game's terms forbid, 7(e)). macOS
 asks once to let the app you run it from record the screen (System Settings > Privacy & Security > Screen & System
-Audio Recording). The Mac's window is 4:3 (2134 x 1601 pixels), the iPad's screens 1.44:1: until import-fight's places
-are measured on the Mac's screens too, it leaves those ship screens out and says so.
+Audio Recording). The Mac's window is 4:3 (2134 x 1601 pixels), the iPad's screens 1.44:1: the game lays the iPad's
+screen out scaled to the window's width, a ship screen's header at the top and its stats, items and skills at the
+bottom, and tools/shot.swift maps its places that way (a window wider than the iPad's isn't measured: those screens
+are left out). The Mac's numbers come in its locale ("4,62K", "592.588"); both ways are read. A ship screen's stats
+list shows 9 of its 11 rows on the Mac: keep it scrolled to the top (DPS first; it stays where it was from ship to
+ship), or scroll it once each way on a ship, and import-fight merges the two frames (Resist Missile, the 11th row,
+then goes into the loadout as res_mis, which the replays use for missile fire; without it, the beam resistance).
 
 **Replays, ship against ship** (`python3 nsa.py replay`, nsalib/duel.py): each report with a loadout fought again
 with the opponent's own ships, rebuilt from the bare screen values: times its hull's research (ours stands in for

@@ -4,13 +4,16 @@ import CoreGraphics
 import ImageIO
 // Reads game screenshots for nsa.py import-fight: per file one JSON line with the recognised text and, on a ship's
 // screen, its star badges and every item slot (the frame's colour, the art's signature, the level and the size letter).
-// Coordinates are in the pixels of a 2360x1640 screenshot (the iPad's), whatever the image's own size.
+// Coordinates are in the pixels of a 2360x1640 screenshot (the iPad's), whatever the image's own size and shape: a
+// taller screen (the Mac's 4:3 window) has the iPad's layout scaled to its width, a ship screen's upper part (header,
+// power) at the top and its lower part (stats, items, skills) at the bottom, other screens centred.
 // build: swiftc -O tools/shot.swift -o tools/shot
 // usage: tools/shot file...
 
 let RW = 2360.0, RH = 1640.0
 let SLOT_X = 674.0, PITCH = 147.6                      // the item slots' centres, left to right
 let ROWS: [(String, Double)] = [("engine", 844), ("weapons", 1068), ("armor", 1286), ("units", 1504)]
+let SPLIT = 500.0                                       // a ship screen's upper part ends here, its lower part starts
 
 func load(_ path: String) -> CGImage? {
     guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
@@ -80,10 +83,21 @@ for path in args {
             return
         }
         let w = img.width, h = img.height
-        let sx = Double(w) / RW, sy = Double(h) / RH
+        let sc = min(Double(w) / RW, Double(h) / RH)    // the layout's scale; what's left over goes to the room below
+        let extraX = Double(w) - RW * sc, extraY = Double(h) - RH * sc
+        var isShip = false
+        // a place of the reference screen on this one, and back
+        func toImg(_ x: Double, _ y: Double) -> (Double, Double) {
+            (x * sc + extraX / 2, y * sc + (isShip ? (y >= SPLIT ? extraY : 0) : extraY / 2))
+        }
+        func toRef(_ x: Double, _ y: Double) -> (Double, Double) {
+            let dy = isShip ? (y >= SPLIT * sc + extraY / 2 ? extraY : 0) : extraY / 2
+            return ((x - extraX / 2) / sc, (y - dy) / sc)
+        }
         // a part of the screenshot, in reference pixels
         func crop(_ x: Double, _ y: Double, _ cw: Double, _ ch: Double) -> CGImage? {
-            img.cropping(to: CGRect(x: (x * sx).rounded(), y: (y * sy).rounded(), width: (cw * sx).rounded(), height: (ch * sy).rounded()))
+            let (ix, iy) = toImg(x, y)
+            return img.cropping(to: CGRect(x: ix.rounded(), y: iy.rounded(), width: (cw * sc).rounded(), height: (ch * sc).rounded()))
         }
         func cropOCR(_ x: Double, _ y: Double, _ cw: Double, _ ch: Double, _ k: Int, _ langs: [String] = ["en-US"],
                      binary: Bool = false) -> [[Any]] {
@@ -91,21 +105,26 @@ for path in args {
             return ocr(c, off: (x, y), span: (cw, ch), upscale: k, langs: langs, binary: binary)
         }
         var out: [String: Any] = ["file": path, "w": w, "h": h]
-        let lines = ocr(img)
-        out["lines"] = lines
-        let text = lines.map { $0[4] as! String }.joined(separator: " ")
-        if text.contains("Basic Stats") || text.contains("Ship Component") {
+        let raw = ocr(img, span: (Double(w), Double(h)))  // in this image's pixels, then in the reference screen's
+        let text = raw.map { $0[4] as! String }.joined(separator: " ")
+        isShip = text.contains("Basic Stats") || text.contains("Ship Component")
+        out["lines"] = raw.map { r -> [Any] in
+            let (x0, y0) = toRef(r[1] as! Double, r[0] as! Double), (x1, y1) = toRef(r[3] as! Double, r[2] as! Double)
+            return [y0.rounded(), x0.rounded(), y1.rounded(), x1.rounded(), r[4]]
+        }
+        if isShip {
             var ship: [String: Any] = [:]
             // the header (level and hull), the power and leadership line, the stats column: read again, larger
             ship["header"] = cropOCR(380, 30, 760, 100, 2)
             ship["header_b"] = cropOCR(380, 30, 760, 100, 2, binary: true)
             ship["power"] = cropOCR(60, 180, 560, 70, 2)
             ship["power_b"] = cropOCR(60, 180, 560, 70, 2, binary: true)
-            ship["stats"] = cropOCR(60, 780, 520, 820, 2)
+            ship["stats"] = cropOCR(60, 700, 520, 940, 2)     // the whole list, wherever it's scrolled (it shows 9 of 11 rows)
             ship["skills"] = cropOCR(1590, 760, 740, 880, 1)
             // star badges after the name: runs of orange columns in the header
             let full = pixels(img, w, h)
-            let y0 = Int(40 * sy), y1 = Int(110 * sy), x0 = Int(380 * sx), x1 = Int(1500 * sx)
+            let (fx0, fy0) = toImg(380, 40), (fx1, fy1) = toImg(1500, 110)
+            let y0 = Int(fy0), y1 = Int(fy1), x0 = Int(fx0), x1 = Int(fx1)
             var col = [Int](repeating: 0, count: w)
             for y in y0..<y1 { for x in x0..<x1 {
                 let i = (y * w + x) * 4                    // the buffer's first row is the image's top
@@ -116,10 +135,10 @@ for path in args {
             var start = -1, gap = 0
             for x in x0..<x1 {
                 if col[x] >= 3 { if start < 0 { start = x }; gap = 0 }
-                else if start >= 0 { gap += 1; if gap > Int(6 * sx) { runs.append((start, x - gap)); start = -1; gap = 0 } }
+                else if start >= 0 { gap += 1; if gap > Int(6 * sc) { runs.append((start, x - gap)); start = -1; gap = 0 } }
             }
             if start >= 0 { runs.append((start, x1)) }
-            ship["stars"] = runs.filter { $0.1 - $0.0 >= Int(20 * sx) }.count
+            ship["stars"] = runs.filter { $0.1 - $0.0 >= Int(20 * sc) }.count
             // the item slots
             var slots: [[String: Any]] = []
             for (sec, cy) in ROWS {

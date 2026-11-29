@@ -9,7 +9,7 @@ import concurrent.futures, json, os, re, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, 'tools', 'shot')
-VERSION = 3                     # of tools/shot's reading: older cached readings are read again
+VERSION = 5                     # of tools/shot's reading: older cached readings are read again
 
 
 def tool(exe=TOOL, flags=()):
@@ -89,13 +89,20 @@ def kind(r):
 
 
 def number(t):
-    """'5.69K' -> 5690, '27.33K' -> 27330, '950' -> 950; None if it isn't a number."""
-    t = t.strip().replace(',', '').replace(' ', '').replace('К', 'K').replace('М', 'M').rstrip('.')
-    m = re.match(r'^(\d+(?:\.\d+)?)([kKmM]?)$', t)
+    """'5.69K' or '5,69K' -> 5690, '27.33K' -> 27330, '950' -> 950, '18.908.129' or '18,908,129' -> 18908129: with K or M
+    the last separator is the decimal point (the iPad wrote 5.69K, the Mac in a European locale 5,69K), without them
+    the separators are thousands. None if it isn't a number."""
+    t = t.strip().replace(' ', '').replace('К', 'K').replace('М', 'M').rstrip('.')
+    m = re.match(r'^(\d+(?:[.,]\d+)*)([kKmM]?)$', t)
     if not m:
         return None
-    u = m.group(2).lower()
-    return int(round(float(m.group(1)) * (1e3 if u == 'k' else 1e6 if u == 'm' else 1)))
+    digits, u = m.group(1), m.group(2).lower()
+    if u and re.search(r'[.,]\d{1,2}$', digits):            # 4,62K / 27.33K / 1,08K: a decimal part
+        whole, frac = re.split(r'[.,](?=\d{1,2}$)', digits)
+        v = float(re.sub(r'[.,]', '', whole) + '.' + frac)
+    else:
+        v = float(re.sub(r'[.,]', '', digits))
+    return int(round(v * (1e3 if u == 'k' else 1e6 if u == 'm' else 1)))
 
 
 def _rows(lines, tol=14):
@@ -111,7 +118,8 @@ def _rows(lines, tol=14):
 
 
 STATS = [('DPS', 'DPS'), ('ACU', 'ACU'), ('HP', 'HP'), ('SHD', 'SHD'), ('Armor', 'Armor'), ('EVD', 'EVD'), ('FTL', 'FTL'),
-         ('SLS', 'SLS'), ('Resist Kinetic', 'res_kin'), ('Resist Beam', 'res_beam')]
+         ('SLS', 'SLS'), ('Resist Kinetic', 'res_kin'), ('Resist Beam', 'res_beam'), ('Resist Missile', 'res_mis')]
+NEEDED = ('DPS', 'ACU', 'HP', 'SHD', 'Armor', 'EVD')      # what the replays rebuild a ship from (resistances: a lone 0)
 CLASSES = {'frigate': 'FF', 'destroyer': 'DD', 'cruiser': 'CL', 'battlecruiser': 'BC', 'battleship': 'BB', 'dreadnought': 'DN',
            'carrier': 'CV'}
 RARITY = {'orange': 'legendary', 'purple': 'epic', 'blue': 'blue', 'green': 'common', 'grey': 'common'}
@@ -184,16 +192,26 @@ def ship_screen(r, hulls=()):
         flags.append('the power: not read')
     elif len(set(seen)) > 1 and seen.count(pm) < 2:
         flags.append('the power: read as %s' % ' or '.join('{:,}'.format(v) for v in dict.fromkeys(seen)))
-    pw = [l for l in s['power'] if re.search(r'\d{1,3}[,.]\d{3}', l[4])]
-    ld = re.findall(r'\d+', ' '.join(l[4] for l in s['power'] if l not in pw))
-    sh['leadership'] = int(ld[-1]) if ld else None
+    sh['leadership'] = None                     # the number after the power ("888,859 | 154", or apart: "154")
+    for lines in (s.get('power_b') or [], s['power']):
+        rest = re.sub(r'\d{1,3}(?:[,.]\d{3})+', ' ', ' '.join(l[4] for l in sorted(lines, key=lambda l: l[1])))
+        ld = [int(x) for x in re.findall(r'\d+', rest) if int(x) < 1000]
+        if ld:
+            sh['leadership'] = ld[-1]
+            break
     if sh['leadership'] is None:
         flags.append('the leadership')
+    title = [l for l in s['stats'] if l[4].strip() == 'Basic Stats']
+    top = title[0][2] + 15 if title else 0     # a row this close under the title is cut off by it (the list scrolled)
     for row in _rows(s['stats']):
         lab = ' '.join(l[4] for l in row if l[1] < 330)
         val = [l[4] for l in row if l[1] >= 330]
         for name, key in STATS:
             if re.search(r'(^|\W)' + name + r'$', lab):
+                if min(l[0] for l in row) < top:
+                    break                       # half hidden: the frame where it shows whole has it
+                if val and re.fullmatch(r'\d+[.,]\d{2}[1lI|]', val[-1].strip()):
+                    val[-1] = val[-1].strip()[:-1] + 'K'     # "3.471", "11.17l": the K read as a 1 or an l
                 v = number(val[-1]) if val else None
                 if v is None and not val and key.startswith('res_'):
                     v = 0                       # a lone 0 the reading skips
@@ -201,9 +219,12 @@ def ship_screen(r, hulls=()):
                     flags.append('%s: %r' % (name, val))
                 sh[key] = v
     for name, key in STATS:
-        if key not in sh:
-            flags.append('no %s' % name)
+        if key not in sh and key != 'res_mis':      # Resist Missile: only where the list shows it (scrolled down)
             sh[key] = None
+            if key in NEEDED:
+                flags.append('no %s (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)' % name)
+            else:
+                flags.append('no %s' % name)
     sh['skills'] = skills(s['skills'])
     sh['slots'] = {sec: [x for x in s['slots'] if x['section'] == sec] for sec in SECTIONS}
     sh['flags'] = flags
@@ -562,9 +583,9 @@ def report_fleets(rep):
     return out
 
 
-ASPECT = 2360 / 1640            # the screens' shape tools/shot.swift's places are measured on (the iPad's)
+ASPECT = 2360 / 1640            # the iPad's screens' shape: tools/shot.swift maps its places onto taller ones, not wider
 FIELDS = ('hull', 'row', 'level', 'stars', 'class', 'power', 'leadership', 'DPS', 'ACU', 'HP', 'SHD', 'Armor', 'EVD', 'FTL',
-          'SLS', 'res_kin', 'res_beam', 'components', 'items', 'weapons', 'hidden_weapons', 'skills', 'img')
+          'SLS', 'res_kin', 'res_beam', 'res_mis', 'components', 'items', 'weapons', 'hidden_weapons', 'skills', 'img')
 
 
 def loadout(readings, data, lib, rep=None, templates=None):
@@ -578,18 +599,27 @@ def loadout(readings, data, lib, rep=None, templates=None):
     if templates is None:
         from .duel import templates as tmpl
         templates = tmpl(data)
-    ships, starts, problems, players = [], [], [], []
+    from .fightreport import kind as report_kind
+    ships, starts, problems, players, others = [], [], [], [], []
+    run, last = [], None                        # the ship frames since the last other screen
+    def end_run():
+        for sh, flags in _one_ship(run):
+            problems.extend((sh['img'], x) for x in flags)
+            ships.append(sh)
+        run.clear()
     for f in sorted(readings):
         r, img = readings[f], os.path.splitext(os.path.basename(f))[0]
         k = kind(r)
+        if k != 'ship':
+            end_run()
         if k == 'fleet':
             fs = fleet_screen(r)
             players.append(fs['player'])
             starts.append((len(ships), fs['fleet'], img))
         elif k == 'ship':
-            if abs(r['w'] / r['h'] - ASPECT) > 0.02 * ASPECT:
-                problems.append((img, 'a %dx%d screen: the reading knows the iPad\'s %.2f:1 layout only, not this one\'s '
-                                      '%.2f:1 yet: left out' % (r['w'], r['h'], ASPECT, r['w'] / r['h'])))
+            if r['w'] / r['h'] > 1.02 * ASPECT:
+                problems.append((img, 'a %dx%d screen: wider than the iPad\'s (%.2f:1), a layout the reading isn\'t '
+                                      'measured on: left out (a taller window, as the Mac\'s 4:3, is fine)' % (r['w'], r['h'], ASPECT)))
                 continue
             sh = ship_screen(r, hulls)
             flags = sh.pop('flags')
@@ -598,10 +628,13 @@ def loadout(readings, data, lib, rep=None, templates=None):
             if hidden:
                 sh['hidden_weapons'] = hidden
             del sh['slots']
-            problems += [(img, x) for x in flags]
-            ships.append(sh)
-        else:
-            problems.append((img, 'neither a fleet screen nor a ship screen: left out'))
+            run.append((sh, flags))
+        elif report_kind(r) is None:
+            others.append(img)
+    end_run()
+    if others:                                  # a video's transitions and animations: expected, one line for all
+        problems.append((others[0], '%d screens neither a fleet, ship nor report screen, left out (%s)' % (
+            len(others), ', '.join(others[:8]) + (' ...' if len(others) > 8 else ''))))
     det = report_fleets(rep) if rep else {}
     if det:
         blocks = _segments([sh['hull'] for sh in ships], det)
@@ -613,14 +646,27 @@ def loadout(readings, data, lib, rep=None, templates=None):
             cut.insert(0, (0, '1' if not cut else '?', ships[0]['img'] if ships else ''))
         blocks = [(f, a, cut[k + 1][0] if k + 1 < len(cut) else len(ships)) for k, (a, f, _) in enumerate(cut)]
         problems += [(img, 'fleet number %s from the fleet screen (no report: check it)' % f) for (_, f, img) in cut]
+    if det:
+        blocks = [(f, a, b) for f, a, b in blocks]
+        for k, (f, a, b) in enumerate(blocks):
+            run = _merge_repeats(ships[a:b], [e[0] for e in det[f]], problems)
+            ships[a:b] = run + [None] * (b - a - len(run))       # keep the indices; the Nones are dropped below
     fleets = {}
     for f, a, b in blocks:
         sa = [list(e) + [False] for e in det.get(f, [])]
-        for sh in ships[a:b]:
+        run = [x for x in ships[a:b] if x is not None]
+        for sh in run:
             e = next((e for e in sa if not e[2] and e[0] == sh['hull']), None)
             if e:
                 e[2] = True
                 sh['row'] = e[1]
+        for sh in run:
+            if 'row' in sh:
+                continue
+            if det and len(run) == len(sa) + 1 and sa and all(x[2] for x in sa):
+                sh['row'] = sa[-1][1]           # the one ship the report's list lacks (cut at its bottom): its last row
+                problems.append((sh['img'], '%s: not in the report\'s fleet %s list (cut off at its end?): row %s, '
+                                            'the list\'s last, guessed' % (sh['hull'], f, sh['row'])))
             else:
                 sh['row'] = None
                 problems.append((sh['img'], '%s: no row (%s)' % (sh['hull'], 'not in the report\'s fleet %s' % f if det else 'no report')))
@@ -628,7 +674,7 @@ def loadout(readings, data, lib, rep=None, templates=None):
             problems.append((ships[a]['img'], 'fleet %s: the report lists %s, no screen for them' % (
                 f, ', '.join(e[0] for e in sa if not e[2]))))
         if b > a:
-            fleets.setdefault(f, []).extend({k: sh[k] for k in FIELDS if k in sh} for sh in ships[a:b])
+            fleets.setdefault(f, []).extend({k: sh[k] for k in FIELDS if k in sh} for sh in ships[a:b] if sh is not None)
     for f in det:
         if f not in fleets:
             problems.append(('', 'fleet %s of the report: no ship screens' % f))
@@ -637,10 +683,69 @@ def loadout(readings, data, lib, rep=None, templates=None):
     return doc, problems
 
 
+def _one_ship(run):
+    """A run of ship frames with no other screen between them: [(ship, flags)]. Frames of one hull and level, one after
+    the other, are one ship seen more than once (a video's frames, or its stats list scrolled): the frame read best
+    (most stats, fewest flags) with what it lacks from the others. Where the run changes hull or level, another ship
+    starts; a frame whose hull or level wasn't read goes with its neighbours. A run of three ships or more is
+    screenshots, one ship after the other (the iPad's): each frame is its own ship there, twins of one build too
+    (_merge_repeats joins a ship's repeats by the report's ship lists)."""
+    groups = []
+    for sh, flags in run:
+        key = (sh.get('hull'), sh.get('level'))
+        if groups and (None in key or groups[-1][0] == key or None in groups[-1][0]):
+            if None in groups[-1][0]:
+                groups[-1][0] = key
+            groups[-1][1].append((sh, flags))
+        else:
+            groups.append([key, [(sh, flags)]])
+    if len(groups) >= 3:                        # screenshots, a fleet's ships one after the other: each its own
+        return [(sh, list(flags)) for sh, flags in run]
+    out = []
+    for key, frames in groups:
+        best = max(frames, key=lambda x: (sum(1 for n, k in STATS if x[0].get(k) is not None), -len(x[1])))
+        sh, flags = dict(best[0]), list(best[1])
+        for o, _ in frames:
+            for k, v in o.items():
+                if sh.get(k) is None and v is not None:
+                    sh[k] = v
+        flags = [x for x in flags if not (x.startswith('no ') and sh.get(_stat_key(x)) is not None)]
+        if len(frames) > 1:
+            sh['img'] = best[0]['img']
+        out.append((sh, flags))
+    return out
+
+
+def _merge_repeats(run, listed, problems):
+    """A fleet's ship screens with one ship's repeated frames (its stats list scrolled the other way) made one, where
+    the report lists fewer ships of that hull than there are frames: the frames of one hull, level and power, one
+    after the other, merged (what one doesn't show, the other does). Twins of one build stay apart while the report
+    lists them both."""
+    out = []
+    for sh in run:
+        prev = out[-1] if out else None
+        if prev and all(prev.get(k) == sh.get(k) for k in ('hull', 'level', 'power')) and \
+                sum(1 for x in out if x['hull'] == sh['hull']) >= listed.count(sh['hull']):
+            for k, v in sh.items():
+                if prev.get(k) is None and v is not None:
+                    prev[k] = v
+            problems[:] = [p for p in problems if p[0] != sh['img'] and
+                           not (p[0] == prev['img'] and p[1].startswith('no ') and prev.get(_stat_key(p[1])) is not None)]
+            continue
+        out.append(sh)
+    return out
+
+
+def _stat_key(what):
+    """'no DPS (...)' -> 'DPS'."""
+    name = what[3:].split(' (')[0]
+    return next((key for n, key in STATS if n == name), None)
+
+
 def _segments(hulls, det):
     """The ship screens (their hulls, in order) cut into runs, one per fleet of the report, each run matched to the
-    fleet whose hulls it has: [(fleet, start, end)]. A run may miss up to two of its fleet's ships or have one more;
-    a screen no run takes is left out."""
+    fleet whose hulls it has: [(fleet, start, end)]. A run may miss up to two of its fleet's ships or have three more
+    (a ship's frames twice, its stats list scrolled); a screen no run takes is left out."""
     fl = {f: [e[0] for e in v] for f, v in det.items()}
     keys = sorted(fl)
     n = len(hulls)
@@ -655,7 +760,7 @@ def _segments(hulls, det):
                 if mask >> j & 1:
                     continue
                 m = len(fl[f])
-                for L in range(max(1, m - 2), m + 2):
+                for L in range(max(1, m - 2), m + 4):       # up to 3 frames more: a ship's stats seen twice
                     if i + L > n:
                         break
                     ov = _overlap(hulls[i:i + L], fl[f])
@@ -705,6 +810,13 @@ def plain(name):
     return re.sub(r'^\s*[\[(][^\])]*[\])]\s*', '', name or '').translate(LOOKALIKE).strip().lower()
 
 
+def same_player(a, b):
+    """Two players' names the same, as read: "Crownstec", "Crownstec-" and "Crownistec" are one."""
+    import difflib
+    a, b = plain(a), plain(b)
+    return a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.8
+
+
 def by_player(readings):
     """The readings cut where a fleet screen shows another player: [(player, {file: reading})], in file order."""
     out = []
@@ -712,11 +824,10 @@ def by_player(readings):
         r = readings[f]
         if kind(r) == 'fleet':
             p = fleet_screen(r)['player']
-            if not out or (p and plain(p) != plain(out[-1][0] or p)):
-                if out and out[-1][0] is None:
-                    out[-1] = (p, out[-1][1])
-                else:
-                    out.append((p, {}))
+            if out and out[-1][0] is None and p:
+                out[-1] = (p, out[-1][1])       # the screens before the first fleet screen: its player's
+            elif not out or (p and not same_player(p, out[-1][0] or p)):
+                out.append((p, {}))
         elif not out:
             out.append((None, {}))
         out[-1][1][f] = r
@@ -725,37 +836,53 @@ def by_player(readings):
 
 def report_for(data, player):
     """The newest fight report against `player` (by its name, clan tag aside), or None."""
-    reps = [r for r in data.fights if player and plain(r.get('opponent')) == plain(player)]
+    reps = [r for r in data.fights if player and same_player(r.get('opponent'), player)]
     return max(reps, key=lambda r: (str(r.get('date', '')), r.get('name', '')), default=None)
 
 
 # ---- capturing the game window on the Mac --------------------------------------------------------------------------
 
 CAPTURE = os.path.join(ROOT, 'tools', 'capture')
+VIDEO = 'video.mov'             # a capture folder's recording
 
 
-def capture(folder, every=0.4, minutes=0, log=print):
-    """Save the game window's screens into `folder` as you go through them (tools/capture.swift): a frame each time
-    the screen changes and then holds still, never the same screen twice. Ctrl+C (or `minutes`) stops it. It only
-    looks. The frames saved, in order; None if macOS doesn't let it record the screen yet."""
+def record(video, minutes=0, log=print):
+    """Record the game window into `video` (tools/capture.swift) until Ctrl+C (or `minutes`); it only looks. True
+    when recorded; None if macOS doesn't let it record the screen yet, False if the game's window isn't there."""
     exe = tool(CAPTURE, ['-parse-as-library'])
-    p = subprocess.Popen([exe, folder, str(every), str(minutes)], stdout=subprocess.PIPE, text=True)
-    out, warned = [], False
-    try:
-        for line in p.stdout:
-            line = line.strip()
-            if line == 'no-permission':
-                p.wait()
-                return None
-            if line == 'no-window' and not warned:
-                log('The game\'s window isn\'t on the screen: open Nova Space Armada (not minimised).')
-                warned = True
-            elif line.startswith('saved '):
-                f, size = line.split()[1:3]
-                out.append(f)
-                log('  %d: %s (%s)' % (len(out), os.path.basename(f), size))
-                warned = False
-    except KeyboardInterrupt:
-        p.terminate()
+    os.makedirs(os.path.dirname(os.path.abspath(video)), exist_ok=True)
+    p = subprocess.Popen([exe, 'record', video, str(minutes)], stdout=subprocess.PIPE, text=True)
+    state = True
+    while True:
+        try:                                    # Ctrl+C reaches the recorder too: it finishes the video, then ends
+            for line in p.stdout:
+                line = line.strip()
+                if line == 'no-permission':
+                    state = None
+                elif line == 'no-window':
+                    state = False
+                elif line.startswith('recording'):
+                    log('Recording the game window (%s)... Ctrl+C stops.' % line.split()[1])
+                elif line.startswith('recorded'):
+                    log('Recorded %s s.' % line.split()[1])
+            p.wait()
+            break
+        except KeyboardInterrupt:
+            log('Stopping: finishing the video...')
+    return state if p.returncode in (0, 2, 3) else False
+
+
+def frames(video, folder, per_second=4, log=print):
+    """The frames worth reading from a recording, into `folder` (0001.png ...): one each time the screen changed and
+    then held still, or its text is mostly new (a list going on scrolling); a screen saved already isn't again."""
+    exe = tool(CAPTURE, ['-parse-as-library'])
+    p = subprocess.Popen([exe, 'frames', video, folder, str(per_second)], stdout=subprocess.PIPE, text=True)
+    out = []
+    for line in p.stdout:
+        if line.startswith('saved '):
+            out.append(line.split()[1])
+        elif line.startswith('error'):
+            raise RuntimeError(line.strip())
     p.wait()
+    log('%d frames from %s.' % (len(out), os.path.basename(video)))
     return out

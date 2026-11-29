@@ -595,10 +595,47 @@ LOADOUT_NOTE = (
     'counted as copies of the last one. stars: its enhancement stars, counted off the badges in the header.')
 
 
+def fight_date(files):
+    """The day the screens were taken: a capture folder's name (capture-2026-11-30-0000), else its video's or the
+    oldest screenshot's date."""
+    for f in files:
+        m = re.search(r'capture-(\d{4}-\d{2}-\d{2})', f)
+        if m:
+            return m.group(1)
+    vids = [os.path.join(os.path.dirname(f), 'video.mov') for f in files if os.path.exists(os.path.join(os.path.dirname(f), 'video.mov'))]
+    return time.strftime('%Y-%m-%d', time.localtime(min(os.path.getmtime(f) for f in (vids or files))))
+
+
+def import_report(args, d, player, rs, short):
+    """A fight report from the report screens among the readings `rs` (nsalib/fightreport.py), written to
+    data/fights/ (out/import/ where data/fights/ has it already and no --replace): (report, its problems, where), or
+    (None, [], None) without report screens."""
+    from nsalib import fightreport
+    if not any(fightreport.kind(r) for r in rs.values()):
+        return None, [], None
+    folders = sorted(set(os.path.dirname(f) for f in rs))
+    doc, rounds, probs = fightreport.report(rs, d, fight_date(sorted(rs)), ', '.join(short(f) for f in folders))
+    path = os.path.join(args.data, 'fights', doc['name'] + '.json')
+    rpath = os.path.join(args.data, 'fights', 'rounds', doc['name'] + '.txt')
+    where = short(path)
+    if os.path.exists(path) and not args.replace:
+        path = os.path.join(args.out, 'import', doc['name'] + '.json')
+        rpath = os.path.join(args.out, 'import', doc['name'] + '.rounds.txt')
+        where = '%s (%s is there already: --replace writes over it)' % (short(path), where)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.makedirs(os.path.dirname(rpath), exist_ok=True)
+    write_json(path, doc)
+    if rounds:
+        logs = sorted(os.path.splitext(os.path.basename(f))[0] for f in rs if fightreport.kind(rs[f]) == 'log')
+        write_text(rpath, fightreport.rounds_text(doc['name'], rounds, '%s-%s' % (logs[0], logs[-1]) if logs else 'its screens'))
+    return doc, probs, where
+
+
 def cmd_import_fight(args):
-    """Fight screenshots read into data/fights/ (nsalib/screens.py): the opponent's loadout from its fleet screens and
-    ship screens, sorted into the fleets of its fight report. What the reading couldn't settle is listed in
-    out/import.md, to check on the images. --learn: the icons of loadouts checked by hand go into data/icons.json."""
+    """Fight screens read into data/fights/ (nsalib/screens.py, nsalib/fightreport.py): the fight report from its
+    result screen, Smart Analysis and round log, and the opponent's loadout from its fleet screens and ship screens,
+    sorted into the fleets of the report. What the reading couldn't settle is listed in out/import.md, to check on
+    the images. --learn: the icons of loadouts checked by hand go into data/icons.json."""
     from nsalib import screens
     d = load(args)
     files = screens.image_files(args.images)
@@ -640,9 +677,22 @@ def cmd_import_fight(args):
                       'By `python nsa.py %s`. Each problem names the screenshot to look at; fix the loadout file by hand, '
                       'then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.'
                       % step_words(), '']
-    step = vcs.Step(args, step_words(), [folder, os.path.join(args.out, 'import')] + [os.path.join(args.out, 'import.md')])
+    step = vcs.Step(args, step_words(), [os.path.join(args.data, 'fights'), os.path.join(args.out, 'import'),
+                                         os.path.join(args.out, 'import.md')])
     today = time.strftime('%Y-%m-%d')
+    short = lambda p: os.path.relpath(p) if not os.path.relpath(p).startswith('..') else p
+    new_reports = False
     for player, rs, rep in plans:
+        made, rprobs, rwhere = import_report(args, d, player, rs, short)
+        if made is not None:
+            rep = made
+            new_reports = new_reports or rwhere.startswith('data')
+            print('%s: the fight report (%s, %s s, Fleet 1 %.2fM damage), %d to check -> %s' % (
+                made['opponent'], made['result'], made['duration_s'], ((made['fleets'].get('1') or {}).get('damage') or 0) / 1e6,
+                len(rprobs), rwhere))
+            L += ['## The fight report against %s' % made['opponent'], '', 'Written to %s.' % rwhere, '']
+            L += (['To check:', ''] + ['- %s%s' % ('%s: ' % img if img else '', what) for img, what in rprobs]) if rprobs else ['Nothing to check.']
+            L += ['']
         doc, probs = screens.loadout(rs, d, lib, rep, tm)
         imgs = sorted(os.path.splitext(os.path.basename(f))[0] for f in rs)
         span = imgs[0] + ('-' + imgs[-1] if len(imgs) > 1 else '')
@@ -650,9 +700,7 @@ def cmd_import_fight(args):
         if not nships:
             L += ['## %s (%s)' % (player or '?', span), '', 'No ship screens: nothing written.', '']
             continue
-        doc = {'_note': LOADOUT_NOTE % (span, today), 'player': doc['player'],
-               'seen': time.strftime('%Y-%m-%d', time.localtime(min(os.path.getmtime(f) for f in rs))), 'fleets': doc['fleets']}
-        short = lambda p: os.path.relpath(p) if not os.path.relpath(p).startswith('..') else p
+        doc = {'_note': LOADOUT_NOTE % (span, today), 'player': doc['player'], 'seen': fight_date(sorted(rs)), 'fleets': doc['fleets']}
         if rep is None:
             path = os.path.join(args.out, 'import', 'loadout_%s.json' % re.sub(r'\W+', '_', screens.plain(player) or 'unknown'))
             where = 'no fight report against %s in data/fights/: kept in %s until there is one' % (player, short(path))
@@ -673,6 +721,8 @@ def cmd_import_fight(args):
         else:
             L += ['Nothing to check.']
         L += ['']
+    if new_reports:                             # the new reports keep the line-up as it is now: fought with it
+        stamp_before(load(args))
     os.makedirs(args.out, exist_ok=True)
     write_text(os.path.join(args.out, 'import.md'), '\n'.join(L) + '\n')
     print('Wrote %s.' % os.path.join(args.out, 'import.md'))
@@ -680,22 +730,42 @@ def cmd_import_fight(args):
 
 
 def cmd_capture(args):
-    """The game window's screens saved as you go through them, for import-fight (nsalib/screens.py, capture)."""
+    """The game window recorded as you go through a fight, then the frames worth reading taken from the video, for
+    import-fight (nsalib/screens.py, record and frames). The video stays: `frames` takes them again."""
     from nsalib import screens
     folder = args.folder or os.path.join(HERE, 'photos', time.strftime('capture-%Y-%m-%d-%H%M'))
     short = os.path.relpath(folder) if not os.path.relpath(folder).startswith('..') else folder
-    print('Saving the game window\'s screens into %s: each time the screen changes and then holds still.\n'
-          'Go through what to keep: the fight report (scroll its round log and Smart Analysis slowly, stopping a moment '
-          'each screen), then the opponent\'s fleet screens and each ship. It only looks: you tap and scroll.\n'
-          'Ctrl+C when done.' % short)
+    video = os.path.join(folder, screens.VIDEO)
+    vshort = os.path.join(short, screens.VIDEO)
+    print('Recording the game window into %s.\nGo through what to keep: the fight report (its result screen with every '
+          'fleet opened, Smart Analysis and View More, the round log to its end), then the opponent\'s fleet screens and '
+          'each ship (its stats list at the top). Pause a moment on each screen. It only looks: you tap and scroll.' % vshort)
     try:
-        got = screens.capture(folder, every=args.every, minutes=args.minutes or 0)
+        ok = screens.record(video, minutes=args.minutes or 0)
     except RuntimeError as e:
         sys.exit(str(e))
-    if got is None:
+    if ok is None:
         sys.exit('macOS doesn\'t let this app record the screen yet. System Settings > Privacy & Security > Screen & System '
                  'Audio Recording: switch on the app you run nsa.py from (Visual Studio Code, or Terminal), quit and '
                  'reopen it, then run this again.')
+    if not ok:
+        sys.exit('The game\'s window isn\'t on the screen: open Nova Space Armada (not minimised), then run this again.')
+    print('Taking the frames from the video...')
+    got = screens.frames(video, folder, per_second=args.per_second)
+    print('%d screens saved in %s (the video stays there: python3 nsa.py frames %s takes them again).' % (len(got), short, vshort))
+    if got:
+        print('Next: python3 nsa.py import-fight %s' % short)
+
+
+def cmd_frames(args):
+    """The frames worth reading taken (again) from a recording of the game window."""
+    from nsalib import screens
+    folder = args.folder or os.path.join(os.path.dirname(os.path.abspath(args.video)), time.strftime('frames-%H%M%S'))
+    short = os.path.relpath(folder) if not os.path.relpath(folder).startswith('..') else folder
+    try:
+        got = screens.frames(args.video, folder, per_second=args.per_second)
+    except RuntimeError as e:
+        sys.exit(str(e))
     print('%d screens saved in %s.' % (len(got), short))
     if got:
         print('Next: python3 nsa.py import-fight %s' % short)
@@ -1348,11 +1418,15 @@ def main():
                    '(after checking them by hand) in data/icons.json')
     p.add_argument('--workers', type=int, default=8, help='screenshots read at a time (default 8)')
     commits(p)
-    p = sub.add_parser('capture', help='save the game window\'s screens as you go through a fight report and the opponent\'s '
-                       'fleets (photos/capture-<date>/), for import-fight')
-    p.add_argument('folder', nargs='?', help='where to save them (default photos/capture-<date and time>/)')
-    p.add_argument('--every', type=float, default=0.4, help='seconds between looks at the window (default 0.4)')
+    p = sub.add_parser('capture', help='record the game window as you go through a fight report and the opponent\'s '
+                       'fleets, then take its screens from the video (photos/capture-<date>/), for import-fight')
+    p.add_argument('folder', nargs='?', help='where to save the video and the screens (default photos/capture-<date and time>/)')
     p.add_argument('--minutes', type=float, help='stop after this many minutes (default: at Ctrl+C)')
+    p.add_argument('--per-second', type=float, default=4, help='looks a second at the video for new screens (default 4)')
+    p = sub.add_parser('frames', help='take the screens from a recording of the game window again (nsa.py capture\'s video)')
+    p.add_argument('video', help='the video, e.g. photos/capture-<date>/video.mov')
+    p.add_argument('folder', nargs='?', help='where to save them (default a new frames-<time>/ beside the video)')
+    p.add_argument('--per-second', type=float, default=4, help='looks a second at the video for new screens (default 4)')
     sub.add_parser('status', help='what is waiting: lists not applied, a plan not applied, new fight reports, git')
     p = sub.add_parser('undo', help='take back the last step a command made (its git commit)')
     asks(p)
@@ -1421,7 +1495,7 @@ def main():
     args = ap.parse_args()
     {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
      'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
-     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'capture': cmd_capture, 'status': cmd_status,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'capture': cmd_capture, 'frames': cmd_frames, 'status': cmd_status,
      'undo': cmd_undo}[args.cmd](args)
 
 
