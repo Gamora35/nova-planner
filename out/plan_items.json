@@ -8,7 +8,7 @@
    "Pollock GRG 26",
    "Rothko GRG 22 ×2",
    "Rouault GRG 30",
-   "Chirico QA 12",
+   "Ginzburg QA 15",
    "Horologium QA 10",
    "Huelsenbeck QA 20",
    "Beech AKS 13",
@@ -42,34 +42,34 @@
    "Chirico QA 15",
    "Elderberry QA 17",
    "Huelsenbeck QA 19",
-   "White Elm QA 24",
+   "White Elm QA 19",
    "Crux AMS 13",
-   "Cycad AKS 15",
+   "Cycad AKS 22",
    "Ficus ALS 15",
    "White Birch ALS 30"
   ],
   "Musca Borealis": [
-   "Feininger PE 11",
+   "Coma AE 10",
    "Republic Guided Shield Break I [shield -25%]",
    "Antaeus AM 11",
    "Fornax AM 12",
    "Gemini GRG 10",
    "Perun PL 12",
    "Rhea GC 14",
+   "Centaurus QA 18",
    "Chirico QA 15",
-   "Ginzburg QA 16",
    "Sculptor QA 13",
    "Ankylosaurus Reactor",
    "Fargesia AMS 11",
-   "Thebe ALS 18"
+   "Vulpecula ALS 10"
   ],
   "Yz": [
    "Triangulum Australe AE 10",
    "Capricornus GRG 10",
+   "Gemini GRG 10",
    "Hyperion PL 10",
    "Iapetus GRG 10",
    "Konstanz PL 12",
-   "Pollock GRG 10",
    "Rhea GC 12",
    "Umbriel AM 10",
    "Cetus QA 10",
@@ -90,7 +90,7 @@
    "Auriga QA 15",
    "Triton NA 10",
    "Lupus FC 10",
-   "Mensa ALS 10",
+   "Pisces AKS 12",
    "Thebe ALS 10"
   ],
   "Pyxis": [
@@ -102,8 +102,8 @@
    "Chirico QA 30",
    "Ginzburg QA 19",
    "White Elm QA 26",
-   "White Elm QA 19",
-   "Cycad AKS 22",
+   "White Elm QA 24",
+   "Cycad AKS 15",
    "Redwood AMS 25",
    "White Birch ALS 15"
   ],
@@ -156,16 +156,16 @@
    "Pevsner AM 10",
    "Rouault GRG 14 ×2",
    "Tethys GC 10",
-   "Centaurus QA 18",
    "Chirico QA 15",
+   "Ginzburg QA 16",
    "Huelsenbeck QA 17",
    "Huelsenbeck QA 13",
    "Hydra QA 25",
    "Beech AKS 30",
-   "Mensa ALS 10",
+   "Mensa ALS 14",
    "Styx AKS 10",
-   "Vela AMS 12",
-   "Vulpecula ALS 10"
+   "Thebe ALS 18",
+   "Vela AMS 12"
   ],
   "Caelum Lv45": [
    "Coma AE 11",
@@ -247,8 +247,8 @@
    "Elderberry QA 12",
    "Nereid QA 10",
    "Aquila AKS 11",
-   "Beech AKS 21",
    "Blue Oak SG 10",
+   "Norma AMS 30",
    "Pisces AKS 12",
    "Styx AKS 10"
   ],
@@ -277,7 +277,7 @@
    "White Elm QA 10",
    "Blue Oak SG 11",
    "Chislobog GDS 10",
-   "Mensa ALS 14",
+   "Mensa ALS 10",
    "Vela AMS 10"
   ],
   "Ophion Lv42": [
@@ -308,9 +308,9 @@
    "Blue Oak SG 13",
    "Callisto AMS 19",
    "Dvorak SG 10",
+   "Mensa ALS 10",
    "Naum SG 13",
-   "Norma AMS 30",
-   "Pisces AKS 12"
+   "Norma AMS 30"
   ],
   "Chthonians": [
    "Coma AE 10",
@@ -388,11 +388,11 @@
    "Pisces AKS 10"
   ],
   "Mechanical": [
-   "Coma AE 10",
+   "Feininger PE 11",
    "Canes Venatici GRG 12",
    "Gemini GRG 12",
-   "Gemini GRG 10",
    "Iapetus GRG 12",
+   "Pollock GRG 10",
    "Atlas NA 10",
    "Bevo NA 10",
    "Zizilia NA 10",
@@ -448,7 +448,7 @@
    "Morskoy Tsar CG 10 ×2",
    "Ognebog PL 10",
    "Svetovid PL 11",
-   "Ginzburg QA 15",
+   "Chirico QA 12",
    "Horologium QA 13",
    "Proteus QA 10 ×2",
    "Pisces AKS 10",
@@ -532,7 +532,7 @@
   "Dzta'madr": [
    "Feininger PE 17",
    "Scavenger Bedrock Wafer I [missile -18%]",
-   "Camelopardalis AM 10",
+   "Hyperion PL 19",
    "Pollock GRG 10",
    "Russolo GC 11",
    "Tethys GC 11",
@@ -544,7 +544,7 @@
    "Huelsenbeck QA 22",
    "Aspen GDS 25",
    "Beech AKS 25",
-   "Norma AMS 30",
+   "Beech AKS 21",
    "White Birch ALS 25"
   ],
   "Shadow Nox": [
@@ -654,6 +654,7 @@
   "Ariel PM 1 ×2",
   "Augsburg CG 10",
   "Augsburg CG 8",
+  "Camelopardalis AM 10",
   "Cancer GC 10",
   "Chernebog CG 1 ×3",
   "Columba AM 10 ×2",
@@ -668,7 +669,6 @@
   "Eridanus AM 5",
   "Eridanus AM 1 ×3",
   "Fornax AM 10",
-  "Hyperion PL 19",
   "Ingolstadt CG 1",
   "Leo GC 12",
   "Leo GC 10",
