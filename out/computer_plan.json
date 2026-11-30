@@ -1,6 +1,6 @@
 {
  "_note": "The steps of computer_plan.md, for \"python nsa.py apply-computers\": held and universal are what each takes from data/computers.json (a destroyed hull's computers counted in), destroy the spare hulls it destroys; applied marks the ones written into data/.",
- "made": "2026-11-29 17:51",
+ "made": "2026-11-30 22:54",
  "plan": false,
  "lines": [
   {
@@ -9,7 +9,51 @@
    "ship": "Undead Zeus",
    "enhancement": "Enhance Synced Volley skill",
    "how": "universal legendary CL from stock",
-   "gain": 0.072416635,
+   "gain": 0.038384828,
+   "held": {},
+   "universal": {"CL": -1},
+   "destroy": []
+  },
+  {
+   "n": 2,
+   "rarity": "legendary",
+   "ship": "Crescent",
+   "enhancement": "Defense Optimization",
+   "how": "universal legendary BB from stock",
+   "gain": 0.010642174,
+   "held": {},
+   "universal": {"BB": -1},
+   "destroy": []
+  },
+  {
+   "n": 3,
+   "rarity": "legendary",
+   "ship": "Hunter",
+   "enhancement": "Standard Interference",
+   "how": "own computer",
+   "gain": 0.005624329,
+   "held": {"Hunter": -1},
+   "universal": {},
+   "destroy": []
+  },
+  {
+   "n": 4,
+   "rarity": "legendary",
+   "ship": "Mycenae",
+   "enhancement": "Airtight Structure",
+   "how": "universal legendary BB from stock",
+   "gain": 0.004084719,
+   "held": {},
+   "universal": {"BB": -1},
+   "destroy": []
+  },
+  {
+   "n": 5,
+   "rarity": "legendary",
+   "ship": "Mechanical",
+   "enhancement": "Appendant Armor",
+   "how": "universal legendary CL from stock",
+   "gain": 0.000396133,
    "held": {},
    "universal": {"CL": -1},
    "destroy": []

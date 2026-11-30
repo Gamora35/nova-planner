@@ -1,6 +1,8 @@
 {
  "_note": "Weights, the game's stat rules, the opponent model. Change values here; run 'python nsa.py calibrate' after adding fight reports.",
  "fleet_first": true,
+ "fleet_strength": "own",
+ "_fleet_strength": "With fleet_first, what a fleet is valued by. \"own\" (Nov 30): its damage with the other fleets as data/ has them, so a change in one fleet counts for that fleet alone. \"shared\": its damage in the fight of all fleets as they are, where a stronger Fleet 2 lowers Fleet 1's damage (it destroys ships Fleet 1 would have shot at) and a tankier Fleet 3 raises it (it draws fire): the search then kept Fleets 2-5 weak for Fleet 1, e.g. Yz with kinetic guns and its lasers in the spares (Fleet 1 +0.31%, Fleet 2 -3.9%).",
  "_fleet_first": "Fleet 1 strongest first, then the other fleets in order (the user, Nov 29: the fights are decided by our Fleet 1 against the opponent's main fleet, in 5-fleet fights and Heaven's Veil alike). optimize keeps a move when the highest-ranked fleet it changes by 0.01% or more gains, whatever the fleets below lose; upgrades buys for Fleet 1's ships whatever they can use with a gain, and for a lower fleet's only what is left, where no fleet above loses; the reports (research-order, computer_plan, enhancement_pick, wafers, scrap) weigh the fleets 1, 0.001, 0.000001, ... false: fleet_weights below, each fleet's gain as a share of its value now (Nov 27 with them: Fleet 3 got 34% of the Hyperfluid, Fleets 2-3 60% of the alloy, since a point of damage in Fleets 2-3 counted about 90% of one in Fleet 1).",
  "fleet_weights": {"1": 1.0, "2": 0.13, "3": 0.1, "4": 0.014, "5": 0.0006},
  "min_gain": {"1": 0.0005, "2": 0.002, "3": 0.005, "4": 0.01, "5": 0.02},
