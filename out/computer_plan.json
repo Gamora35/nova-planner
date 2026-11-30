@@ -12,7 +12,8 @@
    "gain": 0.038384828,
    "held": {},
    "universal": {"CL": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-12-01 00:58"
   },
   {
    "n": 2,
@@ -23,7 +24,8 @@
    "gain": 0.010642174,
    "held": {},
    "universal": {"BB": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-12-01 00:58"
   },
   {
    "n": 3,
@@ -34,7 +36,8 @@
    "gain": 0.005624329,
    "held": {"Hunter": -1},
    "universal": {},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-12-01 00:58"
   },
   {
    "n": 4,
@@ -45,7 +48,8 @@
    "gain": 0.004084719,
    "held": {},
    "universal": {"BB": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-12-01 00:58"
   },
   {
    "n": 5,
@@ -56,7 +60,8 @@
    "gain": 0.000396133,
    "held": {},
    "universal": {"CL": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-12-01 00:58"
   }
  ]
 }
