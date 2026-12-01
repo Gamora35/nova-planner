@@ -29,7 +29,7 @@ import argparse, json, os, shutil, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json, write_json, write_text, fleet_first, fleet_weights, weights_text, top_change
+from nsalib.data import Data, read_json, write_json, write_text, fleet_first, fleet_weights, weights_text, top_change, own_strength
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -52,6 +52,8 @@ class Valuer:
         self.data = d
         self.first = fleet_first(d.settings)
         self.W = fleet_weights(d.settings, sorted(self.base))
+        self.own = own_strength(d.settings)          # each fleet gains from its own ships' enhancements alone
+        self.runs = {}
 
     def _values(self, folder):
         d = Data(folder)
@@ -66,6 +68,23 @@ class Valuer:
         if not key:
             return 0.0, {f: 0.0 for f in self.base}
         if key not in self.cache:
+            if self.own:                                # a fleet's own strength: only its own ships' enhancements on
+                g = {f: 0.0 for f in self.base}
+                parts = {}
+                for s, k in key:
+                    if s in self.st.place:
+                        parts.setdefault(self.st.place[s][0], set()).add((s, k))
+                for f, part in parts.items():
+                    g[f] = self._run(frozenset(part))[f] / self.base[f] - 1
+            else:
+                v = self._run(key)
+                g = {f: v[f] / self.base[f] - 1 for f in self.base}
+            self.cache[key] = (sum(self.W[f] * g[f] for f in g), g)
+        return self.cache[key]
+
+    def _run(self, key):
+        """{fleet: value} with the enhancements of key switched on."""
+        if key not in self.runs:
             doc = json.loads(json.dumps(self.doc))
             by = {r['name']: r for r in doc['ships']}
             for s, k in key:
@@ -74,10 +93,8 @@ class Valuer:
                 e.pop('since', None)
             with open(os.path.join(self.folder, 'ships.json'), 'w', encoding='utf-8') as f:
                 json.dump(doc, f, ensure_ascii=False)
-            v = self._values(self.folder)[2]
-            g = {f: v[f] / self.base[f] - 1 for f in self.base}
-            self.cache[key] = (sum(self.W[f] * g[f] for f in g), g)
-        return self.cache[key]
+            self.runs[key] = self._values(self.folder)[2]
+        return self.runs[key]
 
     def step(self, g0, g1):
         """(what a step from the gains g0 to g1 is worth, the highest-ranked fleet it changes by 0.01% or more): with

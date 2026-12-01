@@ -7,7 +7,7 @@ sys.path.insert(0, HERE)
 from nsalib.data import Data, DataError, read_json, write_json, write_text, item_label, RESEARCH_STATS, Research, weights_text
 from nsalib.state import State
 from nsalib.model import our_strength, Evaluator
-from nsalib.search import Search, explore_worker, load_dump, dump
+from nsalib.search import Search, explore_worker, load_dump, dump, FillJudge
 from nsalib import report, upgrades, calibrate, admirals as admiral_plan, research_order
 from nsalib import readouts as RO
 from nsalib import names, vcs, duel
@@ -973,20 +973,27 @@ def load_ranks(out):
     return read_json(p)['hulls'] if os.path.exists(p) else None
 
 
-def write_plan(d, ev, start, best, out, title='Fleet plan'):
+def write_plan(d, ev, start, best, out, title='Fleet plan', filled=False):
     s = Search(d, ev, start)
     s.prune(best)
     os.makedirs(out, exist_ok=True)
     md = report.plan_markdown(d, ev, s, start, best, title)
     write_text(os.path.join(out, 'plan.md'), md)
     report.write_state_files(d, best, out, 'plan_')
-    with open(os.path.join(out, 'plan.json'), 'w', encoding='utf-8') as f:
-        json.dump(dict(dump(best), start=dump(start)), f)       # start: what optimize checks before going on from it
+    save_resume(start, best, out, md=True, filled=filled)
     write_json(os.path.join(out, 'plan_moves.json'),
                dict({'_note': 'The moves of plan.md, for "python nsa.py apply-plan": it makes them on the data as it is then. '
                               'applied: when apply-plan wrote them.', 'made': time.strftime('%Y-%m-%d %H:%M')},
                     **report.plan_moves(start, best)))
     return s.objective(best)
+
+
+def save_resume(start, best, out, md=False, filled=False):
+    """out/plan.json alone, in a moment: the fleets the next optimize goes on from. start: what it checks before going
+    on from them; md: plan.md shows these fleets (write_plan), else it is from an earlier find; filled: the pool fill
+    has run on them (the next run doesn't fill again)."""
+    os.makedirs(out, exist_ok=True)
+    write_text(os.path.join(out, 'plan.json'), json.dumps(dict(dump(best), start=dump(start), md=md, filled=filled)))
 
 
 def data_mtime(folder):
@@ -1016,6 +1023,8 @@ def resume_plan(d, start, out):
         return None, 'out/plan.json can\'t be read (%s)' % e
     if st.problems():
         return None, 'out/plan.json doesn\'t fit the data now (%s)' % st.problems()[0]
+    st.md = doc.get('md', True)                 # plan.md shows these fleets (False: optimize was stopped before writing it)
+    st.filled = doc.get('filled', False)        # the pool fill has run on them
     return st, None
 
 
@@ -1032,69 +1041,122 @@ def cmd_optimize(args):
         best_sc, best = s0.score(start), None
         base_sc = ref = best_sc                 # ref: what the next plan is compared with (Search.recount)
 
-        def take(obj, dmp, what='better plan'):
+        unwritten = [False]                     # best is in out/plan.json, but plan.md is from an earlier find
+        filled = [False]                        # the pool fill has run on best
+
+        def flog(m, verbose=False):
+            if args.verbose or not verbose:
+                print(m, flush=True)
+
+        def take(obj, dmp, what='better plan', full=True, md=False):
+            """A better plan: into out/plan.json at once, then (full) plan.md and the rest (write_plan: trimming the
+            moves that gain little takes minutes, one fight per changed item). md: plan.md shows it already."""
             nonlocal best, best_sc, ref
             best_sc, ref = obj, s0.recount(ref, obj)
             best = start.copy(); load_dump(best, dmp)
-            write_plan(d, ev, start, best, args.out)
-            gains = ', '.join('F%d %+.2f%%' % (f, (ev.fleet_value(best, f) / s0.base[f] - 1) * 100) for f in s0.fleets)
+            save_resume(start, best, args.out, md=md, filled=filled[0])
+            unwritten[0] = not md
+            gains = ', '.join('F%d %+.2f%%' % (f, (obj[f] / s0.base[f] - 1) * 100) for f in s0.fleets)
             print('[%5.0f s] %s: %s (weighted %+.3f)' % (time.time() - t0, what, gains, s0.weighted(best_sc) - s0.weighted(base_sc)), flush=True)
+            if full and not md:
+                write_plan(d, ev, start, best, args.out, filled=filled[0])
+                unwritten[0] = False
 
         if not args.fresh:                      # go on from the plan found so far (stopped with Ctrl+C before)
             plan, why = resume_plan(d, start, args.out)
             if plan is not None:
                 sc = s0.score(plan)
                 if s0.better(ref, sc):
-                    take(sc, dump(plan), 'going on from out/plan.md')
+                    filled[0] = plan.filled
+                    take(sc, dump(plan), 'going on from out/plan.json', full=False, md=plan.md)   # plan.md: at the next find
                 else:
                     print('out/plan.json is no better than the current fleets (by the scoring now): starting from them.')
             elif why:
                 print(why + ': starting from the current fleets.')
-        print('Searching with %d worker%s%s. Ctrl+C stops; the best plan so far is always in %s%s.' % (
-            args.workers, 's' if args.workers > 1 else '', ' for %g minutes' % args.minutes if args.minutes else '',
-            os.path.join(args.out, 'plan.md'), ', and the next run goes on from it (--fresh: from the current fleets)'))
-        ctx = mp.get_context('spawn')
-        q = ctx.Queue()
-        from_dump = dump(best) if best is not None else None
-        procs = [ctx.Process(target=explore_worker, daemon=True,
-                             args=(args.data, 1000 + i, from_dump, args.minutes, q, (i, args.workers) if args.workers > 1 else None))
-                 for i in range(args.workers)]
-        for p in procs:
-            p.start()
-        changed = False; last_tick = 0
-        try:
-            while any(p.is_alive() for p in procs) or not q.empty():
-                try:
-                    kind, seed, obj, dmp = q.get(timeout=2)
-                except queue.Empty:
-                    kind = None
-                if kind == 'best' and s0.better(ref, obj):
-                    take(obj, dmp)
-                if time.time() - last_tick > 60:
-                    last_tick = time.time()
-                    print('[%5.0f s] searching...' % (time.time() - t0), flush=True)
-                if args.watch and time.time() - t0 > 5 and data_mtime(args.data) != mt:
-                    print('Data changed: restarting with the new data.'); changed = True
-                    break
-        except KeyboardInterrupt:
-            # the workers got the Ctrl+C too: each sends the fleets after the last move it kept (Ctrl+C again: don't wait)
-            print('\nStopped: taking what the workers found since their last report (a few seconds)...', flush=True)
+        stopped = False
+        if not args.no_fill and not filled[0]:
+            cur = best.copy() if best is not None else start.copy()
+            print('Pool fill: Fleet 1 picks first from all the items, then Fleet 2 from what is left, and so on to Fleet %d '
+                  '(%d workers, a few minutes a pass; Ctrl+C stops it and keeps what it has)...' % (max(s0.fleets), args.workers), flush=True)
+            judge = None
             try:
-                stop = time.time() + 30
-                while time.time() < stop and (any(p.is_alive() for p in procs) or not q.empty()):
+                judge = FillJudge(args.data, args.workers)
+                s0.pool_fill(cur, evaluate=judge, log=flog)
+                filled[0] = True
+            except KeyboardInterrupt:
+                cur = getattr(s0, 'fill_safe', cur); stopped = True
+                print('\nStopped: keeping the moves the fill has made so far.', flush=True)
+            finally:
+                if judge:
+                    judge.close()
+            sc = s0.score(cur)
+            if s0.better(ref, sc):
+                take(sc, dump(cur), 'pool fill' + (', stopped' if stopped else ''), full=False)
+            else:
+                print('The pool fill found nothing better than %s.' % ('out/plan.json' if best is not None else 'the current fleets'))
+                if best is not None:
+                    save_resume(start, best, args.out, md=not unwritten[0], filled=filled[0])
+        procs = []; changed = False
+        if not stopped:
+            print('Searching with %d worker%s%s. Ctrl+C stops; the best plan so far is always in %s%s.' % (
+                args.workers, 's' if args.workers > 1 else '', ' for %g minutes' % args.minutes if args.minutes else '',
+                os.path.join(args.out, 'plan.md'), ', and the next run goes on from it (--fresh: from the current fleets)'))
+            ctx = mp.get_context('spawn')
+            q = ctx.Queue()
+            from_dump = dump(best) if best is not None else None
+            procs = [ctx.Process(target=explore_worker, daemon=True,
+                                 args=(args.data, 1000 + i, from_dump, args.minutes, q, (i, args.workers) if args.workers > 1 else None))
+                     for i in range(args.workers)]
+            for p in procs:
+                p.start()
+            last_tick = 0
+            try:
+                if unwritten[0] and filled[0]:          # the fill's plan, while the workers search from it
+                    print('Writing %s for the fill (the search goes on meanwhile)...' % os.path.join(args.out, 'plan.md'), flush=True)
+                    write_plan(d, ev, start, best, args.out, filled=True)
+                    unwritten[0] = False
+                while any(p.is_alive() for p in procs) or not q.empty():
                     try:
-                        kind, seed, obj, dmp = q.get(timeout=0.5)
+                        kind, seed, obj, dmp = q.get(timeout=2)
                     except queue.Empty:
-                        continue
+                        kind = None
                     if kind == 'best' and s0.better(ref, obj):
                         take(obj, dmp)
+                    if time.time() - last_tick > 60:
+                        last_tick = time.time()
+                        print('[%5.0f s] searching...' % (time.time() - t0), flush=True)
+                    if args.watch and time.time() - t0 > 5 and data_mtime(args.data) != mt:
+                        print('Data changed: restarting with the new data.'); changed = True
+                        break
             except KeyboardInterrupt:
-                pass
-        finally:
-            for p in procs:
-                p.terminate()
+                # the workers got the Ctrl+C too: each sends the fleets after the last move it kept (Ctrl+C again: don't
+                # wait). Only out/plan.json is written meanwhile; plan.md once, below.
+                print('\nStopped: taking what the workers found since their last report (up to 30 s)...', flush=True)
+                try:
+                    stop = time.time() + 30
+                    while time.time() < stop and (any(p.is_alive() for p in procs) or not q.empty()):
+                        try:
+                            kind, seed, obj, dmp = q.get(timeout=0.5)
+                        except queue.Empty:
+                            continue
+                        if kind == 'best' and s0.better(ref, obj):
+                            take(obj, dmp, 'found before the stop', full=False)
+                except KeyboardInterrupt:
+                    pass
+            finally:
+                for p in procs:
+                    p.terminate()
+        if unwritten[0]:
+            md = os.path.join(args.out, 'plan.md')
+            print('Writing %s: trimming the moves that gain little, a few minutes (Ctrl+C skips it: out/plan.json has '
+                  'the plan, and the next run goes on from it and writes plan.md)...' % md, flush=True)
+            try:
+                write_plan(d, ev, start, best, args.out, filled=filled[0])
+            except KeyboardInterrupt:
+                print('\nSkipped: %s is from an earlier find; out/plan.json has the newest.' % md)
+                return
         if best is None:
-            write_plan(d, ev, start, start.copy(), args.out)
+            write_plan(d, ev, start, start.copy(), args.out, filled=filled[0])
             print('No better plan found; %s lists the current fleets.' % os.path.join(args.out, 'plan.md'))
         else:
             print('Best plan: %s (moves to make at the top, then the fleets).' % os.path.join(args.out, 'plan.md'))
@@ -1540,6 +1602,9 @@ def main():
     p.add_argument('--watch', action='store_true', help='restart when a data file changes')
     p.add_argument('--fresh', action='store_true', help='start from the current fleets, not from the plan out/plan.json '
                    'holds (optimize goes on from it when it was made from the data as it is)')
+    p.add_argument('--no-fill', action='store_true', help='skip the pool fill (Fleet 1 picks first from all items, then '
+                   'Fleet 2, ...) that runs before the search on fleets it hasn\'t run on yet')
+    p.add_argument('--verbose', action='store_true', help='show each move the pool fill keeps')
     p = sub.add_parser('upgrades', help='what to level next')
     for r in upgrades.RES:
         p.add_argument('--' + r.replace('_', '-'), dest=r, type=float, help='%s you have' % upgrades.LABEL[r])

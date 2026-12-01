@@ -41,9 +41,21 @@ the Production options that turn them into a universal one of a class (7 of the 
 computers; chips 7). The spare hulls are the ships of ships.json without a fleet: an unassembled hull goes there
 too, with `"fleet": null`, so there is one list to keep. Update the counts when they change.
 
+Before it searches, `optimize` runs the pool fill on fleets it hasn't filled yet: all items count as one pool, Fleet 1
+picks first, then Fleet 2 from what is left, and so on. For each slot of a fleet's ships it judges, in the fight, the
+best level of every item kind free to take (on the spares and benched hulls, in a lower fleet, or on another ship of
+the same fleet), then keeps each slot's best in turn, the biggest gain first, under the same rules as any move
+(energy, rares last, Fleet 1 first). The item a slot gives up goes to the ship it came from and is free for the fleets
+below, so an item Fleet 1 lets go ends up in the highest fleet that gains from it. No role rule: the fight decides
+what a tank or a damage dealer gets. About 2,000 moves a pass for Fleet 1, 0.25 s each, spread over the workers;
+passes until one keeps next to nothing (at most 10). Ctrl+C keeps what it has (the next run fills again from there); `--no-fill` skips it,
+`--verbose` shows each move it keeps. The hulls stay where they are; the search moves them after.
+
 `optimize` without `--minutes` runs until you press Ctrl+C; each worker then hands over the fleets after the last
-move it kept, so a stop loses nothing found, and the next `optimize` goes on from out/plan.json instead of starting
-again, as long as the plan was made from the fleets and items data/ has now (after apply-plan or an edit of items,
+move it kept, so a stop loses nothing found. Those go into out/plan.json at once (within 30 s); then plan.md is
+written once, which takes a few minutes (trimming the moves that gain little is one fight per changed item). A second
+Ctrl+C skips that: plan.json keeps the newest plan and plan.md the one before, and the next run writes plan.md at its
+first find or its stop. The next `optimize` goes on from out/plan.json instead of starting again, as long as the plan was made from the fleets and items data/ has now (after apply-plan or an edit of items,
 levels or fleets it starts from the current fleets and says why; `--fresh` always does). It goes by the simulated damage alone: the ship ranking
 (out/ship_ranks.json) only steers which hulls `upgrades` levels, not what they carry or where they sit. `upgrades`
 only levels hulls that are in a fleet, so a new hull you want levelled must be put in one by hand. `--workers N` sets
@@ -319,7 +331,12 @@ hulls count as spares); fill an empty slot; swap two hulls' positions (flagship 
 to an empty position; bring a benched hull in, shifting a ship into an empty position of its fleet to make room if that
 helps (a hull that comes in without items gets the spares that score best by their stats, as refits rank them, and
 the fight judges the move). Every move keeps slot sizes, energy, leadership caps and the classes each admiral slot
-takes. With `fleet_first` (settings.json, on unless false) the fleets count in order: a move is kept if the
+takes. With `fleet_first` (settings.json, on unless false) each fleet is valued by its own strength
+(`fleet_strength` "own", the default): its damage with the other fleets as data/ has them, so a move in Fleet 2 counts
+for Fleet 2 alone. In the shared fight a stronger Fleet 2 lowers Fleet 1's damage (it destroys ships Fleet 1 would have
+shot at), so with "shared" values the search kept Fleets 2-5 weak for Fleet 1's sake: on Nov 30 it gave Yz (Fleet 2,
+laser damage +40%) kinetic guns and sent its lasers to the spares, Fleet 1 +0.31% for Fleet 2 −3.9%, and of the plan's
+Fleet 1 +23.2% only +8.1% was Fleet 1's own strength. The fleets count in order: a move is kept if the
 highest-ranked fleet it changes by 0.01% or more gains, and that fleet or one whose line-up it changes gains at least
 its `min_gain` (`min_gain_hull_move` for hulls), whatever the fleets below lose. The 0.01% counts from each fleet's
 value when a change of it last counted, not from the move before, so changes too small to count add up: Fleet 1 can't

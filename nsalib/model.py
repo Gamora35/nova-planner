@@ -19,7 +19,7 @@ fleet's score is the damage it deals before it falls.
 """
 import math
 from collections import OrderedDict
-from .data import pos_row, CLASSES, GUNS
+from .data import pos_row, CLASSES, GUNS, own_strength
 
 RES_I = {'kin': 0, 'beam': 1, 'mis': 2}
 TYPES = ('beam', 'kin', 'mis')
@@ -745,10 +745,17 @@ class Evaluator:
         if data.settings.get('planner_opponent', 'pool') == 'replays':
             from .duel import Planner
             self.replay = Planner(data, self)
+        # settings.json fleet_strength "own" (the default, with fleet_first): a fleet's value is its own strength, its
+        # damage with every other fleet as data/ has it (the backdrop), so a change in one fleet moves no other fleet's
+        # value; "shared": its damage in the fight of all the fleets as they are, where a stronger Fleet 2 lowers Fleet
+        # 1's damage (it destroys ships Fleet 1 would have shot at) and a tankier Fleet 3 raises it (it draws fire)
+        self.own_mode = own_strength(data.settings)
+        self.backdrop = None
+        self.strength_cache = LRU(100000)
 
     def clear(self):
         """Forget the compiled fleets and fights (after changing data, such as an admiral's levels)."""
-        self.sim_cache.clear(); self.fleet_cache.clear()
+        self.sim_cache.clear(); self.fleet_cache.clear(); self.strength_cache.clear()
         if self.replay:
             self.replay.clear()
 
@@ -802,6 +809,35 @@ class Evaluator:
         return sorted(int(f) for f in self.scen[k].get('fleets') or self.data.admirals)
 
     def battle(self, state, detail=False):
+        """{fleet: value}: with own_mode each fleet's own strength (strengths()), else its damage in the shared fight
+        (shared()). With detail always the shared fight's, with its details (shared())."""
+        if self.own_mode and not detail:
+            return self.strengths(state)
+        return self.shared(state, detail)
+
+    def strengths(self, state):
+        """{fleet: its own strength}: its damage in the fight with every other fleet as data/ has it (own_value against
+        the backdrop); a fleet as data/ has it scores what it does in data/'s own fight. One fight per fleet that differs
+        from data/, remembered by its line-up."""
+        if self.backdrop is None:
+            from .state import State
+            self.backdrop = State(self.data)
+        fleets = sorted(self.data.admirals)
+        out, bd = {}, None
+        for f in fleets:
+            lid = self.lineup_id(state, f)
+            v = self.strength_cache.get((f, lid))
+            if v is None:
+                if lid == self.lineup_id(self.backdrop, f):
+                    bd = bd or self.shared(self.backdrop)
+                    v = bd[f]
+                else:
+                    v = self.own_value(state, f, self.backdrop)
+                self.strength_cache[(f, lid)] = v
+            out[f] = v
+        return out
+
+    def shared(self, state, detail=False):
         """{fleet: damage dealt}, averaged over the scenarios, from one fight of all fleets against the shared opponent;
         a fleet that sits a scenario out scores nothing in it. With detail also [(scenario, {fleet: (FleetSim, result)},
         battle info)] (only the fleets in that scenario). With the replays (duel.Planner) a scenario against each opponent."""
@@ -846,9 +882,9 @@ class Evaluator:
         return tot
 
     def fleet_value(self, state, f, detail=False):
-        """Fleet f's damage in the shared fight; with detail (value, [(scenario, FleetSim, result)]) for the scenarios it
-        takes part in."""
+        """Fleet f's value (battle()); with detail (its damage in the shared fight, [(scenario, FleetSim, result)]) for
+        the scenarios it takes part in."""
         if not detail:
             return self.battle(state)[f]
-        tot, det = self.battle(state, detail=True)
+        tot, det = self.shared(state, detail=True)
         return tot[f], [(name, fl[f][0], fl[f][1]) for name, fl, _ in det if f in fl]

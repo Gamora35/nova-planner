@@ -34,6 +34,10 @@ set that keeps it alive to the end. Then the two best refits of different ships 
 a tank that lives longer also lets its fleet's damage dealers fire longer. "Best" is by the items' stats (each as a
 share of the best item of that slot size); the fight simulation judges the result like any move.
 
+pool_fill() (optimize runs it first): Fleet 1 picks first from all the items, then Fleet 2 from what is left, and so
+on; each slot of a fleet is judged against the best level of every item kind free to take, and each slot's best is
+kept in turn, the biggest gain first (pool_candidates, FillJudge for the workers).
+
 hill_climb() runs until no move helps (from the current fleets that takes hours; Search.report gets the state so far
 every REPORT_EVERY s). Workers climbing from the same fleets split the first pass between them (part). explore_worker()
 then keeps kicking the result with a few random moves and climbing again, keeping the best: that is the part that runs
@@ -75,6 +79,8 @@ class Search:
 
     def own(self, state, f):
         """Fleet f's own strength: its damage with the other fleets as at the start (cached by its line-up)."""
+        if self.ev.own_mode:                        # the same thing, as the fleets' values are (Evaluator.strengths)
+            return max(self.ev.strengths(state)[f], 1e-9)
         k = (f, self.ev.lineup_id(state, f))
         v = self._own.get(k)
         if v is None:
@@ -97,7 +103,8 @@ class Search:
         return self.weighted(self.score(state))
 
     def score(self, state):
-        """{fleet: value}: what better() compares (one look-up of the shared fight for all fleets)."""
+        """{fleet: value}: what better() compares. With fleet_first each fleet's own strength (Evaluator.strengths: a
+        move in one fleet changes no other fleet's score), else the shared fight (one look-up for all fleets)."""
         b = self.ev.battle(state)
         return {f: b[f] for f in self.fleets}
 
@@ -781,6 +788,103 @@ class Search:
             state.move_item(m[1], src)
         return False
 
+    # ---------------------------------------------------------------- pool fill
+    def pool_candidates(self, state, f):
+        """The item moves the pool fill tries for fleet f: each slot of its ships (its item, or an empty slot) against
+        every kind of item free to take, at its highest level: on the spares and benched hulls, in a lower-ranked
+        fleet, or on another ship of fleet f (the fleets above have picked theirs and keep them). A lower level of a
+        kind never does more on a slot, so only the highest counts: one from outside fleet f (the spares first, then
+        the lowest-ranked fleet) and one from another ship of f. Returns [(move, ship)]."""
+        outside, inside = {}, {}        # key -> {kind: (rank, uid)}; key -> {kind: [(level, uid, ship)], highest first}
+        for loc, uids in state.on.items():
+            g = state.place[loc][0] if loc != 'spare' and loc in state.place else None
+            if g is not None and g < f:
+                continue
+            for u in uids:
+                it = state.item(u)
+                lv = state.ilvl[u] or 0
+                if g == f:
+                    inside.setdefault(it.key, {}).setdefault(it.type.name, []).append((lv, u, loc))
+                else:
+                    rank = (lv, 99 if g is None else g)          # highest level; then the spares, the lowest fleet
+                    o = outside.setdefault(it.key, {})
+                    if it.type.name not in o or rank > o[it.type.name][0]:
+                        o[it.type.name] = (rank, u)
+        for kinds in inside.values():
+            for l in kinds.values():
+                l.sort(key=lambda t: -t[0])
+        out = []
+        for ship, _ in sorted(state.fleet(f), key=lambda t: t[1]):
+            if not self.data.ships[ship].ready:
+                continue
+            slots = [(u, state.item(u).key, state.item(u).type.name, state.ilvl[u] or 0) for u in state.on[ship]]
+            slots += [(None, tuple(k), None, -1) for k in set(map(tuple, state.free_slots(ship)))]
+            seen = set()
+            for u, key, kind, lv in slots:
+                if u is not None and (kind, lv) in seen:
+                    continue                                    # the same item twice on a ship: once is enough
+                seen.add((kind, lv))
+                offers = [uid for _, uid in outside.get(key, {}).values()]
+                for l in inside.get(key, {}).values():
+                    offers += [uid for _, uid, loc in l if loc != ship][:1]
+                for v in offers:
+                    x = state.item(v)
+                    if u is not None and x.type.name == kind and (state.ilvl[v] or 0) <= lv:
+                        continue                                # the same kind, no higher: nothing to gain
+                    if not self.data.gun_ok(ship, x.type):
+                        continue
+                    out.append((('swap', u, v) if u is not None else ('fill', ship, v), ship))
+        return out
+
+    def pool_fill(self, state, evaluate=None, log=None, passes=10):
+        """Fleet 1 picks first from all items, then Fleet 2 from what is left, and so on: for each slot of the fleet's
+        ships the best item free to take (pool_candidates) is judged in the fight as any move is (try_item: energy,
+        rares last, fleet_first); every slot's best is then kept in turn, the biggest gain first, judged again on the
+        fleets as they are by then. The item a slot gives up goes to the ship it took from, and is free for the fleets
+        below. Passes per fleet until one keeps nothing or gains the fleet less than a tenth of its min_gain (at most
+        `passes`). evaluate(state, moves) -> [gain or None],
+        the same moves judged on copies (in parallel); else one by one here. self.fill_safe: the state after the last
+        move kept, for a Ctrl+C in the middle of one. Returns the moves kept."""
+        if self.first and state.ref is None:
+            state.ref = self.score(state)
+        evaluate = evaluate or (lambda st, ms: [self.try_item(st, m, apply=False) for m in ms])
+        self.fill_safe = state.copy()
+        kept_all = 0
+        for f in self.fleets:
+            v0 = last = self.score(state)[f]
+            for k in range(passes):
+                t = time.time()
+                cands = self.pool_candidates(state, f)
+                gains = evaluate(state, [m for m, _ in cands])
+                best = {}                                       # slot -> (gain, move, ship)
+                for (m, ship), g in zip(cands, gains):
+                    if g is None:
+                        continue
+                    slot = m[1] if m[0] == 'swap' else ('fill', ship, state.item(m[2]).key)
+                    if slot not in best or g > best[slot][0]:
+                        best[slot] = (g, m, ship)
+                kept = 0
+                for g, m, ship in sorted(best.values(), key=lambda b: -b[0]):
+                    if m[0] == 'swap' and state.loc[m[1]] != ship:
+                        continue                                # its item went to another slot meanwhile
+                    if m[0] == 'fill' and not self.fits(state, ship, state.item(m[2]).key):
+                        continue
+                    text = describe(state, m)
+                    if self.try_item(state, m) is not None:
+                        kept += 1
+                        self.fill_safe = state.copy()
+                        if log:
+                            log('    %s' % text, verbose=True)
+                kept_all += kept
+                if log:
+                    log('  Fleet %d, pass %d: %d moves judged, %d kept; Fleet %d %+.2f%% so far (%.0f s)' % (
+                        f, k + 1, len(cands), kept, f, (self.score(state)[f] / v0 - 1) * 100, time.time() - t))
+                now = self.score(state)[f]
+                if kept == 0 or now < last * (1 + self.TH[f] / 10):
+                    break                               # nothing kept, or the pass gained less than a tenth of min_gain
+                last = now
+        return kept_all
+
 
 def describe(state, c):
     it = state.item
@@ -801,6 +905,53 @@ def describe(state, c):
     return str(c)
 
 
+# ---------------------------------------------------------------- the pool fill's moves judged in parallel
+_FILL = {}
+
+
+def _fill_init(folder):
+    import signal
+    signal.signal(signal.SIGINT, signal.SIG_IGN)        # Ctrl+C is the main process's: it stops these
+    from .data import Data
+    from .state import State
+    from .model import Evaluator
+    d = Data(folder)
+    _FILL['s'] = Search(d, Evaluator(d), State(d))
+
+
+def _fill_judge(job):
+    from .state import State
+    dmp, ref, moves = job
+    s = _FILL['s']
+    st = State(s.data)
+    load_dump(st, dmp)
+    st.ref = dict(ref) if ref else None
+    return [s.try_item(st, m, apply=False) for m in moves]
+
+
+class FillJudge:
+    """Search.pool_fill's evaluate: the moves judged on copies of the state by `workers` processes (each loads the data
+    of `folder`, as the search's workers do)."""
+
+    def __init__(self, folder, workers):
+        import multiprocessing as mp
+        self.n = max(1, workers) * 4                    # more parts than processes: they take unequal times
+        self.pool = mp.get_context('spawn').Pool(max(1, workers), _fill_init, (folder,))
+
+    def __call__(self, state, moves):
+        parts = [moves[i::self.n] for i in range(self.n)]
+        dmp, ref = dump(state), state.ref
+        res = self.pool.map(_fill_judge, [(dmp, ref, p) for p in parts if p])
+        out = [None] * len(moves)
+        for i, r in enumerate(res):
+            for j, g in enumerate(r):
+                out[i + j * self.n] = g
+        return out
+
+    def close(self):
+        self.pool.terminate()
+
+
 # ---------------------------------------------------------------- worker for the continuous search
 def explore_worker(folder, seed, start_dump, minutes, q, part=None):
     """Runs in its own process: climb, then kick-and-climb until time is up, reporting every new best. The first climb
@@ -808,7 +959,7 @@ def explore_worker(folder, seed, start_dump, minutes, q, part=None):
     stopped (Ctrl+C), it sends the state after the last move it kept, so a stop loses nothing it found.
     start_dump: the fleets to climb from (the plan optimize goes on from), else the data's. part (i, n): this worker's
     share of the first climb's first pass (Search.hill_climb)."""
-    last = [start_dump]
+    last = [start_dump, None]                   # the fleets after the last move kept; the data the climb runs on
     try:
         _explore(folder, seed, start_dump, minutes, q, part, last)
     except KeyboardInterrupt:
@@ -816,7 +967,7 @@ def explore_worker(folder, seed, start_dump, minutes, q, part=None):
             from .data import Data
             from .state import State
             from .model import Evaluator
-            data = Data(folder)
+            data = last[1] or Data(folder)          # scored on the data the climb ran on, as the main process does
             st = State(data)
             load_dump(st, last[0])
             q.put(('best', seed, Search(data, Evaluator(data), State(data)).score(st), last[0]))
@@ -827,6 +978,7 @@ def _explore(folder, seed, start_dump, minutes, q, part, last):
     from .state import State
     from .model import Evaluator
     data = Data(folder)
+    last[1] = data
     ev = Evaluator(data)
     start = State(data)
     cur = State(data)

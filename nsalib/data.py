@@ -28,6 +28,12 @@ def fleet_first(settings):
     return settings.get('fleet_first', True)
 
 
+def own_strength(settings):
+    """With fleet_first, each fleet valued by its own strength (settings.json fleet_strength "own", the default): its
+    damage with the other fleets as data/ has them, so a change in one fleet counts for that fleet alone (model.Evaluator)."""
+    return fleet_first(settings) and settings.get('fleet_strength', 'own') == 'own'
+
+
 def fleet_weights(settings, fleets):
     """{fleet: weight} for a change's gains (each fleet's as a share of its value now). With fleet_first each lower
     fleet weighs FIRST_STEP of the one above (1, 0.001, ...), so it only counts between changes that leave the fleets
@@ -72,8 +78,19 @@ def read_json(path):
 
 
 def write_text(path, text):
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(text)
+    """Written whole or not at all (a Ctrl+C or a crash midway leaves the old file): a new file renamed over it, with
+    the old one's permissions."""
+    tmp = '%s.tmp%d' % (path, os.getpid())
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(text)
+        if os.path.exists(path):
+            os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def to_json(obj, ind=0, width=118):
@@ -89,8 +106,7 @@ def to_json(obj, ind=0, width=118):
 
 
 def write_json(path, obj):
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(to_json(obj) + '\n')
+    write_text(path, to_json(obj) + '\n')
 
 
 def read_rounds(path):

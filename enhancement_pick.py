@@ -17,7 +17,7 @@ import argparse, json, os, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from nsalib.data import Data, read_json, write_text, fleet_weights, weights_text
+from nsalib.data import Data, read_json, write_text, fleet_weights, weights_text, own_strength
 from nsalib.state import State
 from nsalib.model import Evaluator
 from nsalib.search import load_dump
@@ -89,6 +89,8 @@ def main():
                     json.dump(doc2, f, ensure_ascii=False)
                 v = values(folder)[2]
                 g = {f: v[f] / base[f] - 1 for f in fl}
+                if own_strength(d.settings):            # it counts for its own ship's fleet alone (a fleet's own strength)
+                    g = {f: g[f] if st.place.get(r['name'], (None,))[0] == f else 0.0 for f in fl}
                 rows.append((sum(W[f] * g[f] for f in fl), r['name'], r['rarity'], k, g))
                 print('  %-26s %-40s %s' % (r['name'], k, pct(rows[-1][0])), flush=True)
     finally:
