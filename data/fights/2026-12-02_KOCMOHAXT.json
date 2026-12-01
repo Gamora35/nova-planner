@@ -1,9 +1,9 @@
 {
- "name": "2026-12-02_КОСМОНАХТ",
+ "name": "2026-12-02_KOCMOHAXT",
  "date": "2026-12-02",
  "opponent": "(ASS1)КОСМОНАХТ",
  "opponent_strength": 27084331.0,
- "opponent_fleets": 6,
+ "opponent_fleets": 5,
  "our_strength": 20380000.0,
  "result": "victory",
  "duration_s": 207,
@@ -97,10 +97,9 @@
   },
   "5": {
    "kills": 50180.0,
-   "ships": "Posvist (Flagship), Vida, Dygra, Vida (Front), Gloon, Ophion (Main), Kthaw'keth, Posvist (Rear)",
-   "lost": "all 8"
-  },
-  "6": {"kills": 50180.0, "ships": "", "lost": "all 0"}
+   "ships": "Posvist (Flagship), Vida, Dygra, Vida (Front), Gloon, Ophion (Main), Kthaw'keth, Posvist, Caelum (Rear)",
+   "lost": "all 9"
+  }
  },
  "setup": {
   "_note": "The line-up this fight was fought with (enhancements: the ones switched on; admirals: the row and skill levels); calibrate simulates the report with it.",
