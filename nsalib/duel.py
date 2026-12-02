@@ -15,18 +15,20 @@ fleets (the game picks a fleet at random each round; this is the expected value,
 game does), and within a fleet over its rows by `row_share`, shared by a row's living ships. Event to event: a shield
 breaking, a ship dying, a timed skill ending. The rules the game mechanics tab gives (hit chance, armor and resistance)
 have constants calibrate can't see in a report, and the opponent's research and admirals are its own: `fit` sets
-those, each side's fire factor and the row split to the reports with a loadout (data/duel.json; calibrate writes
-calibration.json anew each time, so they are kept apart)."""
+those and each side's fire factor to the reports with a loadout (data/duel.json; calibrate writes calibration.json
+anew each time, so they are kept apart). The row split is not fitted: settings.json enemy.row_share (rules_of)."""
 import copy, math, os, random, statistics, time
 from collections import Counter
 from .data import Ship, skill_rows, parse_effects, read_json, DataError, fleet_first, fleet_weights, top_change, SHIFT_TOL
-from .model import Assembly, FleetSim, multipliers, SUB_SP, TIME_EPS, LRU
+from .model import Assembly, FleetSim, multipliers, row_fire, SUB_SP, TIME_EPS, LRU
 
 TYPES = ('beam', 'kin', 'mis')
 RI = {'kin': 0, 'beam': 1, 'mis': 2}
 CLS = ('FF', 'DD', 'CL', 'BB', 'DN')
 ROUND = 3.25                     # the round logs: a round every 3 or 4 s
-CAP = 240.0                      # the game ends a fight after 4 minutes (GuardianSix, Nov 28: 240 s)
+CAP = 240.0                      # the yardstick of a win: its value is times CAP / the fight's length (a sooner win counts more)
+LIMIT = 900.0                    # a replay stops here at the latest: fights run on until a side is gone (momoyu, Dec 2:
+                                 # 318 s; GuardianSix, Nov 28, ended at 240 s because our last ship fell then, not a limit)
 # where fit starts: the game mechanics tab's rules, fire as the loadouts give it, the admiral screens' row split
 RULES = {'k_ours': 1.0, 'k_theirs': 1.0, 'front': 0.71, 'main': 0.15, 'rear': 0.11, 'armor_k': 900.0,
          'res_hull_k': 500.0, 'res_shd_k': 900.0, 'hit_base': 0.30, 'hit_up': 10000.0, 'hit_low': 5000.0}
@@ -37,9 +39,17 @@ def rules_path(data):
 
 
 def rules_of(data):
-    """The fitted rules (data/duel.json), else RULES."""
+    """The fitted rules (data/duel.json), else RULES; the row split of incoming fire always from settings.json
+    row_share: the admiral screens' "Formation Attack to Enemies", 71/15/11/3 for most admirals (the attacker's
+    formation decides it; archive/All_Admirals_stats.txt lists them all). Fitted, it drifted to 4% for the rear row
+    (Dec 2), below every admiral's, and the planner then saw no worth in defence on the rear ships."""
     p = rules_path(data)
-    return dict(RULES, **(read_json(p).get('rules') or {})) if os.path.exists(p) else dict(RULES)
+    r = dict(RULES, **(read_json(p).get('rules') or {})) if os.path.exists(p) else dict(RULES)
+    rs = (data.settings.get('enemy') or {}).get('row_share') or {}
+    for k, row in (('front', 'Front'), ('main', 'Main'), ('rear', 'Rear')):
+        if row in rs:
+            r[k] = float(rs[row])
+    return r
 
 
 def row_split(r):
@@ -208,9 +218,10 @@ class Side:
                 if s.alive[i]:
                     by_row.setdefault(s.rows[i], []).append(i)
             w = [0.0] * n
+            eff = row_fire(rows, by_row, (s.data.settings.get('enemy') or {}).get('empty_row_fire', 'spread'))
             for r, idx in by_row.items():
                 for i in idx:
-                    w[i] = rows[r] / len(idx) * s.focus[i]
+                    w[i] = eff[r] / len(idx) * s.focus[i]
             tw = sum(w) or 1.0
             got = ([x / tw for x in w], [self._defence(i, x) if x else None for i, x in enumerate(sums)],
                    [self._attack(i, x) if x else None for i, x in enumerate(sums)])
@@ -316,7 +327,7 @@ class Duel:
     fleets' tokens (FleetSim.token, unique while they last) and states: the planner's, one per set of rules. kills:
     credit each of our ships lost to the opponent's fleets that did its damage (the replays' table; the planner
     doesn't need it)."""
-    def __init__(self, ours, theirs, power, r, cap=CAP, memo=None, cache=None, kills=True):
+    def __init__(self, ours, theirs, power, r, cap=LIMIT, memo=None, cache=None, kills=True):
         self.sides = [{f: Side(s, memo) for f, s in ours.items() if s.names},
                       {f: Side(s, memo) for f, s in theirs.items() if s.names}]
         self.power, self.r, self.cap, self.kills = power, r, cap, kills
@@ -441,7 +452,7 @@ class Duel:
 
 
 # ------------------------------------------------------------------------------------------------ the reports, and the fit
-FIT = [('k_ours', 0.5, 3.0), ('k_theirs', 0.5, 5.0), ('front', 0.05, 0.95), ('main', 0.02, 0.6), ('rear', 0.02, 0.6),
+FIT = [('k_ours', 0.5, 3.0), ('k_theirs', 0.5, 5.0),                      # the row split is fixed: rules_of
        ('armor_k', 300.0, 4000.0), ('res_hull_k', 150.0, 3000.0), ('hit_base', 0.1, 0.9)]
 
 
@@ -470,8 +481,8 @@ class Replay:
         L = 0.0
         for f, m in res['ours'].items():
             r = rep['fleets'][str(f)]
-            L += math.log(max(m['damage'], 1.0) / r['damage']) ** 2 + miss(min(m['life'], CAP), r['life'], r.get('alive')) ** 2
-        sl = [miss(min(life, CAP), o[1]['life'], o[1].get('alive')) ** 2
+            L += math.log(max(m['damage'], 1.0) / r['damage']) ** 2 + miss(m['life'], r['life'], r.get('alive')) ** 2
+        sl = [miss(life, o[1]['life'], o[1].get('alive')) ** 2
               for m in res['ours'].values() for n, (_, life, _) in m['ships'].items()
               for o in [self.obs['ships'].get(n)] if o and 'life' in o[1]]
         L += 5.0 * sum(sl) / max(1, len(sl))

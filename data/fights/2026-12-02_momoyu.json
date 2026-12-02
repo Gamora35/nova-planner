@@ -3,12 +3,12 @@
  "date": "2026-12-02",
  "opponent": "(USSx)momoyu",
  "opponent_strength": 23900000.0,
- "opponent_fleets": 4,
+ "opponent_fleets": 5,
  "our_strength": 20383756.0,
  "result": "defeat",
  "duration_s": 318,
  "use_for_calibration": true,
- "note": "Read by nsa.py import-fight from photos/capture-2026-12-02-0030 (result screen 0335-0350, Smart Analysis 0373-0414, round log 0294-0329). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). opponent_detail: kills is the \"Strength Destroyed\" of ours by each of its fleets, ships and rows from the result screen.",
+ "note": "Read by nsa.py import-fight from photos/capture-2026-12-02-0030 (result screen 0335-0350, Smart Analysis 0373-0414, round log 0294-0329). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). opponent_detail: kills is the \"Strength Destroyed\" of ours by each of its fleets, ships and rows from the result screen. Checked by hand against the screenshots (Dec 2): our Fleet 5 from Smart Analysis 0396/0398; the opponent's five fleets, named in Chinese on the result screen (1 动能, 2 混合, 3 激光, 4 肉盾, 5 防御), from 0341-0359; the fight lasted 318 s (round log to 318 s, Undead Zeus last).",
  "fleets": {
   "1": {"life": 318, "damage": 16710000},
   "2": {"life": 96, "damage": 2660000},
@@ -62,52 +62,43 @@
    "Athena (Rear)": {"damage": 15560, "life": 15}
   },
   "5": {
-   "Lam (Main)": {"damage": 35980, "life": null},
+   "Lam (Main)": {"damage": 35980, "life": 30},
    "Dogoda (Rear)": {"damage": 31680, "life": 30},
    "Nebula (Main)": {"damage": 28970, "life": 30},
    "Vida (Rear)": {"damage": 26830, "life": 30},
    "Tigris (Front)": {"damage": 21990, "life": 12},
    "Puck (Flagship)": {"damage": 15140, "life": 30},
    "Koliada (Front)": {"damage": 2050, "life": 3},
-   "Chthonians (Main)": {"damage": 859, "life": null},
-   "Vida (Front)": {"damage": 0, "life": 3},
-   "Puck (Front)": {"life": null},
-   "Antu'valu (Front)": {"life": null},
-   "Ophion (Main)": {"life": null},
-   "Dygra (Main)": {"life": null},
-   "Athena (Rear)": {"life": null},
-   "Lam (Rear)": {"life": null},
-   "Fleet 5 StreGhthonians (Main)": {"life": null},
-   "Puck (Flagship) #2": {"life": null},
-   "Tigris (Front) #2": {"life": null},
-   "Koliada (Front) #2": {"life": null},
-   "Vida (Front) #2": {"life": null},
-   "Nebula (Main) #2": {"life": null},
-   "Dogoda (Rear) #2": {"life": null},
-   "Vida (Rear) #2": {"life": null}
+   "Chthonians (Main)": {"damage": 859, "life": 3},
+   "Vida (Front)": {"damage": 0, "life": 3}
   }
  },
  "opponent_lost": 20641910.0,
  "opponent_detail": {
   "1": {
-   "kills": 518000.0,
-   "ships": "Undead Zeus (Flagship), Antu'valu, Dzta'madr, Crescent (Front), Pyxis, Mechanical (Main), Argo, Apollo-Indus, Pacificator (Rear), Ophion (Flagship)",
-   "lost": "all 10"
+   "kills": 412000.0,
+   "ships": "Desolate Nesoi (Flagship), Dygra, Gloon, Kthaw'keth (Front), Caelum, Dygra, Sceptrum, Lam (Main), Desolate Nesoi (Rear)",
+   "lost": "all 9"
   },
   "2": {
-   "kills": 41540.0,
-   "ships": "Demeter (Flagship), Posvist, Posvist, Honor (Front), Posvist, Lura (Main), Puck, Inpesca (Rear)",
-   "lost": "all 8"
+   "kills": 19180000.0,
+   "ships": "Shadow Nox (Flagship), Dzta'madr, Antu'valu, Max (Front), Hunter, Yz, Athena (Main), Argo, Athena (Rear)",
+   "lost": "Shadow Nox, Dzta'madr, Max, Athena, Argo and Athena: 3 left"
   },
   "3": {
-   "kills": 412000.0,
-   "ships": "Desolate Nesoi (Flagship), Dygra, Gloon, Kthaw'keth (Front), Caelum, Dygra, Sceptrum, Lam (Main), Desolate Nesoi (Rear), Shadow Nox (Flagship), Dzta'madr, Antu'valu, Max (Front), Hunter (Main)",
-   "lost": "Desolate Nesoi, Dygra, Gloon, Kthaw'keth, Caelum, Dygra, Sceptrum, Lam, Desolate Nesoi, Shadow Nox, Dzta'madr and Max: 2 left"
+   "kills": 518000.0,
+   "ships": "Undead Zeus (Flagship), Antu'valu, Dzta'madr, Crescent (Front), Pyxis, Mechanical (Main), Argo, Apollo-Indus, Pacificator (Rear)",
+   "lost": "all 9"
   },
   "4": {
-   "kills": 412000.0,
-   "ships": "Desolate Nesoi (Flagship), Dygra, Gloon, Kthaw'keth (Front), Caelum, Dygra, Sceptrum, Lam (Main), Desolate Nesoi (Rear), Shadow Nox (Flagship), Dzta'madr, Antu'valu, Max (Front)",
-   "lost": "Desolate Nesoi, Dygra, Gloon, Kthaw'keth, Caelum, Dygra, Sceptrum, Lam, Desolate Nesoi, Shadow Nox, Dzta'madr and Max: 1 left"
+   "kills": 230000.0,
+   "ships": "Ophion (Flagship), Vida, Tigris, Vida, Kthaw'keth (Front), Vida, Dygra (Main), Troy, Ophion (Rear)",
+   "lost": "all 9"
+  },
+  "5": {
+   "kills": 41540.0,
+   "ships": "Demeter (Flagship), Posvist, Posvist, Honor (Front), Posvist, Lura (Main), Puck, Inpesca, Leshy (Rear)",
+   "lost": "all 9"
   }
  },
  "setup": {

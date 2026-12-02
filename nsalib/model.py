@@ -27,6 +27,30 @@ TYPES = ('beam', 'kin', 'mis')
 
 SUB_SP = {'mis': 0.5, 'beam': 0.15, 'kin': 0.3}     # shield penetration of a subweapon strike: that of most guns of its type
 TIME_EPS = 1e-6     # a fight time this close to a condition's mark (time<12) counts as reached
+ROW_ORDER = ('Front', 'Main', 'Flagship', 'Rear')   # front to back, as the formation screen shows the rows
+
+
+def row_fire(share, occupied, rule):
+    """Each occupied row's share of the fire on a fleet (the caller normalises). share: the attacker's split by row
+    (settings.json enemy.row_share); occupied: the rows with a living ship. An empty row's share goes by `rule`
+    (settings.json enemy.empty_row_fire): "spread" over the occupied rows in proportion (the model until Dec 2),
+    "flagship" to the flagship (PvE tests, Dec 2: with only Front and Flagship filled, the flagship took about 26% of
+    the fire, near 3 + 15 + 11 = 29%, not the 4% "spread" gives), "next" to the next occupied row behind it (Front,
+    Main, Flagship, Rear), or in front of it when none is behind. With the flagship gone, "flagship" spreads."""
+    out = {r: share.get(r, 0.0) for r in occupied}
+    if rule not in ('flagship', 'next') or not out:
+        return out
+    for k, r in enumerate(ROW_ORDER):
+        if r in out:
+            continue
+        if rule == 'flagship':
+            to = 'Flagship' if 'Flagship' in out else None
+        else:
+            to = next((x for x in ROW_ORDER[k + 1:] if x in out), None) or \
+                 next((x for x in reversed(ROW_ORDER[:k]) if x in out), None)
+        if to:
+            out[to] += share.get(r, 0.0)
+    return out
 
 
 def hit(acc, evd):
@@ -302,7 +326,11 @@ class FleetSim:
                 if k != 'shd':
                     add_stat(self.static[i], k, v)
         # two copies of the same hull give a buff for others once (two different hulls with the same skill stack):
-        # one entry per hull and skill, the best copy's value, as long as one copy lives
+        # one entry per hull and skill, the best copy's value. Passives last the whole fight (the user, Dec 2): a buff
+        # for others stays on after its ship dies, and a class count (Tripled Firepower: 3 destroyers) is the fleet's
+        # make-up at the start; only conditions that say "while" (a standing shield, the first 12 s) are re-checked.
+        # settings.json passives_whole_fight false: buffs stop when their ship dies and class counts are of living ships.
+        self.keep = bool(data.settings.get('passives_whole_fight', True))
         def skill_key(e):
             return (data.ships[e.owner].hull, e.note.split(':')[0].split(' (')[0].strip(), e.stat, e.target, tuple(e.conds))
         copies = {}
@@ -331,17 +359,20 @@ class FleetSim:
                 if c[0] == 'has':                                  # fleet make-up at the start
                     if init_counts.get(c[1], 0) < 1:
                         static_ok = False
-                elif c[0] == 'count' and c[1] == '*':             # number of ships at the start
-                    if not _cmp(init_counts['*'], c[2], c[3]):
+                elif c[0] == 'count' and (c[1] == '*' or self.keep):   # number of ships (of a class) at the start
+                    if not _cmp(init_counts.get(c[1], 0), c[2], c[3]):
                         static_ok = False
-                else:                                              # class counts of living ships, own shield
+                else:                                              # own shield, time; class counts of living ships
                     dyn_conds.append(c)
             if not static_ok:
                 continue
             for i in targets:
                 if isinstance(o, tuple):
-                    self.dyn[i].append((o, dyn_conds, e.stat, tuple(v for _, v in grp)))
-                elif (o == -1 or o == i) and not dyn_conds:
+                    if self.keep and not dyn_conds:
+                        add_stat(self.static[i], e.stat, max(v for _, v in grp))
+                    else:
+                        self.dyn[i].append((o, dyn_conds, e.stat, tuple(v for _, v in grp)))
+                elif (o == -1 or o == i or self.keep) and not dyn_conds:
                     add_stat(self.static[i], e.stat, e.value)
                 else:
                     self.dyn[i].append((o, dyn_conds, e.stat, e.value))
@@ -382,12 +413,12 @@ class FleetSim:
     def _sums(self, i, alive, shield, counts):
         s = dict(self.static[i])
         for o, conds, stat, v in self.dyn[i]:
-            if isinstance(o, tuple):                   # copies of one hull: the best living copy's value
-                live = [x for x, a in zip(v, o) if alive[a]]
+            if isinstance(o, tuple):                   # copies of one hull: the best (living, unless keep) copy's value
+                live = [x for x, a in zip(v, o) if alive[a] or self.keep]
                 if not live:
                     continue
                 v = max(live)
-            elif o >= 0 and not alive[o]:
+            elif o >= 0 and not alive[o] and not self.keep:
                 continue
             ok = True
             for c in conds:
@@ -500,9 +531,10 @@ class FleetSim:
                 if alive[i]:
                     rows.setdefault(self.rows[i], []).append(i)
             share = [0.0] * n
+            eff = row_fire(self.enemy['row_share'], rows, (self.data.settings.get('enemy') or {}).get('empty_row_fire', 'spread'))
             for r, idx in rows.items():
                 for i in idx:
-                    share[i] = self.enemy['row_share'][r] / len(idx) * self.focus[i]
+                    share[i] = eff[r] / len(idx) * self.focus[i]
             ptot = sum(share) or 1.0
             counts = self._counts(alive)
             got = ([x / ptot for x in share],

@@ -8,7 +8,7 @@
  "result": "defeat",
  "duration_s": 168,
  "use_for_calibration": true,
- "note": "Transcribed from the screenshots IMG_1439-1465 (round log IMG_1439-1447, partial) (Smart Analysis screens, OCR checked against the images). Opponent: 34 ships, 6 left; its fleet 1 destroyed most of ours (18.26M of the 18.46M we lost). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements). Opponent fleets (opponent_detail) from IMG_1448-1450: kills is the \"Strength Destroyed\" of ours by each.",
+ "note": "Transcribed from the screenshots IMG_1439-1465 (round log IMG_1439-1447, partial) (Smart Analysis screens, OCR checked against the images). Opponent: 34 ships, 6 left; its fleet 1 destroyed most of ours (18.26M of the 18.46M we lost). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). Fought with the line-up of data/ on Nov 28 (after the Nov 27 computer enhancements). Opponent fleets (opponent_detail) from IMG_1448-1450: kills is the \"Strength Destroyed\" of ours by each. Checked Dec 2: the 12.03M lost fits the loss of Athena, Dzta'madr and Antu'valu from its fleet 1 better than the three opponent_detail names (by the loadout's power at the fight's 2.29x strength ratio); the screenshots are gone, and the replays use only the total.",
  "fleets": {
   "1": {"life": 168, "damage": 11250000},
   "2": {"life": 108, "damage": 1060000},
