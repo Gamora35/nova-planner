@@ -20,7 +20,7 @@ anew each time, so they are kept apart). The row split is not fitted: settings.j
 import copy, math, os, random, statistics, time
 from collections import Counter
 from .data import Ship, skill_rows, parse_effects, read_json, DataError, fleet_first, fleet_weights, top_change, SHIFT_TOL
-from .model import Assembly, FleetSim, multipliers, row_fire, SUB_SP, TIME_EPS, LRU
+from .model import Assembly, FleetSim, multipliers, reflective, row_fire, SUB_SP, TIME_EPS, LRU
 
 TYPES = ('beam', 'kin', 'mis')
 RI = {'kin': 0, 'beam': 1, 'mis': 2}
@@ -234,7 +234,8 @@ class Side:
         rp = x.get('res_pct', 0.0)
         evd = (a.EVD + x.get('evd', 0.0)) * (1 + x.get('evd_pct', 0.0) + x.get('evd_pct_per_level', 0.0) * a.level)
         k = 1 + x.get('dmg_taken', 0.0)                     # damage reductions multiply (model.add_stat)
-        return (a.Armor + a.ARb * x.get('armor_pct', 0.0), tuple(a.RES[j] + a.RESb[j] * rp for j in range(3)), evd,
+        R = tuple(a.RES[j] + a.RESb[j] * rp for j in range(3))
+        return (a.Armor + a.ARb * x.get('armor_pct', 0.0) + reflective(x, R), R, evd,
                 k * (1 + x.get('dmg_taken_hp', 0.0)), k * (1 + x.get('dmg_taken_shd', 0.0)),
                 {c: x.get('dmg_taken_from.' + c, 0.0) for c in CLS}, self.sim.cls[i])
 

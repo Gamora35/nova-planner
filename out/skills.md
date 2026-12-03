@@ -23,7 +23,7 @@ The user, Dec 2: not reviewed one by one; assume the skills work as listed (clas
 5. **Dogoda and Vida, Advanced Ship Hull**: enhanced to -38% from the ship screen; the enhancement page said -30%.
 6. **Opponent hulls with no skills in the replays** (no copy in ships.json): Ares, Honor, Krang, Max, Spectral Aether.
 7. **Opponents' admirals**: ours of the same fleet number stand in (Jane for their Fleet 1, and so on), with our levels.
-8. **Not modelled**: Pacificator's Reflective Armor (laser resistance into armor), FTL on Shadow Nox's Pivot Forcefield (no effect in a fight).
+8. **Not modelled**: FTL on Shadow Nox's Pivot Forcefield (no effect in a fight). Pacificator's Reflective Armor is modelled since Dec 3.
 
 ## Ship skills
 
@@ -254,7 +254,7 @@ Yours: Pacificator (Fleet 2 Flagship). Also on opponents.
 - **Skill: Battleship Consolidation**: final damage +30%. Applies to itself + the fleet's BBs; the fleet starts with at least 3 BBs (deaths don't change it). _Note: with 3+ battleships alive, the fleet's battleships +30% final damage_
 - **Skill: Energy Amplification**: laser damage +50%. Applies to itself. _Note: this ship's laser damage +50% in combat_
 - **Flagship skill: Collaborative Defense**: resistance +8%. Applies to every ship in its fleet; only while it is the flagship. _Note: fleet resistance +8%, only as flagship_
-- **Skill: Reflective Armor**: not in the model. _Note: every 10 laser resistance of this ship gives 2 armor in combat; not modelled_
+- **Skill: Reflective Armor**: armor in combat +0.2 per point of its laser resistance in combat (2 per 10; 5 per 10 with its enhancement, off on yours). Applies to itself. _Note: every 10 laser resistance of this ship gives 2 armor in combat_
 
 ### Posvist (CL)
 Yours: Posvist (spare). Also on opponents.

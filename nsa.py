@@ -829,14 +829,106 @@ def cmd_name_icons(args):
 def cmd_capture(args):
     """The game window recorded as you go through a fight, then the frames worth reading taken from the video, for
     import-fight (nsalib/screens.py, record and frames). The video stays: `frames` takes them again."""
+    record_screens(args, 'capture', 'Go through what to keep: the fight report (its result screen with every fleet '
+                   'opened, Smart Analysis and View More, the round log to its end), then the opponent\'s fleet screens and '
+                   'each ship (its stats list at the top).', 'python3 nsa.py import-fight %s')
+
+
+def cmd_capture_spares(args):
+    """The game window recorded as you go through your spare items (the ones on no ship), then the frames worth
+    reading taken from the video, for import-spares."""
+    record_screens(args, 'spares', 'Open the item list with Not Installed ticked and go through each tab (Engine, '
+                   'Weapons, Armor, Units, Wafer): scroll slowly so every tile shows in full a moment. Tap each wafer and '
+                   'scroll its text down to the end, and tap an item the planner doesn\'t know yet so its details show.',
+                   'python3 nsa.py import-spares %s')
+
+
+def cmd_import_spares(args):
+    """Read a recording of your spare items (capture-spares) into data/items.json's spare list. Items and wafers the
+    catalog doesn't have yet are added to data/item_catalog.json from their detail panels."""
+    from nsalib import screens, spares
+    from nsalib.data import parse_item
+    from collections import Counter
+    files = screens.image_files([args.folder])
+    if not files:
+        sys.exit('No screenshots in %s.' % args.folder)
+    d = load(args)
+    cat_path, items_path = os.path.join(args.data, 'item_catalog.json'), os.path.join(args.data, 'items.json')
+    catalog, inv = read_json(cat_path), read_json(items_path)
+    try:
+        rd = screens.read(files)
+    except RuntimeError as e:
+        sys.exit(str(e))
+    src = '%s, %s' % (os.path.relpath(args.folder), time.strftime('%b %-d'))
+    got = spares.read_spares([(f, rd[f]) for f in files], catalog, d.settings['stats']['item_growth_per_level'], src)
+    if not got['items'] and not got['wafers']:
+        sys.exit('No item tiles read in %s: record the item list with Not Installed ticked (capture-spares).' % args.folder)
+    new_list, kept = spares.merge(inv.get('spare', []), got, catalog, parse_item, item_label)
+
+    def count(lst):
+        c = Counter()
+        for t in lst:
+            n, lv, k = parse_item(t)
+            c[(n, lv)] += k
+        return c
+    old, now = count(inv.get('spare', [])), count(new_list)
+    print('Read %d spare items (%s), against %d in data/items.json:' % (
+        sum(now.values()), ', '.join(s for s in spares.ORDER if s in got['seen']), sum(old.values())))
+    changes = 0
+    for k in sorted(set(old) | set(now), key=lambda k: new_list.index(next(t for t in new_list if count([t]).get(k)))
+                    if now[k] else len(new_list)):
+        if old[k] != now[k]:
+            changes += 1
+            lab = item_label(k[0], k[1])
+            print('  %s %s' % ('+' if not old[k] else '-' if not now[k] else ' ',
+                                lab + (' ×%d' % now[k] if not old[k] and now[k] > 1 else '') if not old[k] or not now[k] and old[k] == 1
+                                else '%s: %d → %d' % (lab, old[k], now[k])))
+    if not changes:
+        print('  no changes')
+    for k, v in got['new'].items():
+        print('New in item_catalog.json: %s — %s' % (k, v.get('_note', '')))
+    for n in got['notes'] + kept:
+        print('Note: ' + n)
+    for n in got['skipped']:
+        print('Skipped: ' + n)
+    if not changes and not got['new']:
+        return
+    cat2 = spares.add_to_catalog(catalog, got['new'])
+    inv2 = dict(inv)
+    inv2['spare'] = new_list
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix='nsa_spares_')
+    try:
+        shutil.copytree(args.data, os.path.join(tmp, 'data'))
+        write_json(os.path.join(tmp, 'data', 'items.json'), inv2)
+        write_json(os.path.join(tmp, 'data', 'item_catalog.json'), cat2)
+        Data(os.path.join(tmp, 'data'))
+    except DataError as e:
+        sys.exit('Nothing written: the data would then have a problem: %s' % e)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not confirm(args, 'the spare list into data/items.json%s' % (' and %d new item(s) into data/item_catalog.json'
+                                                                    % len(got['new']) if got['new'] else '')):
+        return
+    step = vcs.Step(args, step_words(), [items_path, cat_path])
+    write_json(items_path, inv2)
+    if got['new']:
+        write_json(cat_path, cat2)
+    print('data/items.json holds the spare list read (%d items)%s.' % (
+        sum(now.values()), '; data/item_catalog.json the new ones' if got['new'] else ''))
+    step.done('%d changes to the spare list%s' % (changes, ', %d new in the catalog' % len(got['new']) if got['new'] else ''))
+
+
+def record_screens(args, prefix, what, after):
+    """Record the game window into photos/<prefix>-<date and time>/ (or args.folder) until Ctrl+C or args.minutes, then
+    take the frames worth reading from the video. It only looks: you tap and scroll (no input is sent to the game)."""
     from nsalib import screens
-    folder = args.folder or os.path.join(HERE, 'photos', time.strftime('capture-%Y-%m-%d-%H%M'))
+    folder = args.folder or os.path.join(HERE, 'photos', time.strftime(prefix + '-%Y-%m-%d-%H%M'))
     short = os.path.relpath(folder) if not os.path.relpath(folder).startswith('..') else folder
     video = os.path.join(folder, screens.VIDEO)
     vshort = os.path.join(short, screens.VIDEO)
-    print('Recording the game window into %s.\nGo through what to keep: the fight report (its result screen with every '
-          'fleet opened, Smart Analysis and View More, the round log to its end), then the opponent\'s fleet screens and '
-          'each ship (its stats list at the top). Pause a moment on each screen. It only looks: you tap and scroll.' % vshort)
+    print('Recording the game window into %s.\n%s Pause a moment on each screen. It only looks: you tap and scroll.'
+          % (vshort, what))
     try:
         ok = screens.record(video, minutes=args.minutes or 0)
     except RuntimeError as e:
@@ -851,7 +943,7 @@ def cmd_capture(args):
     got = screens.frames(video, folder, per_second=args.per_second)
     print('%d screens saved in %s (the video stays there: python3 nsa.py frames %s takes them again).' % (len(got), short, vshort))
     if got:
-        print('Next: python3 nsa.py import-fight %s' % short)
+        print('Next: ' + after % short)
 
 
 def cmd_frames(args):
@@ -1585,6 +1677,16 @@ def main():
     p.add_argument('folder', nargs='?', help='where to save the video and the screens (default photos/capture-<date and time>/)')
     p.add_argument('--minutes', type=float, help='stop after this many minutes (default: at Ctrl+C)')
     p.add_argument('--per-second', type=float, default=4, help='looks a second at the video for new screens (default 4)')
+    p = sub.add_parser('capture-spares', help='record the game window as you go through your spare items, then take its '
+                       'screens from the video (photos/spares-<date>/), for import-spares')
+    p.add_argument('folder', nargs='?', help='where to save the video and the screens (default photos/spares-<date and time>/)')
+    p.add_argument('--minutes', type=float, help='stop after this many minutes (default: at Ctrl+C)')
+    p.add_argument('--per-second', type=float, default=10, help='looks a second at the video for new screens (default 10: '
+                   'a wafer\'s text scrolled through needs them)')
+    p = sub.add_parser('import-spares', help='read a recording of your spare items (capture-spares) into data/items.json\'s '
+                       'spare list; items and wafers the catalog lacks go into data/item_catalog.json')
+    p.add_argument('folder', help='the screens, e.g. photos/spares-<date>/')
+    writes(p)
     p = sub.add_parser('frames', help='take the screens from a recording of the game window again (nsa.py capture\'s video)')
     p.add_argument('video', help='the video, e.g. photos/capture-<date>/video.mov')
     p.add_argument('folder', nargs='?', help='where to save them (default a new frames-<time>/ beside the video)')
@@ -1660,7 +1762,7 @@ def main():
     args = ap.parse_args()
     {'check': cmd_check, 'bonuses': cmd_bonuses, 'admirals-upgrade': cmd_admirals_upgrade, 'admirals_upgrade': cmd_admirals_upgrade, 'simulate': cmd_simulate, 'calibrate': cmd_calibrate, 'optimize': cmd_optimize,
      'upgrades': cmd_upgrades, 'research-order': cmd_research_order, 'fit-readouts': cmd_fit, 'apply-plan': cmd_apply, 'dismantle': cmd_dismantle, 'destroy': cmd_dismantle, 'apply-admirals': cmd_apply_admirals, 'apply-computers': cmd_apply_computers, 'apply-upgrades': cmd_apply_upgrades,
-     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'name-icons': cmd_name_icons, 'capture': cmd_capture, 'frames': cmd_frames, 'status': cmd_status,
+     'set-level': cmd_set_level, 'rename-hulls': cmd_rename, 'predict': cmd_predict, 'replay': cmd_replay, 'import-fight': cmd_import_fight, 'name-icons': cmd_name_icons, 'capture': cmd_capture, 'capture-spares': cmd_capture_spares, 'import-spares': cmd_import_spares, 'frames': cmd_frames, 'status': cmd_status,
      'undo': cmd_undo}[args.cmd](args)
 
 

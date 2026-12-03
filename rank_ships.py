@@ -101,8 +101,9 @@ def output(s, b):
 
 def defence(s, b):
     """(shield damage, hull damage while shielded, hull damage unshielded) per unit of the opponent's fire."""
-    armor = s['armor'] * (1 + b.get('armor_pct', 0.0))
     res = [r * (1 + b.get('res_pct', 0.0)) for r in s['wr']]
+    armor = s['armor'] * (1 + b.get('armor_pct', 0.0)) + sum(b.get('armor_per_res.' + t, 0.0) * res[k]   # Reflective Armor
+                                                            for k, t in enumerate(('kin', 'beam', 'mis')))
     evd = (s['evd'] + b.get('evd', 0.0)) * (1 + b.get('evd_pct', 0.0))
     k_all = (1 + b.get('dmg_taken', 0.0)) * (1 + b.get('dmg_taken_from.CLBB', 0.0) * (FROM['CL'] + FROM['BB']))
     kh = max(.05, k_all * (1 + b.get('dmg_taken_hp', 0.0))); ks = max(.05, k_all * (1 + b.get('dmg_taken_shd', 0.0)))

@@ -482,7 +482,7 @@
    "evd": 4730.0,
    "wr": [1160, 4960, 1160],
    "guns": [[3, "beam", "L"], [1, "beam", "M"], [2, "beam", "S"]],
-   "own": {"damage.beam": 1.25},
+   "own": {"damage.beam": 1.25, "armor_per_res.beam": 0.5},
    "fleet": [["final_damage", 0.3, "BB", "3BB"]],
    "flagship": {"res_pct": 0.08},
    "condition": "Battleship Consolidation (+30% final damage to battleships) needs 3+ battleships alive",

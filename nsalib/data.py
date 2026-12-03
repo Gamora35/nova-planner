@@ -349,7 +349,7 @@ def pos_index(p):
 STAT_KEYS = {'attack', 'damage', 'final_damage', 'acu', 'evd', 'evd_pct', 'hp_pct', 'shd_pct', 'armor_pct', 'res_pct', 'armor_pen',
              'res_pen', 'shield_pen', 'dmg_taken', 'dmg_taken_hp', 'dmg_taken_shd', 'dmg_taken_from', 'volley', 'extra_hits', 'mega_cannon',
              'damage_vs', 'damage_to_shield', 'damage_hp_shielded', 'strike', 'strike_per_level', 'strike_every', 'evd_pct_per_level',
-             'no_attack'}
+             'no_attack', 'armor_per_res'}
 
 
 class Effect:

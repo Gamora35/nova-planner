@@ -53,6 +53,12 @@ def row_fire(share, occupied, rule):
     return out
 
 
+def reflective(s, R):
+    """Armor a ship gains in combat from its own resistance (Pacificator's Reflective Armor: every 10 laser resistance
+    gives 2 armor, 5 enhanced): armor_per_res.beam (.kin, .mis) times that resistance in combat (R: kin, beam, mis)."""
+    return sum(s.get('armor_per_res.' + t, 0.0) * R[RES_I[t]] for t in TYPES)
+
+
 def hit(acc, evd):
     """The game's final accuracy: what a gun's attacks deal on average, as a share of a hit. Above 100% every attack
     hits and deals that much more damage (130%: x1.3, a separate multiplier), so it has no cap."""
@@ -439,9 +445,9 @@ class FleetSim:
         """(shield damage/s, hull damage/s while shielded, hull damage/s unshielded) per unit of fire, and [output/s
         against each target] (0 for the targets `need` leaves out: an opponent fleet already destroyed)."""
         e = self.enemy; a = self.asm[i]
-        armor = a.Armor + a.ARb * s.get('armor_pct', 0.0)
         rp = s.get('res_pct', 0.0)
         R = (a.RES[0] + a.RESb[0] * rp, a.RES[1] + a.RESb[1] * rp, a.RES[2] + a.RESb[2] * rp)
+        armor = a.Armor + a.ARb * s.get('armor_pct', 0.0) + reflective(s, R)
         evd = (a.EVD + s.get('evd', 0.0)) * (1 + s.get('evd_pct', 0.0) + s.get('evd_pct_per_level', 0.0) * a.level)
         frm = sum(w * s.get('dmg_taken_from.' + c, 0.0) for c, w in e['fire_from_class'].items())
         k_all = (1 + s.get('dmg_taken', 0.0)) * (1 + frm)          # damage reductions multiply

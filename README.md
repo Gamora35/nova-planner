@@ -18,6 +18,8 @@ python3 nsa.py simulate                   # how each fleet's fight goes now
 python3 nsa.py predict                    # new fight reports, as the calibration expects them (out/predictions.md)
 python3 nsa.py replay                     # the reports with an opponent loadout fought again ship against ship (out/replays.md; --fit, --mc 100)
 python3 nsa.py capture                    # records the game window as you go through a fight, then takes its screens from the video (photos/capture-<date>/)
+python3 nsa.py capture-spares             # the same as you go through your spare items (photos/spares-<date>/)
+python3 nsa.py import-spares photos/spares-<date>/   # the spare items read into data/items.json; new items and wafers into data/item_catalog.json
 python3 nsa.py frames photos/capture-<date>/video.mov   # takes the screens from a recording again
 python3 nsa.py import-fight photos/capture-<date>/   # a fight's screens read: its report, round log and the opponent's loadout (data/fights/, out/import.md)
 python3 nsa.py name-icons                 # the legendary icons named in icon_sheets/LegendaryItems written into the loadouts and data/icons.json
@@ -536,7 +538,7 @@ are the same there.
 | kind | free text: skill, flagship, admiral, research, talent |
 | condition | empty, or comma-separated: `flagship` (only while the owner is the flagship), `count:DD==3`, `count:FF>=2` (ships of a class at the start; living ones with `passives_whole_fight` false), `has:CL` (the fleet starts with a cruiser), `ships>=9` (the fleet starts with 9 ships), `shield_up` (while the receiving ship's shield holds), `time<12` (the fight's first 12 s; `time>=12` after them) |
 | target | `self`, `fleet`, `fleet:DD` (or `fleet:DD/CL`), `self+fleet:FF`, `all` |
-| stat | `attack`, `attack.beam/kin/mis`, `damage`, `damage.beam/kin/mis`, `damage.L/M/S` (weapon size), `damage_vs.FF/DD/CL/BB/DN`, `damage_vs.unshielded`, `damage_to_shield`, `damage_hp_shielded.mis`, `final_damage`, `acu`, `evd`, `evd_pct`, `hp_pct`, `shd_pct`, `armor_pct`, `res_pct`, `armor_pen` (or `.beam` …), `res_pen.beam` …, `shield_pen.mis` … (added to the gun's own shield penetration: 0.35 = +35 points, at most 100%), `dmg_taken`, `dmg_taken_hp`, `dmg_taken_shd`, `dmg_taken_from.CL` …, `volley` (extra strikes: share of each gun's attack per second), `extra_hits.beam` … (extra strikes as a share of the gun's hits), `mega_cannon` (damage per second per kinetic resistance), `no_attack` (the ship doesn't fire) |
+| stat | `attack`, `attack.beam/kin/mis`, `damage`, `damage.beam/kin/mis`, `damage.L/M/S` (weapon size), `damage_vs.FF/DD/CL/BB/DN`, `damage_vs.unshielded`, `damage_to_shield`, `damage_hp_shielded.mis`, `final_damage`, `acu`, `evd`, `evd_pct`, `hp_pct`, `shd_pct`, `armor_pct`, `res_pct`, `armor_pen` (or `.beam` …), `res_pen.beam` …, `shield_pen.mis` … (added to the gun's own shield penetration: 0.35 = +35 points, at most 100%), `dmg_taken`, `dmg_taken_hp`, `dmg_taken_shd`, `dmg_taken_from.CL` …, `volley` (extra strikes: share of each gun's attack per second), `extra_hits.beam` … (extra strikes as a share of the gun's hits), `mega_cannon` (damage per second per kinetic resistance), `armor_per_res.beam` (.kin, .mis: armor in combat per point of the ship's own resistance of that type in combat; Pacificator's Reflective Armor, 0.2, enhanced 0.5), `no_attack` (the ship doesn't fire) |
 | value | fractions for percentages (0.28 for +28%), negative for less damage taken |
 | screen | `true` if the in-fleet ship screen includes it (as an admiral's `fleet_bonus` is) |
 
@@ -708,6 +710,27 @@ are left out). The Mac's numbers come in its locale ("4,62K", "592.588"); both w
 list shows 9 of its 11 rows on the Mac: keep it scrolled to the top (DPS first; it stays where it was from ship to
 ship), or scroll it once each way on a ship, and import-fight merges the two frames (Resist Missile, the 11th row,
 then goes into the loadout as res_mis, which the replays use for missile fire; without it, the beam resistance).
+
+**Reading the spare items** (`python3 nsa.py capture-spares`, then `python3 nsa.py import-spares photos/spares-<date>/`,
+nsalib/spares.py and tools/boxes.swift): record the item list with Not Installed ticked and go through each tab
+(Engine, Weapons, Armor, Units, Wafer), scrolling slowly. Filters are fine (Legendary, Epic, one size at a time). The
+list shows each kind of item once, as a tile: its size and level, how many, its name. Identical items stack into one
+tile, so a tile seen in any frame is the whole count of that item at that level, and where the list was scrolled
+doesn't matter. Each tile's count is read again enlarged four times and its level line twice (tools/boxes): the
+reading most of them agree on wins, then the one most frames agree on. A lone digit reads badly, a 6 as a 9, so the
+count is read together with the name under it. A frame's tab is the one its tiles' names belong to in
+item_catalog.json, with the size letter telling families of two tabs apart (Coma AE, M, and Coma QA, S). The hull and
+industrial tabs are skipped, and so are rares, which the spare list doesn't keep. Size-W weapon arrays (Itakka KA)
+fit no slot the planner knows: skipped, and named. A wafer's tile ("Republic B...") doesn't tell it apart, so tap
+each wafer and scroll its text to the end. Its name, activation effect and overload give its catalog name
+("Republic Reserve Wafer Shield I [damage taken +13%]"). One the catalog doesn't have yet is added from that text, and
+the count is checked against Wafer Storage. An item the catalog doesn't have is added from its detail panel (tap it): its
+size, level, score (rarity), energy and stats, the levelled ones divided back to level 1 with the rarity's growth. The
+panel rounds (8,04K), so they come within about 0.1% (Dec 3 test, five known items taken out of the catalog and read
+back). It shows every change against data/items.json before writing. A tab, or a tab's rarity and size, the
+recording didn't show keeps its spare entries. capture-spares looks 10 times a second at the video: a wafer's text
+scrolled through needs it (at 4, the Projectile wafer's overload line never showed in full). Dec 3: 244 s of video,
+128 screens, 165 spare items, every one as read by hand, in about 40 s (screens already read: seconds).
 
 **Replays, ship against ship** (`python3 nsa.py replay`, nsalib/duel.py): each report with a loadout fought again
 with the opponent's own ships, rebuilt from the bare screen values: times its hull's research (ours stands in for

@@ -1787,7 +1787,7 @@
    "enhancements": {
     "Airtight Structure": {"enabled": false, "hp_pct": 1.0},
     "Beam Directionality": {"enabled": false, "attack.beam": 1.2},
-    "Enhance Reflective Armor skill": {"enabled": false, "_note": "every 10 laser resistance gives 5 armor in combat (2 without it); not modelled"},
+    "Enhance Reflective Armor skill": {"enabled": false, "skill": "Reflective Armor", "armor_per_res.beam": 0.5, "_note": "every 10 laser resistance gives 5 armor in combat (2 without it)"},
     "Radar Disruptor": {"enabled": false, "evd": 900.0, "acu": 900.0},
     "Carbon Crystal Armor": {"enabled": false, "res_pct": 1.1},
     "Enhance Energy Amplification skill": {
@@ -1799,7 +1799,7 @@
    },
    "skills": {
     "Energy Amplification": {"damage.beam": 0.5, "_note": "this ship's laser damage +50% in combat"},
-    "Reflective Armor": {"_note": "every 10 laser resistance of this ship gives 2 armor in combat; not modelled"},
+    "Reflective Armor": {"armor_per_res.beam": 0.2, "_note": "every 10 laser resistance of this ship gives 2 armor in combat (its laser resistance in combat, with its bonuses)"},
     "Battleship Consolidation": {
      "target": "self+fleet:BB",
      "condition": "count:BB>=3",

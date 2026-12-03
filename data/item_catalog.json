@@ -4895,9 +4895,9 @@
   "rarity": "wafer",
   "energy": 0,
   "fixed": {"evd": 350},
-  "effects": {"damage_vs.BB": 0.2},
+  "effects": {"damage_vs.DN": 0.2},
   "overload": {},
-  "_note": "damage +20% to dreadnoughts (BB); overload: FTL -15% (not in a fight) (photos IMG_1287-1298, Nov 20)"
+  "_note": "damage +20% to dreadnoughts (DN; was BB until Dec 3, a mix-up with battleships); overload: FTL -15% (not in a fight) (photos IMG_1287-1298, Nov 20)"
  },
  "Republic Dreadnought Special Attack I [damage -15%]": {
   "section": "Wafer",
@@ -4905,9 +4905,9 @@
   "rarity": "wafer",
   "energy": 0,
   "fixed": {"evd": 350},
-  "effects": {"damage_vs.BB": 0.2},
+  "effects": {"damage_vs.DN": 0.2},
   "overload": {"damage": -0.15},
-  "_note": "damage +20% to dreadnoughts (BB); overload: damage -15% (photos IMG_1287-1298, Nov 20)"
+  "_note": "damage +20% to dreadnoughts (DN; was BB until Dec 3, a mix-up with battleships); overload: damage -15% (photos IMG_1287-1298, Nov 20)"
  },
  "Republic Destroyer Special Attack I [resistances -17%]": {
   "section": "Wafer",
@@ -4948,5 +4948,45 @@
   "effects": {"damage_vs.shielded.mis": 0.15},
   "overload": {"shd_pct": -0.25},
   "_note": "missile damage +15% to ships with a shield; overload: shield -25% (photos IMG_1287-1298, Nov 20)"
+ },
+ "Republic Bedrock Wafer I [armor -17%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"armor_pct": 0.16},
+  "overload": {"armor_pct": -0.17},
+  "_note": "armor +16%; overload: armor -17% (photos/spares-2026-12-03-1213/10fps, Dec 3; its EVD 350 not seen, as on every wafer)"
+ },
+ "Republic Projectile Shield Break I [evasion -500]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"damage_vs.shielded.kin": 0.15},
+  "overload": {"evd": -500},
+  "_note": "kinetic damage +15% to ships with a shield; overload: evasion -500 (photos/spares-2026-12-03-1213/10fps, Dec 3; its EVD 350 not seen, as on every wafer)"
+ },
+ "Republic Battleship Special Attack I [shield -25%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"damage_vs.BB": 0.2},
+  "overload": {"shd_pct": -0.25},
+  "_note": "damage +20% to BB; overload: shield -25% (photos/spares-2026-12-03-1213/10fps, Dec 3)"
+ },
+ "Republic Reserve Wafer Shield I [damage taken +13%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"shd_pct": 0.22},
+  "overload": {"dmg_taken": 0.13},
+  "_note": "shield +22%; overload: damage taken +13% (photos/spares-2026-12-03-1213/10fps, Dec 3)"
  }
 }
