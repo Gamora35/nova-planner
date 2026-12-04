@@ -118,7 +118,7 @@
    "Dygra": {"fleet": 4, "position": "Front 3", "level": 30},
    "Tigris Lv44": {"fleet": 4, "position": "Front 4", "level": 30},
    "Byagoona": {"fleet": 4, "position": "Main 1", "level": 30},
-   "Sceptrum Lv31": {"fleet": 4, "position": "Main 2", "level": 30},
+   "Sceptrum Lv33": {"fleet": 4, "position": "Main 2", "level": 30},
    "Ctoggha": {"fleet": 4, "position": "Rear 1", "level": 30},
    "Dogoda Lv32": {"fleet": 4, "position": "Rear 2", "level": 30},
    "Puck Lv35": {"fleet": 4, "position": "Flagship", "level": 34},
@@ -551,7 +551,7 @@
     "rare medium shield",
     "rare small shield ×2"
    ],
-   "Sceptrum Lv31": [
+   "Sceptrum Lv33": [
     "Janus PE 1",
     "Eridanus AM 4",
     "Morskoy Tsar CG 5 ×2",
@@ -817,7 +817,7 @@
    ],
    "Tigris Lv44": ["Airtight Structure", "Missile Directionality"],
    "Byagoona": ["Shield Refill", "Promote Shield Refill"],
-   "Sceptrum Lv31": [],
+   "Sceptrum Lv33": [],
    "Ctoggha": [
     "Airtight Structure",
     "Efficient Firepower",
@@ -870,6 +870,196 @@
    "5": {
     "row_levels": {"Rear": 5, "Flagship": 5, "Main": 5, "Front": 5},
     "skills": {"Steady Output": 3, "Defense: Battleship": 2, "Shield Destruction": 3}
+   }
+  },
+  "research": {
+   "Research": {
+    "Force Field Generate": {"level": 17, "max_level": 50, "shield %": 35, "step": 3},
+    "Advanced Engagement Algorithm": {"level": 17, "max_level": 50, "attack %": 17, "step": 1},
+    "Complex Hull": {"level": 19, "max_level": 50, "HP %": 26, "step": 1.5},
+    "Nano Plate": {"level": 13, "max_level": 50, "armor %": 15.6, "step": 1.2},
+    "Anti-laser Shield": {"level": 8, "max_level": 25, "laser resistance %": 16, "step": 2},
+    "Anti-impact Material": {"level": 8, "max_level": 25, "kinetic resistance %": 16, "step": 2},
+    "Anti-missile System": {"level": 8, "max_level": 25, "missile resistance %": 16, "step": 2},
+    "Hyper Energy Theory": {"level": 5, "max_level": 50, "laser attack %": 7.5, "step": 1.5},
+    "Dimensional Ballistics": {"level": 3, "max_level": 50, "kinetic attack %": 4.5, "step": 1.5},
+    "Uncontrollable Fusion Theory": {"level": 5, "max_level": 50, "missile attack %": 7.5, "step": 1.5},
+    "Advanced Fire Control System": {"level": 6, "max_level": 50, "accuracy": 240, "step": 40},
+    "High Energy Disruptor": {"level": 20, "max_level": 50, "evasion": 800, "step": 40},
+    "Frigate Hull Improvement": {"level": 16, "max_level": 25, "resistance": 70, "applies_to": "class:FF", "step": 5},
+    "Destroyer Hull Improvement": {"level": 13, "max_level": 25, "resistance": 78, "applies_to": "class:DD", "step": 6},
+    "Cruiser Hull Improvement": {"level": 5, "max_level": 25, "resistance": 35, "applies_to": "class:CL", "step": 7},
+    "Battleship Hull Improvement": {"level": 5, "max_level": 25, "resistance": 40, "applies_to": "class:BB", "step": 8.5},
+    "Commanding Link": {"level": 32, "max_level": 50, "leadership": 217, "step": 8}
+   },
+   "Alliance research": {
+    "Fire control Subnet I": {"accuracy": 50},
+    "Self-repairing Armor I": {"armor %": 1},
+    "Braking Micro-unit I": {"evasion": 50},
+    "Offset Force Field I": {"resistance %": 2},
+    "Concentration Level Optimization I": {"beam attack %": 2},
+    "Damage Output Optimization I": {"kinetic attack %": 2},
+    "Projectile Efficiency Optimization I": {"missile attack %": 2},
+    "Energy Interconnection II": {"attack %": 1.5},
+    "Fire Control Subnet II": {"accuracy": 75},
+    "Self-repairing Armor II": {"armor %": 1.5},
+    "Braking Micro-unit II": {"evasion": 75}
+   },
+   "Alliance buffs": {"Territory buffs": {"enabled": true, "HP %": 3, "attack %": 2.1, "armor %": 3}},
+   "Base buildings": {
+    "Radar Station": {"level": 34, "attack %": 34},
+    "Ship Center": {"level": 31, "HP %": 20, "applies_to": ["class:FF", "class:DD", "class:CL", "class:BB", "class:DN"]}
+   },
+   "Faction": {"CosmoTycoon": {"attack %": 5}},
+   "Manuals": {
+    "Gaia Manual": {
+     "Ship collection": {"attack %": 3, "applies_to": "rarity:legendary"},
+     "Ship enhancement": {"attack %": 8, "applies_to": "rarity:legendary"},
+     "G1-A ship collection": {
+      "accuracy": 225,
+      "ships": [
+       "Tigris",
+       "Athena",
+       "Hunter",
+       "Antu'valu",
+       "Luna",
+       "Crescent",
+       "Demeter",
+       "Desolate Nesoi",
+       "Caelum",
+       "Nebula",
+       "Argo",
+       "Mechanical",
+       "Troy",
+       "Poseidon-Indus"
+      ]
+     },
+     "G1-A ship enhancement": {
+      "accuracy": 525,
+      "ships": [
+       "Tigris",
+       "Athena",
+       "Hunter",
+       "Antu'valu",
+       "Luna",
+       "Crescent",
+       "Demeter",
+       "Desolate Nesoi",
+       "Caelum",
+       "Nebula",
+       "Argo",
+       "Mechanical",
+       "Troy",
+       "Poseidon-Indus"
+      ]
+     },
+     "G1-A collection sub-group (Tigris ...)": {"HP %": 1.6, "ships": ["Tigris", "Athena", "Hunter", "Antu'valu", "Luna", "Crescent"]},
+     "G1-A enhancement sub-group (Tigris ...)": {"HP %": 2.4, "ships": ["Tigris", "Athena", "Hunter", "Antu'valu", "Luna", "Crescent"]},
+     "G1-A collection sub-group (Demeter ...)": {"HP %": 1.2, "ships": ["Demeter", "Desolate Nesoi", "Caelum", "Nebula"]},
+     "G1-A enhancement sub-group (Demeter ...)": {"HP %": 4.2, "ships": ["Demeter", "Desolate Nesoi", "Caelum", "Nebula"]},
+     "G1-A collection sub-group (Argo ...)": {"shield %": 2.5, "ships": ["Argo", "Mechanical", "Troy", "Poseidon-Indus"]},
+     "G1-A enhancement sub-group (Argo ...)": {"shield %": 7.5, "ships": ["Argo", "Mechanical", "Troy", "Poseidon-Indus"]},
+     "G1-B ship collection": {
+      "evasion": 200,
+      "ships": [
+       "Puck",
+       "Ophion",
+       "Apollo-Indus",
+       "Pyxis",
+       "Musca Borealis",
+       "Sceptrum",
+       "Dzta'madr",
+       "Ares",
+       "Mycenae",
+       "Honor",
+       "Flame Peak"
+      ]
+     },
+     "G1-B ship enhancement": {
+      "evasion": 500,
+      "ships": [
+       "Puck",
+       "Ophion",
+       "Apollo-Indus",
+       "Pyxis",
+       "Musca Borealis",
+       "Sceptrum",
+       "Dzta'madr",
+       "Ares",
+       "Mycenae",
+       "Honor",
+       "Flame Peak"
+      ]
+     },
+     "G1-B collection sub-group (Puck ...)": {"attack %": 1.2, "ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis"]},
+     "G1-B enhancement sub-group (Puck ...)": {"attack %": 5.4, "ships": ["Puck", "Ophion", "Apollo-Indus", "Pyxis", "Musca Borealis"]},
+     "G1-B collection sub-group (Sceptrum ...)": {"armor %": 0.9, "ships": ["Sceptrum", "Dzta'madr", "Ares", "Mycenae", "Honor", "Flame Peak"]},
+     "G1-B enhancement sub-group (Sceptrum ...)": {"armor %": 1.8, "ships": ["Sceptrum", "Dzta'madr", "Ares", "Mycenae", "Honor", "Flame Peak"]},
+     "G1-C ship collection": {"attack %": 0, "ships": ["Max", "Pacificator", "Fury Zelos", "Labarum"]},
+     "G1-C ship enhancement": {"attack %": 0, "ships": ["Max", "Pacificator", "Fury Zelos", "Labarum"]},
+     "G1-C collection sub-group": {"attack %": 0, "ships": ["Max", "Pacificator", "Fury Zelos", "Labarum"]},
+     "G1-C enhancement sub-group": {"attack %": 0, "ships": ["Max", "Pacificator", "Fury Zelos", "Labarum"]},
+     "G1-S ship collection": {
+      "resistance %": 5,
+      "ships": [
+       "Undead Zeus",
+       "Agony Hecate",
+       "Spectral",
+       "Aether",
+       "Shadow Nox",
+       "Ner",
+       "Xin",
+       "Heimdall",
+       "Yz",
+       "Grim Eclipse"
+      ]
+     },
+     "G1-S ship enhancement": {
+      "resistance %": 0,
+      "ships": [
+       "Undead Zeus",
+       "Agony Hecate",
+       "Spectral",
+       "Aether",
+       "Shadow Nox",
+       "Ner",
+       "Xin",
+       "Heimdall",
+       "Yz",
+       "Grim Eclipse"
+      ]
+     },
+     "G1-S collection sub-group (Undead Zeus ...)": {"attack %": 0.8, "ships": ["Undead Zeus", "Agony Hecate", "Spectral", "Aether", "Shadow Nox", "Ner", "Xin"]},
+     "G1-S enhancement sub-group (Undead Zeus ...)": {"attack %": 0.8, "ships": ["Undead Zeus", "Agony Hecate", "Spectral", "Aether", "Shadow Nox", "Ner", "Xin"]},
+     "G1-S collection sub-group (Heimdall)": {"shield %": 0, "ships": ["Heimdall"]},
+     "G1-S enhancement sub-group (Heimdall)": {"HP %": 0, "ships": ["Heimdall"]},
+     "G1-S collection sub-group (Yz ...)": {"attack %": 0, "ships": ["Yz", "Grim Eclipse"]},
+     "G1-S enhancement sub-group (Yz ...)": {"attack %": 0, "ships": ["Yz", "Grim Eclipse"]}
+    }
+   },
+   "Talents": {
+    "Frigate Mastery": {"attack %": 0, "applies_to": "class:FF", "_per level": "7%"},
+    "Destroyer Mastery": {"attack %": 14, "applies_to": "class:DD", "_per level": "7%"},
+    "Cruiser Mastery": {"attack %": 7, "applies_to": "class:CL", "_per level": "7%"},
+    "Protective Energy": {"shield %": 80, "_per level": "20%"},
+    "Steely Defense": {"armor %": 0, "_per level": "3%"},
+    "Fire! Power!": {"attack %": 3, "_per level": "3%"},
+    "Strategic Parry": {"evasion": 300, "_per level": "150"},
+    "Trajectory Prediction": {"accuracy": 0, "_per level": "150"},
+    "Kinetic Resistance Expertise": {"kinetic resistance %": 6, "_per level": "6%"},
+    "Beam Resistance Expertise": {"beam resistance %": 12, "_per level": "6%"},
+    "Missile Resistance Expertise": {"missile resistance %": 0, "_per level": "6%"},
+    "Unique talent": {"Beam Enhancement": {"laser damage %": 10}}
+   },
+   "Titles": {
+    "United Guardian": {"resistance %": 1, "equipped bonus": {"shield %": 20}, "equipped": false},
+    "Ultimate Warzone Ever - Victor": {"attack %": 1, "equipped bonus": {"damage taken %": -5}, "equipped": true},
+    "Galactic Explorer": {"evasion": 50},
+    "Alliance Patriot": {"attack %": 1},
+    "Strategist": {"resistance %": 1, "equipped bonus": {"damage taken %": -2}, "equipped": false},
+    "Top Scientist": {},
+    "Blazing Flame Extinguisher": {"equipped bonus": {"attack %": 8}, "equipped": false},
+    "Defender of the Stars": {"armor %": 1, "equipped bonus": {"damage taken %": -5}, "equipped": false}
    }
   }
  }
