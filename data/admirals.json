@@ -159,7 +159,7 @@
    "fleet_bonus": {"res_pct": 0.12},
    "skills": {
     "Steady Output": {
-     "level": 3,
+     "level": 4,
      "per_level": {"damage": 0.01},
      "_note": "fleet damage +1% per level (skill screen, Nov 7: 3.0% at 3, 4.0% at 4)"
     },
@@ -188,8 +188,8 @@
     "Rear": {"attack": 0.028, "shd_pct": 0.02},
     "Flagship": {"attack": 0.015}
    },
-   "row_levels": {"Rear": 7, "Flagship": 7, "Main": 5, "Front": 5},
-   "memory": 132
+   "row_levels": {"Rear": 7, "Flagship": 8, "Main": 5, "Front": 5},
+   "memory": 5
   }
  },
  "leadership": {

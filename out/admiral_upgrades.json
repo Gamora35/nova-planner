@@ -13,7 +13,8 @@
    "to": 4,
    "cost": {"memory": 70, "nerve": 70, "coins": 10600},
    "gain": 0.007750307,
-   "memory_left": 25
+   "memory_left": 25,
+   "applied": "2026-12-04 21:15"
   },
   {
    "n": 2,
@@ -25,7 +26,8 @@
    "to": 8,
    "cost": {"memory": 20, "config": 45, "rc": 3750},
    "gain": 0.000660324,
-   "memory_left": 5
+   "memory_left": 5,
+   "applied": "2026-12-04 21:15"
   }
  ]
 }
