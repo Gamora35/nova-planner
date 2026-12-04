@@ -110,7 +110,7 @@
    "Chthonians": {"fleet": 3, "position": "Main 1", "level": 30},
    "Posvist": {"fleet": 3, "position": "Main 2", "level": 30},
    "Athena": {"fleet": 3, "position": "Main 3", "level": 30},
-   "Dogoda Lv33": {"fleet": 3, "position": "Main 4", "level": 30},
+   "Dogoda Lv31": {"fleet": 3, "position": "Main 4", "level": 30},
    "Nebula Lv31": {"fleet": 3, "position": "Rear 1", "level": 30},
    "Vida Lv30 #1": {"fleet": 3, "position": "Flagship", "level": 30},
    "Sceptrum Lv37": {"fleet": 4, "position": "Front 1", "level": 30},
@@ -448,7 +448,7 @@
     "Dorado FC 8",
     "Libra FC 7 ×2"
    ],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Aries PE 10",
     "Cancer GC 8",
     "Enceladus CG 9",
@@ -781,7 +781,7 @@
     "Enhance Enhanced Firepower skill"
    ],
    "Athena": [],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Efficient Firepower",
     "Airtight Structure",
     "Promote Airtight Structure",

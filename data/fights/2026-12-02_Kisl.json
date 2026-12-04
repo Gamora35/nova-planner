@@ -146,7 +146,7 @@
    "Chthonians": {"fleet": 5, "position": "Main 1", "level": 32},
    "Nebula Lv30": {"fleet": 5, "position": "Main 2", "level": 30},
    "Lam Lv30 #1": {"fleet": 5, "position": "Main 3", "level": 30},
-   "Dogoda Lv33": {"fleet": 5, "position": "Rear 1", "level": 33},
+   "Dogoda Lv31": {"fleet": 5, "position": "Rear 1", "level": 33},
    "Vida Lv30 #1": {"fleet": 5, "position": "Rear 2", "level": 30},
    "Puck Lv35": {"fleet": 5, "position": "Flagship", "level": 35}
   },
@@ -743,7 +743,7 @@
     "Kostroma SG 10",
     "Virgo SG 10 ×2"
    ],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Coma AE 10",
     "Augsburg CG 10 ×2",
     "Enceladus CG 10",
@@ -982,7 +982,7 @@
     "Promote Beam Directionality",
     "Enhance Enhanced Firepower skill"
    ],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Efficient Firepower",
     "Airtight Structure",
     "Promote Airtight Structure",

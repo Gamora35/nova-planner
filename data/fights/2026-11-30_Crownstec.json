@@ -146,7 +146,7 @@
    "Chthonians": {"fleet": 5, "position": "Main 1", "level": 32},
    "Nebula Lv30": {"fleet": 5, "position": "Main 2", "level": 30},
    "Kthaw'keth Lv32": {"fleet": 5, "position": "Main 3", "level": 30},
-   "Dogoda Lv33": {"fleet": 5, "position": "Rear 1", "level": 33},
+   "Dogoda Lv31": {"fleet": 5, "position": "Rear 1", "level": 33},
    "Lam Lv30 #2": {"fleet": 5, "position": "Rear 2", "level": 30},
    "Vida Lv30 #2": {"fleet": 5, "position": "Flagship", "level": 30}
   },
@@ -724,7 +724,7 @@
     "Uroda SG 10",
     "Uroda SG 8"
    ],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Coma AE 10",
     "Augsburg CG 10 ×2",
     "Enceladus CG 10",
@@ -957,7 +957,7 @@
     "Promote Efficient Firepower",
     "Enhance Tripled Firepower skill"
    ],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Efficient Firepower",
     "Airtight Structure",
     "Promote Airtight Structure",

@@ -342,7 +342,7 @@
    "class": "DD",
    "rarity": "legendary",
    "industrial": true,
-   "level": 61,
+   "level": 67,
    "fleet": 3,
    "position": "Main 3",
    "leadership": 62,
@@ -608,7 +608,7 @@
    "slots": {"Engine": "1L", "Weapons": "2L 3M 2S", "Armor": "1L 3M 1S", "Units": "1L 2M 2S"},
    "hull_lv1": {"hp": 24710.3, "shd": 6616.1, "armor": 260.77, "wr": 0.0039},
    "enhancements": {
-    "Airtight Structure": {"enabled": true, "hp_pct": 0.9, "since": "2026-12-01"},
+    "Airtight Structure": {"enabled": false, "hp_pct": 0.9, "since": "2026-12-01"},
     "Kinetic Directionality": {"enabled": false, "attack.kin": 1.0},
     "Enhance Ultra-defense Protocol skill": {
      "enabled": false,
@@ -762,7 +762,7 @@
    "slots": {"Engine": "1L", "Weapons": "3L 1M 1S", "Armor": "1L 2M", "Units": "2L 2M 2S"},
    "hull_lv1": {"hp": 23660.6, "shd": 54425, "armor": 221.42, "wr": 0.0321},
    "enhancements": {
-    "Shield Refill": {"enabled": false, "shd_pct": 2.0},
+    "Shield Refill": {"enabled": true, "shd_pct": 2.0},
     "Beam Directionality": {"enabled": false, "attack.beam": 1.1},
     "Enhance Weakness Assault skill": {
      "enabled": false,
@@ -875,12 +875,12 @@
    "check": ""
   },
   {
-   "name": "Dogoda Lv33",
+   "name": "Dogoda Lv31",
    "hull": "Dogoda",
    "class": "DD",
    "rarity": "epic",
    "industrial": false,
-   "level": 33,
+   "level": 31,
    "fleet": 5,
    "position": "Rear 1",
    "leadership": 45,
@@ -1015,7 +1015,7 @@
    "hull_wr_shown": {"level": 32, "wr": 141},
    "enhancements": {
     "Airtight Structure": {"enabled": true, "hp_pct": 0.85, "since": "2026-11-22"},
-    "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-12-01"},
+    "Appendant Armor": {"enabled": false, "armor_pct": 1.0, "since": "2026-12-01"},
     "Enhance Calculated Interception skill": {"enabled": false, "skill": "Calculated Interception", "evd": 1900.0, "_note": "Evasion +845 → +1,900 in combat"},
     "Shield Refill": {"enabled": false, "shd_pct": 2.2},
     "Standard Interference": {"enabled": false, "evd": 1300.0},
@@ -1278,7 +1278,7 @@
    "position": "Front 2",
    "leadership": 49,
    "slots": {"Engine": "1M", "Weapons": "3M 1S", "Armor": "3M", "Units": "2M 1S"},
-   "hull_lv1": {"hp": 8525, "shd": 2945, "armor": 82.5, "wr": 0.0158},
+   "hull_lv1": {"hp": 8525, "shd": 2945, "armor": 82.5, "wr": 0.0388},
    "enhancements": {
     "Airtight Structure": {"enabled": true, "hp_pct": 0.6},
     "Promote Airtight Structure": {"enabled": true, "promotes": "Airtight Structure", "hp_pct": 1.2},
@@ -1298,7 +1298,7 @@
     "Fortified Shield": {"condition": "count:DD==3", "dmg_taken": -0.2, "_note": "exactly 3 destroyers"}
    },
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.06}},
-   "base": {"evd": 5.0, "acu": 407.5},
+   "base": {"evd": 0.0, "acu": 2.5},
    "check": ""
   },
   {
@@ -1569,7 +1569,7 @@
      "_note": "enable together with the fleet part below"
     },
     "Enhance System Coordination skill, fleet part": {"enabled": false, "skill": "System Coordination, fleet part", "dmg_taken_hp": -0.16},
-    "Appendant Armor": {"enabled": false, "armor_pct": 1.2},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.2},
     "Standard Interference": {"enabled": false, "evd": 2000.0},
     "Enhance Directed Attack skill": {"enabled": false, "skill": "Directed Attack", "damage_vs.CL": 0.4, "damage_vs.BB": 0.4}
    },

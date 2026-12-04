@@ -1,0 +1,95 @@
+{
+ "_note": "Written by calibrate (and predict): each fight report as the calibration before it expected it, at the common fire level, against what the report shows. [model, report] pairs. out/predictions.md keeps the score.",
+ "predictions": [
+  {
+   "report": "2026-11-30_Crownstec",
+   "date": "2026-11-30",
+   "calibration": "2026-11-28 22:11",
+   "model": "pool",
+   "predicted": "2026-12-04 22:25",
+   "won": [false, false],
+   "destroyed": [0.627, 0.57],
+   "end_s": [140, 114],
+   "loss": 11.704,
+   "fleets": {
+    "1": {"damage": [15823395, 16800000], "share": [0.7904, 0.8003], "life": [138, 114]},
+    "2": {"damage": [2152948, 1900000], "share": [0.1075, 0.0905], "life": [124, 111]},
+    "3": {"damage": [1567031, 1680000], "share": [0.0783, 0.08], "life": [140, 108]},
+    "4": {"damage": [290182, 259000], "share": [0.0145, 0.0123], "life": [46, 30]},
+    "5": {"damage": [186000, 353000], "share": [0.0093, 0.0168], "life": [41, 54]}
+   }
+  },
+  {
+   "report": "2026-12-02_GT9904",
+   "date": "2026-12-02",
+   "calibration": "2026-11-28 22:11",
+   "model": "pool",
+   "predicted": "2026-12-04 22:25",
+   "won": [true, true],
+   "destroyed": [1.0, 1.0],
+   "end_s": [184, 327],
+   "loss": 32.358,
+   "fleets": {
+    "1": {"damage": [23791751, 13890000], "share": [0.8583, 0.7942], "life": [184, 327]},
+    "2": {"damage": [2456259, 2060000], "share": [0.0886, 0.1178], "life": [97, 138]},
+    "3": {"damage": [913248, 957000], "share": [0.0329, 0.0547], "life": [82, 126]},
+    "4": {"damage": [373015, 234000], "share": [0.0135, 0.0134], "life": [55, 21]},
+    "5": {"damage": [186479, 348000], "share": [0.0067, 0.0199], "life": [39, 60]}
+   }
+  },
+  {
+   "report": "2026-12-02_KOCMOHAXT",
+   "date": "2026-12-02",
+   "calibration": "2026-11-28 22:11",
+   "model": "pool",
+   "predicted": "2026-12-04 22:25",
+   "won": [false, true],
+   "destroyed": [0.527, 1.0],
+   "end_s": [117, 207],
+   "loss": 28.188,
+   "fleets": {
+    "1": {"damage": [15431328, 15960000], "share": [0.8404, 0.756], "life": [117, 207]},
+    "2": {"damage": [1812374, 2360000], "share": [0.0987, 0.1118], "life": [71, 195]},
+    "3": {"damage": [685825, 1350000], "share": [0.0373, 0.0639], "life": [61, 126]},
+    "4": {"damage": [287677, 812000], "share": [0.0157, 0.0385], "life": [42, 114]},
+    "5": {"damage": [145291, 630000], "share": [0.0079, 0.0298], "life": [30, 66]}
+   }
+  },
+  {
+   "report": "2026-12-02_Kisl",
+   "date": "2026-12-02",
+   "calibration": "2026-11-28 22:11",
+   "model": "pool",
+   "predicted": "2026-12-04 22:25",
+   "won": [false, true],
+   "destroyed": [0.635, 1.0],
+   "end_s": [132, 285],
+   "loss": 19.266,
+   "fleets": {
+    "1": {"damage": [17273714, 17250000], "share": [0.8431, 0.8143], "life": [132, 285]},
+    "2": {"damage": [1992838, 1990000], "share": [0.0973, 0.0939], "life": [78, 114]},
+    "3": {"damage": [751350, 1410000], "share": [0.0367, 0.0666], "life": [67, 93]},
+    "4": {"damage": [313229, 436000], "share": [0.0153, 0.0206], "life": [46, 78]},
+    "5": {"damage": [157788, 98090], "share": [0.0077, 0.0046], "life": [33, 15]}
+   }
+  },
+  {
+   "report": "2026-12-02_momoyu",
+   "date": "2026-12-02",
+   "calibration": "2026-11-28 22:11",
+   "model": "pool",
+   "predicted": "2026-12-04 22:25",
+   "won": [false, false],
+   "destroyed": [0.72, 0.864],
+   "end_s": [144, 318],
+   "loss": 25.224,
+   "fleets": {
+    "1": {"damage": [18729870, 16710000], "share": [0.8457, 0.7964], "life": [144, 318]},
+    "2": {"damage": [2121863, 2660000], "share": [0.0958, 0.1268], "life": [83, 96]},
+    "3": {"damage": [797508, 1060000], "share": [0.036, 0.0505], "life": [71, 60]},
+    "4": {"damage": [330814, 388000], "share": [0.0149, 0.0185], "life": [49, 48]},
+    "5": {"damage": [166314, 164000], "share": [0.0075, 0.0078], "life": [35, 30]}
+   }
+  }
+ ]
+}

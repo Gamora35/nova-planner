@@ -7,7 +7,7 @@
   "Nano Plate": {"level": 20, "max_level": 50, "armor %": 24, "step": 1.2},
   "Anti-laser Shield": {"level": 9, "max_level": 25, "laser resistance %": 18, "step": 2},
   "Anti-impact Material": {"level": 9, "max_level": 25, "kinetic resistance %": 18, "step": 2},
-  "Anti-missile System": {"level": 9, "max_level": 25, "missile resistance %": 18, "step": 2},
+  "Anti-missile System": {"level": 8, "max_level": 25, "missile resistance %": 16, "step": 2, "_note": "8, not 9: the Dec 4 ship screens' missile resistance (kinetic and laser are at 9); level 9 in progress, done by the evening of Dec 5: then set 9 and 18"},
   "Hyper Energy Theory": {"level": 9, "max_level": 50, "laser attack %": 13.5, "step": 1.5},
   "Dimensional Ballistics": {"level": 3, "max_level": 50, "kinetic attack %": 4.5, "step": 1.5},
   "Uncontrollable Fusion Theory": {"level": 5, "max_level": 50, "missile attack %": 7.5, "step": 1.5},

@@ -1,50 +1,55 @@
 {
  "_note": "Written by \"python nsa.py calibrate\"; delete this file to use settings.json alone.",
- "fitted": "2026-11-28 22:11",
- "loss": 144.2664,
+ "fitted": "2026-12-04 22:26",
+ "loss": 279.456,
  "enemy": {
-  "fire_per_m": 95216.83892695863,
-  "hp_per_m": 1286438.880187785,
-  "dps": 1933971.1629268297,
+  "fire_per_m": 92710.90560689036,
+  "hp_per_m": 2017816.4618999367,
+  "dps": 2078776.1262728737,
   "row_share": {
-   "Front": 0.658030253576399,
-   "Main": 0.19429519249654287,
-   "Rear": 0.11129760971955655,
-   "Flagship": 0.03637694420750157
+   "Front": 0.6624744463593876,
+   "Main": 0.21682280045330338,
+   "Rear": 0.10135956378800798,
+   "Flagship": 0.019343189399301144
   },
   "row_share_by_fleet": {
    "1": {
-    "Front": 0.6689978511731811,
-    "Main": 0.2673927777910039,
-    "Rear": 0.045762432686650256,
-    "Flagship": 0.01784693834916475
+    "Front": 0.5975430537101853,
+    "Main": 0.2978547989356794,
+    "Rear": 0.08220634704838031,
+    "Flagship": 0.022395800305754943
    }
   },
-  "fleet_pressure": {"1": 1.0, "2": 0.9636926105490622, "3": 0.793231816274477, "4": 0.8201799885118999, "5": 0.7357251374654772},
+  "fleet_pressure": {"1": 1.0, "2": 0.6969969074046731, "3": 0.6047438679534682, "4": 0.6187332958961879, "5": 0.4987344967831545},
   "evasion": 6000,
   "armor": 2000,
   "resistance": 800,
-  "unshielded_share": 0.546958232238669,
-  "fire_shape": 0.4005729406946482,
-  "fire_mix": {"kin": 0.439, "beam": 0.2175, "mis": 0.3436},
+  "unshielded_share": 0.19930680045637217,
+  "fire_shape": 0.6120029192493815,
+  "fire_mix": {"kin": 0.3926, "beam": 0.3711, "mis": 0.2364},
   "model": "pool"
  },
  "reports": {
-  "2026-11-12_GT9904": {"won": false, "end_s": 150, "destroyed": 0.713, "fire_level": 0.261},
-  "2026-11-12_Player5507131": {"won": false, "end_s": 171, "destroyed": 0.793, "fire_level": 0.181},
-  "2026-11-12_TovarichSuhov": {"won": true, "end_s": 152, "destroyed": 1.0, "fire_level": -0.059},
-  "2026-11-13_Daniil2005": {"won": false, "end_s": 195, "destroyed": 0.867, "fire_level": -0.139},
-  "2026-11-13_Druss974": {"won": false, "end_s": 183, "destroyed": 0.919, "fire_level": 0.101},
-  "2026-11-13_Yetot": {"won": false, "end_s": 111, "destroyed": 0.536, "fire_level": 0.421},
-  "2026-11-14_Daniil2005": {"won": true, "end_s": 178, "destroyed": 1.0, "fire_level": -0.219},
-  "2026-11-14_Yetot": {"won": false, "end_s": 126, "destroyed": 0.734, "fire_level": 0.341},
-  "2026-11-17_Atreides1": {"won": true, "end_s": 152, "destroyed": 1.0, "fire_level": 0.021},
-  "2026-11-17_BudvaD31": {"won": false, "end_s": 141, "destroyed": 0.669, "fire_level": 0.101},
-  "2026-11-17_sarnieniwo": {"won": false, "end_s": 177, "destroyed": 0.696, "fire_level": -0.299},
-  "2026-11-28_GT9904": {"won": false, "end_s": 174, "destroyed": 0.75, "fire_level": 0.261},
-  "2026-11-28_GuardianSix": {"won": true, "end_s": 177, "destroyed": 1.0, "fire_level": -0.299},
-  "2026-11-28_KOCMOHAXT": {"won": false, "end_s": 249, "destroyed": 0.861, "fire_level": -0.459},
-  "2026-11-28_momoyu": {"won": false, "end_s": 145, "destroyed": 0.57, "fire_level": 0.181}
+  "2026-11-12_GT9904": {"won": false, "end_s": 141, "destroyed": 0.59, "fire_level": 0.358},
+  "2026-11-12_Player5507131": {"won": false, "end_s": 160, "destroyed": 0.655, "fire_level": 0.278},
+  "2026-11-12_TovarichSuhov": {"won": true, "end_s": 172, "destroyed": 1.0, "fire_level": -0.042},
+  "2026-11-13_Daniil2005": {"won": false, "end_s": 187, "destroyed": 0.793, "fire_level": -0.042},
+  "2026-11-13_Druss974": {"won": false, "end_s": 176, "destroyed": 0.845, "fire_level": 0.198},
+  "2026-11-13_Yetot": {"won": false, "end_s": 103, "destroyed": 0.443, "fire_level": 0.518},
+  "2026-11-14_Daniil2005": {"won": true, "end_s": 200, "destroyed": 1.0, "fire_level": -0.202},
+  "2026-11-14_Yetot": {"won": false, "end_s": 133, "destroyed": 0.678, "fire_level": 0.358},
+  "2026-11-17_Atreides1": {"won": false, "end_s": 155, "destroyed": 0.695, "fire_level": 0.278},
+  "2026-11-17_BudvaD31": {"won": false, "end_s": 139, "destroyed": 0.547, "fire_level": 0.118},
+  "2026-11-17_sarnieniwo": {"won": false, "end_s": 174, "destroyed": 0.569, "fire_level": -0.282},
+  "2026-11-28_GT9904": {"won": false, "end_s": 154, "destroyed": 0.613, "fire_level": 0.278},
+  "2026-11-28_GuardianSix": {"won": false, "end_s": 237, "destroyed": 0.786, "fire_level": -0.122},
+  "2026-11-28_KOCMOHAXT": {"won": false, "end_s": 246, "destroyed": 0.685, "fire_level": -0.442},
+  "2026-11-28_momoyu": {"won": false, "end_s": 130, "destroyed": 0.468, "fire_level": 0.198},
+  "2026-11-30_Crownstec": {"won": false, "end_s": 121, "destroyed": 0.409, "fire_level": -0.042},
+  "2026-12-02_GT9904": {"won": false, "end_s": 271, "destroyed": 0.996, "fire_level": 0.038},
+  "2026-12-02_KOCMOHAXT": {"won": true, "end_s": 217, "destroyed": 1.0, "fire_level": -0.602},
+  "2026-12-02_Kisl": {"won": false, "end_s": 153, "destroyed": 0.604, "fire_level": -0.122},
+  "2026-12-02_momoyu": {"won": false, "end_s": 121, "destroyed": 0.513, "fire_level": 0.198}
  },
  "ship_factors": {}
 }

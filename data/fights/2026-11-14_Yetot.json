@@ -116,7 +116,7 @@
    "Kthaw'keth Lv32": {"fleet": 5, "position": "Front 1", "level": 30},
    "Lam Lv30 #2": {"fleet": 5, "position": "Front 2", "level": 30},
    "Kaunuzoth": {"fleet": 5, "position": "Front 3", "level": 30},
-   "Dogoda Lv33": {"fleet": 5, "position": "Main 1", "level": 31},
+   "Dogoda Lv31": {"fleet": 5, "position": "Main 1", "level": 31},
    "Ophion Lv42": {"fleet": 5, "position": "Main 2", "level": 35},
    "Vida Lv30 #1": {"fleet": 5, "position": "Main 3", "level": 30},
    "Ctoggha": {"fleet": 5, "position": "Rear 1", "level": 31},
@@ -653,7 +653,7 @@
     "Kostroma SG 1",
     "Quyagen Reactor"
    ],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Coma AE 10",
     "Augsburg CG 6",
     "Enceladus CG 9",
@@ -877,7 +877,7 @@
     "Enhance Enhanced Firepower skill"
    ],
    "Kaunuzoth": ["Efficient Firepower", "Adjustable Fibre"],
-   "Dogoda Lv33": [
+   "Dogoda Lv31": [
     "Efficient Firepower",
     "Airtight Structure",
     "Promote Airtight Structure",
