@@ -87,7 +87,10 @@ def step(table, level):
 
 
 def shown(x):
-    """A number as the game shows it: whole below 1000, cut to 2 decimals in k below 100k, rounded to whole k above."""
+    """A number as the game shows it: whole below 1000, cut to 2 decimals in k below 100k, rounded to whole k above,
+    and from a million on 2 decimals in M ("1,12M": Agony Hecate's shield, Dec 4; taken as rounded)."""
+    if x >= 1000000:
+        return ('%.2f' % (math.floor(x / 10000 + 0.5) / 100)).rstrip('0').rstrip('.') + 'M'
     if x >= 100000:
         return '%dk' % math.floor(x / 1000 + 0.5)
     if x >= 1000:
@@ -100,8 +103,8 @@ def parse_shown(t):
     t = (t or '').strip().replace(',', '')
     if not t or t in ('-', '—'):
         return None
-    k = t[-1] in 'kK'
-    v = float(t[:-1] if k else t) * (1000 if k else 1)
+    k, m = t[-1] in 'kK', t[-1] in 'mM'
+    v = float(t[:-1] if k or m else t) * (1000 if k else 1000000 if m else 1)
     if v >= 100000:
         return v, 0.0                    # rounded: the middle of the range is the value itself
     return v, (10.0 if v >= 1000 else 1.0)

@@ -782,8 +782,15 @@ its admiral. Every gun meets every ship it can hit, with its own accuracy agains
 spreads evenly over the other side's living fleets (the game picks one at random each round, the round logs show it;
 `--mc 100` picks one per round as the game does, 100 times) and within a fleet by row. What no report shows is fitted
 to them with `--fit` (data/duel.json; calibrate rewrites calibration.json, so they are kept apart): each side's fire
-factor (their research and admirals against ours), the armor and hull-resistance constants and the hit chance at
-equal accuracy and evasion. out/replays.md puts each report next to its replay. The row split of incoming fire is
+factor (their research and admirals against ours). The armor and resistance formulas (the wiki's Armor and Resistance
+page: armor/(900 + armor) and resistance/(500 + resistance) of hull damage, resistance/(900 + resistance) of shield
+damage), the hit chance (30% at equal accuracy and evasion) and true damage are the game's and stay fixed. True
+damage (the game's FAQ): 1% of every hit ignores all reduction, so a ship takes damage x 1% + damage x 99% x (1 - its
+total damage reduction); it hits the best-armored tanks hardest (Crescent, about 95% reduction, takes some 20% more).
+Fitted until Dec 4 without it, armor went to 3,995 and resistance to 173, at their bounds, and the planner took armor
+for worthless; with it, the game's values fit the 8 reports better than that (loss 10.52 against 11.39), and armor
+left free lands on 919. out/replays.md puts each report next to its replay. calibrate's opponent models (predict)
+don't have true damage yet. The row split of incoming fire is
 not fitted: it is settings.json `enemy.row_share`, the admiral screens' "Formation Attack to Enemies" (the attacker's
 formation decides it: 71/15/11/3 for most admirals, others in archive/All_Admirals_stats.txt, e.g. Ann 64/24/10/2).
 Fitted (Dec 2) it went to 4% for the rear row, below every admiral's, and the planner then saw no worth in defence on

@@ -31,7 +31,15 @@ LIMIT = 900.0                    # a replay stops here at the latest: fights run
                                  # 318 s; GuardianSix, Nov 28, ended at 240 s because our last ship fell then, not a limit)
 # where fit starts: the game mechanics tab's rules, fire as the loadouts give it, the admiral screens' row split
 RULES = {'k_ours': 1.0, 'k_theirs': 1.0, 'front': 0.71, 'main': 0.15, 'rear': 0.11, 'armor_k': 900.0,
-         'res_hull_k': 500.0, 'res_shd_k': 900.0, 'hit_base': 0.30, 'hit_up': 10000.0, 'hit_low': 5000.0}
+         'res_hull_k': 500.0, 'res_shd_k': 900.0, 'hit_base': 0.30, 'hit_up': 10000.0, 'hit_low': 5000.0,
+         'true_dmg': 0.01}
+# the game's own rules, never fitted: armor/(900 + armor) and resistance/(500 + resistance) of hull damage,
+# resistance/(900 + resistance) of shield damage (the wiki's Armor and Resistance page), and the hit chance of the System
+# Detail's Weapon Accuracy Formula. Fitted (Dec 2), armor went to 3,995 and resistance to 173, at their bounds: the fit
+# used them to make up for something else, and the planner took armor for worthless. Held at the game's values the 8
+# reports fit as well (Dec 4: loss 11.75 against 11.39). true_dmg: the share of every hit that no reduction touches
+# (the game's FAQ, "True Damage mechanism": taken = damage x 1% + damage x 99% x (1 - total damage reduction)).
+GAME = {k: RULES[k] for k in ('armor_k', 'res_hull_k', 'res_shd_k', 'hit_base', 'hit_up', 'hit_low', 'true_dmg')}
 
 
 def rules_path(data):
@@ -45,6 +53,7 @@ def rules_of(data):
     (Dec 2), below every admiral's, and the planner then saw no worth in defence on the rear ships."""
     p = rules_path(data)
     r = dict(RULES, **(read_json(p).get('rules') or {})) if os.path.exists(p) else dict(RULES)
+    r.update(GAME)
     rs = (data.settings.get('enemy') or {}).get('row_share') or {}
     for k, row in (('front', 'Front'), ('main', 'Main'), ('rear', 'Rear')):
         if row in rs:
@@ -280,6 +289,7 @@ def pair(A, B, r):
     sa, sb = A.sim, B.sim
     ak, rk, sk = r['armor_k'], r['res_hull_k'], r['res_shd_k']
     b, up, low = r['hit_base'], r['hit_up'], r['hit_low']
+    t = r.get('true_dmg', 0.0)                # true damage: this share of a hit ignores every reduction
     shooters = [(i, A.off[i]) for i in range(len(sa.names)) if sa.alive[i] and A.off[i]]
     rates = [None] * len(sb.names)
     dealt = [0.0] * len(sa.names)
@@ -292,8 +302,9 @@ def pair(A, B, r):
         Sj = H1j = H2j = 0.0
         for i, (guns, sure, ci, vs, vu, dts) in shooters:
             kf = 1 + frm.get(ci, 0.0)
-            kh = max(0.05, kh0 * kf) * wj
-            ks = max(0.05, ks0 * kf) * wj
+            kh = max(0.05, kh0 * kf) * wj * (1 - t)       # the reduced share; t * wj is the true damage's
+            ks = max(0.05, ks0 * kf) * wj * (1 - t)
+            tw = t * wj
             vsj = vs[cj]
             S = H1 = H2 = 0.0
             for main, extra, acu, sp, ap, rp, hps, D, vsh, ti in guns:
@@ -304,18 +315,18 @@ def pair(A, B, r):
                     Ae = armor * max(0.0, 1 - ap); Re = R[ti] * max(0.0, 1 - rp)
                     m = mit[(ap, rp, ti)] = ((1 - Ae / (ak + Ae)) * (1 - Re / (rk + Re)), 1 - Re / (sk + Re))
                 Dsh = D + vsj + vsh
-                S += X * Dsh * (1 - sp) * m[1] * (1 + dts) * ks
-                H1 += X * Dsh * sp * m[0] * (1 + hps) * kh
-                H2 += X * (D + vsj + vu) * m[0] * kh
+                S += X * Dsh * (1 - sp) * (tw + m[1] * ks) * (1 + dts)
+                H1 += X * Dsh * sp * (tw + m[0] * kh) * (1 + hps)
+                H2 += X * (D + vsj + vu) * (tw + m[0] * kh)
             for v, sp, ap, rp, hps, D, ti in sure:
                 m = mit.get((ap, rp, ti))
                 if m is None:
                     Ae = armor * max(0.0, 1 - ap); Re = R[ti] * max(0.0, 1 - rp)
                     m = mit[(ap, rp, ti)] = ((1 - Ae / (ak + Ae)) * (1 - Re / (rk + Re)), 1 - Re / (sk + Re))
                 X = v * (D + vsj)
-                S += X * (1 - sp) * m[1] * (1 + dts) * ks
-                H1 += X * sp * m[0] * (1 + hps) * kh
-                H2 += X * m[0] * kh
+                S += X * (1 - sp) * (tw + m[1] * ks) * (1 + dts)
+                H1 += X * sp * (tw + m[0] * kh) * (1 + hps)
+                H2 += X * (tw + m[0] * kh)
             Sj += S; H1j += H1; H2j += H2
             dealt[i] += (S + H1) if up_j else H2
         rates[j] = (Sj, H1j, H2j)
@@ -453,8 +464,7 @@ class Duel:
 
 
 # ------------------------------------------------------------------------------------------------ the reports, and the fit
-FIT = [('k_ours', 0.5, 3.0), ('k_theirs', 0.5, 5.0),                      # the row split is fixed: rules_of
-       ('armor_k', 300.0, 4000.0), ('res_hull_k', 150.0, 3000.0), ('hit_base', 0.1, 0.9)]
+FIT = [('k_ours', 0.5, 3.0), ('k_theirs', 0.5, 5.0)]     # the row split and GAME are fixed: rules_of
 
 
 def with_loadout(data):

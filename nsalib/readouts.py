@@ -91,7 +91,8 @@ def gap(k, x, want):
             g = max(g, abs((xi - hi) / xi) if xi >= hi else abs((xi - lo) / max(xi, 1)) if xi < lo else 0.0)
         return g
     v, u = parse_shown(want)
-    lo, hi = (v - 500, v + 500) if u == 0 else (v, v + u)
+    half = 5000 if v >= 1000000 else 500             # rounded to 0.01M or to whole k
+    lo, hi = (v - half, v + half) if u == 0 else (v, v + u)
     return (x - hi) / x if x >= hi else (lo - x) / x if x < lo else 0.0
 
 
