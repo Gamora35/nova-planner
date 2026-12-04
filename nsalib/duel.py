@@ -465,11 +465,13 @@ def with_loadout(data):
 class Replay:
     """One report fought again: our fleets as fought (its setup), the opponent from its loadout."""
     def __init__(self, data, rep):
-        from .calibrate import Fitter
+        from .calibrate import Fitter, AsFought
         F = Fitter(data, [rep['name']], 'pool')
         self.rep, self.obs = rep, F.obs[0]
         self.ours = {f: FleetSim(F.views[0], f, F.lineups[0][f], {'targets': [{}]}, {}) for f in F.lineups[0]}
-        self.theirs, self.power, self.info = their_fleets(data, data.loadouts[rep['name']], rep['name'])
+        # our research stands in for theirs: the research of the fight's day, as its setup keeps it
+        as_then = AsFought(data, {}, None, (rep.get('setup') or {}).get('research'))
+        self.theirs, self.power, self.info = their_fleets(as_then, data.loadouts[rep['name']], rep['name'])
 
     def run(self, r, mc=False, seed=0):
         return Duel(self.ours, self.theirs, self.power, r).run(mc, seed)

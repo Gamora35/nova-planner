@@ -45,6 +45,17 @@ class State:
     def bench(self):
         return [n for n in self.data.ships if n not in self.place]
 
+    def clear_bench(self):
+        """Every item on a hull outside the fleets to the spares, as the game has it: you take everything off a ship you
+        bench. The search may leave items on a hull it benched or swap one onto it; plans list them as going to the
+        spares. Returns {hull: [uid]} of what moved."""
+        moved = {}
+        for n in self.bench():
+            for u in list(self.on.get(n, [])):
+                self.move_item(u, 'spare')
+                moved.setdefault(n, []).append(u)
+        return moved
+
     def energy(self, ship):
         return sum(self.data.items[u].type.energy for u in self.on[ship])
 

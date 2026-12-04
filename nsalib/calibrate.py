@@ -45,7 +45,7 @@ and predicts them, to compare models.
 import datetime, math, multiprocessing as mp, os, re, time
 from collections import Counter
 from .data import (pos_row, write_json, write_text, read_json, parse_item, item_label, DataError, SECTIONS,
-                   parse_effects, with_enhancements, all_effect_rows, admirals_at, admiral_levels)
+                   parse_effects, with_enhancements, all_effect_rows, admirals_at, admiral_levels, Research, Data)
 from .state import State
 from .model import FleetSim, Battle, FleetsBattle, enemy_params, assembly, targets_of
 
@@ -116,12 +116,17 @@ def enhancements_at(data, names, date=None):
 
 
 class AsFought:
-    """The data with the ships' enhancements and the admirals' row and skill levels as a fight report's setup lists
-    them, and the skills' effects with them; everything else as it is now."""
-    def __init__(self, data, enh, adm=None):
+    """The data with the ships' enhancements, the admirals' row and skill levels and the research as a fight report's
+    setup lists them, and the skills' and research's effects with them; everything else as it is now."""
+    def __init__(self, data, enh, adm=None, research=None):
         self._data = data
         self.ships = dict(data.ships)
         self.changed = []
+        rows = data.effect_rows
+        if research is not None and data.research is not None and research_doc(data) != research:
+            self.research, self._hr = Research(research), {}
+            rows = [r for r in rows if not str(r.get('_src', '')).startswith('research.json')] + self.research.fight_rows()
+            self.changed.append('research')
         for n, on in sorted((enh or {}).items()):
             s = data.ships.get(n)
             if s is None:
@@ -134,12 +139,24 @@ class AsFought:
         if self.admirals is not data.admirals:
             self.changed.append('admiral levels')
         if self.changed:
-            self.effects = parse_effects(all_effect_rows(data.effect_rows, self.admirals, self.ships.values()), set(self.ships))
+            self.effect_rows = rows
+            self.effects = parse_effects(all_effect_rows(rows, self.admirals, self.ships.values()), set(self.ships))
         else:
             self.effects = data.effects
 
+    def hull_research(self, ship):
+        return Data.hull_research(self, ship)    # with this view's research, if the report's differs
+
     def __getattr__(self, k):
         return getattr(self._data, k)
+
+
+def research_doc(data):
+    """research.json as a fight report's setup keeps it (its notes left out): the research the fight was fought with."""
+    if not data.research_path or not os.path.exists(data.research_path):
+        return None
+    strip = lambda o: {k: strip(v) for k, v in o.items() if k != '_note'} if isinstance(o, dict) else o
+    return strip(read_json(data.research_path))
 
 
 def _match(layout, fleet, rname, ships):
@@ -299,13 +316,14 @@ def used_reports(data):
 
 
 def stamp_setups(data, state, log=print):
-    """Write the current line-up into every report used for calibration that has no setup yet, and the enhancements
-    switched on into every setup that doesn't list them (without those whose "since" is later than the report).
+    """Write the current line-up into every report used for calibration that has no setup yet, the enhancements
+    switched on into every setup that doesn't list them (without those whose "since" is later than the report), and
+    the admirals' levels and research.json as they are now into every setup without them.
     Returns the names of the reports that got a line-up."""
-    done, enh_done, adm_done, off = [], [], [], set()
+    done, enh_done, adm_done, res_done, off = [], [], [], [], set()
     for path, rep in used_reports(data):
         st = rep.get('setup')
-        if st and 'enhancements' in st and 'admirals' in st:
+        if st and 'enhancements' in st and 'admirals' in st and 'research' in st:
             continue
         if not st:
             rep['setup'] = st = setup_of(state)
@@ -318,6 +336,9 @@ def stamp_setups(data, state, log=print):
         if 'admirals' not in st:
             st['admirals'] = admiral_levels(data.admirals)
             adm_done.append(rep['name'])
+        if 'research' not in st and research_doc(data) is not None:
+            st['research'] = research_doc(data)
+            res_done.append(rep['name'])
         write_json(path, rep)
     if done:
         log('Fight reports now holding the line-up they were fought with (the current one): ' + ', '.join(done))
@@ -326,6 +347,8 @@ def stamp_setups(data, state, log=print):
             ', '.join(enh_done), ' (%s)' % ', '.join(sorted(off)) if off else ''))
     if adm_done:
         log('Fight reports now listing the admirals\' row and skill levels (the current ones): ' + ', '.join(adm_done))
+    if res_done:
+        log('Fight reports now keeping the research (research.json as it is now): ' + ', '.join(res_done))
     return done
 
 
@@ -350,7 +373,7 @@ class Fitter:
             lay = Layout(data, setup=rep['setup']) if rep.get('setup') else Layout(data, state=State(data))
             enh = (rep.get('setup') or {}).get('enhancements')
             view = AsFought(data, enh if enh is not None else enhancements_at(data, lay.place, rep.get('date')),
-                            (rep.get('setup') or {}).get('admirals'))
+                            (rep.get('setup') or {}).get('admirals'), (rep.get('setup') or {}).get('research'))
             self.views.append(view)
             self.obs.append(observation(data, lay, rep))
             self.lineups.append({f: [(n, p, assembly(view, view.ships[n], lay.level[n], lay.items.get(n, [])))

@@ -102,6 +102,10 @@ def cmd_check(args):
     for s in d.ships.values():
         if s.check:
             print('  check %s: %s' % (s.name, s.check))
+    for n in st.bench():
+        if st.on[n]:
+            print('  note %s: on the bench with %d items; in the game a benched ship holds none, so they are in the spares '
+                  '(the next apply-plan, apply-upgrades or set-level moves them there)' % (n, len(st.on[n])))
     print('Problems:' if pr else 'No problems found.')
     for p in pr:
         print('  ' + p)
@@ -885,17 +889,24 @@ def cmd_import_spares(args):
                                 else '%s: %d → %d' % (lab, old[k], now[k])))
     if not changes:
         print('  no changes')
+    # a benched ship holds nothing in the game (you take everything off a ship you bench): what the data has on one is
+    # in the recording already, so it goes
+    benched = {n: lst for n, lst in inv.get('ships', {}).items() if lst and n in d.ships and not d.ships[n].start_fleet}
+    for n, lst in sorted(benched.items()):
+        print('Benched %s emptied (its items are in the recording): %s' % (n, ', '.join(lst)))
     for k, v in got['new'].items():
         print('New in item_catalog.json: %s — %s' % (k, v.get('_note', '')))
     for n in got['notes'] + kept:
         print('Note: ' + n)
     for n in got['skipped']:
         print('Skipped: ' + n)
-    if not changes and not got['new']:
+    if not changes and not got['new'] and not benched:
         return
     cat2 = spares.add_to_catalog(catalog, got['new'])
     inv2 = dict(inv)
     inv2['spare'] = new_list
+    if benched:
+        inv2['ships'] = {n: lst for n, lst in inv.get('ships', {}).items() if n not in benched}
     import tempfile
     tmp = tempfile.mkdtemp(prefix='nsa_spares_')
     try:
@@ -916,7 +927,8 @@ def cmd_import_spares(args):
         write_json(cat_path, cat2)
     print('data/items.json holds the spare list read (%d items)%s.' % (
         sum(now.values()), '; data/item_catalog.json the new ones' if got['new'] else ''))
-    step.done('%d changes to the spare list%s' % (changes, ', %d new in the catalog' % len(got['new']) if got['new'] else ''))
+    step.done('%d changes to the spare list%s%s' % (changes, ', %d new in the catalog' % len(got['new']) if got['new'] else '',
+                                                    ', benched %s emptied' % ', '.join(sorted(benched)) if benched else ''))
 
 
 def record_screens(args, prefix, what, after):
@@ -1067,6 +1079,7 @@ def load_ranks(out):
 
 def write_plan(d, ev, start, best, out, title='Fleet plan', filled=False):
     s = Search(d, ev, start)
+    best.clear_bench()                          # a benched ship holds nothing in the game: its items go to the spares
     s.prune(best)
     os.makedirs(out, exist_ok=True)
     md = report.plan_markdown(d, ev, s, start, best, title)
@@ -1559,9 +1572,13 @@ def cmd_apply(args):
         print('  %d item moves to or from %s left out (--keep-items).' % (skipped, ', '.join(sorted(keep))))
     planned = {h['ship']: h['to'] for h in plan['hulls']}
     gone = [n for n, to in planned.items() if to is None and d.ships[n].start_fleet]
-    to_spare = []
-    for n in gone:                             # out of its fleet: dismantled, its items to the spares
-        to_spare += ed.strip(n)
+    # out of its fleet: dismantled, its items to the spares; any other benched hull too (an older plan may send items to
+    # one, but in the game you take everything off a ship you bench)
+    stripped = ed.strip_bench()
+    to_spare = [x for n in gone for x in stripped.get(n, [])]
+    other = {n: v for n, v in stripped.items() if n not in gone}
+    if other:
+        print('  benched hulls emptied into the spares: %s' % '; '.join('%s (%s)' % (n, ', '.join(v)) for n, v in sorted(other.items())))
     items, ships = ed.docs()
     # the result as the planner reads it: slots, energy, positions, leadership
     import tempfile

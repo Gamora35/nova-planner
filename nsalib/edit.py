@@ -164,6 +164,15 @@ class Edits:
             self.touched_items |= {ship, 'spare'}
         return moved
 
+    def strip_bench(self):
+        """strip() for every hull outside the fleets that still holds items: in the game a benched ship holds none (you
+        take everything off a ship you bench), so what the data has on one is in the spares. Returns {hull: [labels]}."""
+        out = {}
+        for n, r in self.rows.items():
+            if not r.get('fleet') and any(k > 0 for k in self.inv.get(n, {}).values()):
+                out[n] = self.strip(n)
+        return out
+
     def docs(self):
         """(items.json, ships.json) documents with the changes so far."""
         sec = {s: i for i, s in enumerate(SECTIONS)}
@@ -190,6 +199,7 @@ class Edits:
         from .calibrate import stamp_setups
         if not (self.touched_items or self.touched_ships):
             return False
+        self.strip_bench()
         stamp_setups(self.data, State(self.data))
         self.docs()
         if self.touched_items:

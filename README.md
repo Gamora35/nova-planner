@@ -38,6 +38,45 @@ python3 computer_plan.py                  # hull computers and chips of data/com
 python3 scrap_report.py                   # spare items no fit needs and what scrapping them gives back; spare hulls and what destroying them gives (--from-plan, --reserve-hulls N, --places; out/scrap_report.md)
 ```
 
+## Step by step: from the game into the data and back
+
+Every plan is made on data/, so whatever you change in the game has to reach data/ too. Each step: what you do in the
+game, then the command that writes it into data/. `python3 nsa.py status` shows what is still waiting (lists not
+applied, a plan not applied, new fight reports). Every command that writes into data/ asks first (`-y` skips the
+question) and keeps its step as a git commit (`--no-commit` doesn't); `python3 nsa.py undo` takes the last one back.
+
+1. **New fleets and fittings.** `python3 nsa.py optimize` (Ctrl+C stops it; out/plan.md always holds the best so far).
+   In the game make plan.md's moves: the hull moves first, then each ship's items, taking the "out" items off before
+   putting the "in" items on. Then `python3 nsa.py apply-plan`. If you skipped the item moves of some ships:
+   `python3 nsa.py apply-plan --keep-items "Troy" "Puck Lv60"`.
+2. **Level-ups.** `python3 nsa.py upgrades --fluid 190000 --hyperfluid 7400 --cube 169000 --hypercube 5010` with
+   what you have (alloy only with `--alloy-weapons ...`, when you mean to spend it). Run it after apply-plan, so it
+   plans on the fleets you have; before apply-plan, add `--from-plan`. Work down out/upgrades.md in its order. Then
+   `python3 nsa.py apply-upgrades 1-200` with the numbers of the lines you did, leaving out any you couldn't do
+   (`apply-upgrades 2-13,15-200`; `all` for every line). Without numbers it lists the lines and which are applied;
+   running it again for lines already applied changes nothing. A line you did differently (another item, fewer
+   levels): `python3 nsa.py set-level Pyxis "Capricornus GRG 14" 15`, or `set-level Crescent 70` for a hull. If a line
+   can't be done at all and the rest of the list depends on it, `python3 nsa.py upgrades --redo-from 14` (same
+   budget) plans lines 14 onwards again.
+3. **Research.** When you level research (or alliance research, a buff, a manual, a talent), change its entry in
+   data/research.json: the new `level` and the value the game now shows (`"HP %": 41`). Fight reports keep the
+   research they were fought with, so old fights stay as they were. `python3 nsa.py research-order` says which level
+   to do next.
+4. **Spare items.** When your spares changed (an event shop, scrapping, items you made):
+   `python3 nsa.py capture-spares`, scrolling the item list with Not Installed ticked, then
+   `python3 nsa.py import-spares photos/spares-<date>/`.
+5. **Admirals and computers.** `python3 nsa.py admirals-upgrade ...`, then `apply-admirals 1-3`;
+   `python3 computer_plan.py`, then `apply-computers 1-2`.
+6. **Fights.** `python3 nsa.py capture` while you go through a fight report and the opponent's ships, then
+   `python3 nsa.py import-fight photos/capture-<date>/` (out/import.md says what to check). Every fight with a
+   loadout makes `replay --fit` and `calibrate` surer.
+7. **Ship screens.** `check` lists ships whose readouts were taken with other items or without a date; a new readout
+   of a ship screen (data/readouts.json) shows whether the model's stats still match the game.
+
+A ship you bench holds nothing in the game: you take everything off it, so its items are spares. The data keeps it
+that way: plans send items to the spares, never to a benched ship, and apply-plan, apply-upgrades and set-level move
+anything still on a benched ship to the spares (import-spares drops it, as the recording has it already).
+
 data/computers.json holds the hull computers (legendary) and battle chips (epic) you have, the universal ones in stock,
 the Production options that turn them into a universal one of a class (7 of the common hulls' or 3 of the rarer ones'
 computers; chips 7). The spare hulls are the ships of ships.json without a fleet: an unassembled hull goes there
@@ -83,7 +122,9 @@ them. It lists the ships whose readouts were taken with other items. A plan is a
 once more); plans made before Nov 28 2026 don't list their moves: run optimize again.
 
 Hulls the plan takes out of a fleet count as dismantled, as in the game: apply-plan moves the items they still hold to
-spare and the hull stays in ships.json as a spare hull (`fleet: null`) that a later plan can place again. To dismantle
+spare and the hull stays in ships.json as a spare hull (`fleet: null`) that a later plan can place again. Any other
+benched hull that still holds items in the data is emptied into the spares too: a benched ship holds nothing in the
+game, and plans never send items to one. To dismantle
 a ship outside a plan: `python nsa.py dismantle "Nebula Lv30"`. A hull you destroyed in the game (it gives
 resources and is gone): `python nsa.py destroy "Nebula Lv30"` marks it `"destroyed": true`; it stays in ships.json
 so old fight reports can still be simulated, but the planner never places it again.
@@ -300,8 +341,8 @@ fleet's damage, when each ship died and, where a report has one, its round log: 
 per 30 s, as shares of the fight. Each report's fire level is found by a scan; then the simplex moves the opponent's
 parameters with those levels held and the scan sets the levels again, twice. The reports are fought in parallel
 (`--workers N`, default all cores but one): about 2 minutes with the "pool" opponent and 4 with "fleets" on Nov 29
-(6 and 18 until then). The Oct 31 reports are left out (`use_for_calibration: false`): research.json isn't kept per
-report and your research has grown since, so they'd be simulated with stronger ships than you had. With
+(6 and 18 until then). The Oct 31 reports are left out (`use_for_calibration: false`): their setups keep the research
+of Dec 3 (research.json wasn't kept per report before Dec 4), stronger than what you had on Oct 31. With
 `"use_ship_factors": true` each ship also gets two factors for what the reports show and the model misses: damage and
 focus (how much more fire it draws), shrunk towards 1 and capped (4x for damage, 2.5x for focus), each fleet's damage
 factors with a geometric mean of 1, fitted in turns with the opponent (seven rounds); they're off now.
@@ -600,15 +641,16 @@ name the report shows (`Sceptrum (Front)` tells two Sceptrums apart by row). `"a
 there when the fight ended (the report's 1/1), so its life is the fight's length. `opponent_strength` and
 `our_strength` are the two strengths the report shows; `opponent_lost` the strength the opponent lost (all of it when
 you won), `result` victory or defeat. `setup` is the line-up the fight was fought with (each fleeted ship's fleet, position and level, its
-items, under `enhancements` the ones switched on, and under `admirals` each fleet's row and admiral skill levels);
-`calibrate` simulates the report with it, so moving ships, levelling a hull, a row or an admiral skill, or switching on
-an enhancement later doesn't change the fit. Leave `setup` out of a new report: the first
+items, under `enhancements` the ones switched on, under `admirals` each fleet's row and admiral skill levels, and under
+`research` research.json as it was, without its notes); `calibrate` and `replay` simulate the report with it (ours, and
+the research that stands in for the opponent's), so moving ships, levelling a hull, a row, an admiral skill or a
+research, or switching on an enhancement later doesn't change the fit. Leave `setup` out of a new report: the first
 `calibrate` writes the current line-up into it, and `apply-plan`, `apply-upgrades` and `set-level` do the same for
 every report without one before they change anything. So add a report before you make the next changes (or give the
 enhancement a `since` date). Set `use_for_calibration` to
 false for a report you don't want in the fit. Then run `calibrate` again. Older reports count less: half the weight per
-settings.json `enemy.report_half_life_days` (14) before the newest report, because a report keeps its line-up but not the
-research of its day, and opponents change (out/calibration.md shows each report's weight; null counts all the same).
+settings.json `enemy.report_half_life_days` (14) before the newest report, because what a report can't keep of its
+day drifts away (the reports before Dec 4 keep the research of Dec 3), and opponents change (out/calibration.md shows each report's weight; null counts all the same).
 
 `opponent_detail` is the opponent's side of the Smart Analysis screens, per fleet: `kills` (its "Strength Destroyed",
 the strength of ours it destroyed), its `ships` with their rows and which it `lost`. In every report so far one of its
