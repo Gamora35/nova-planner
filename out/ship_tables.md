@@ -8,87 +8,87 @@ Tank: extra fleet damage with the ship in the front row (it keeps the others ali
 
 |  # | Ship                | Class | Owned | Value | Grade | Per 100 lead |   Soak | Lead | Note                        |
 | -: | ------------------- | ----- | ----- | ----: | ----- | -----------: | -----: | ---: | --------------------------- |
-|  1 | Crescent            | BB    | yes   |  4.3M | A     |         1.10 | 138.3M |  387 |                             |
-|  2 | Max                 | DN    |       |  3.1M | A     |         0.83 |  79.5M |  379 |                             |
-|  3 | Spectral Aether     | DN    |       |  2.6M | B     |         0.51 |  41.7M |  498 | condition not met: 1.6M     |
-|  4 | Dzta'madr           | CL    | yes   |  2.4M | B     |         1.23 |  24.3M |  198 | condition not met: 2.1M     |
-|  5 | Flame Peak          | DN    |       |  2.3M | B     |         0.44 |  19.6M |  534 | condition not met: 1.9M     |
-|  6 | Ares                | BB    |       |  2.2M | B     |         0.72 |  32.3M |  307 |                             |
-|  7 | Pacificator         | BB    | yes   |  2.1M | C     |         0.63 |  32.6M |  335 | condition not met: 1.6M     |
-|  8 | Agony Hecate        | BB    | yes   |  2.1M | C     |         0.55 |  56.3M |  380 |                             |
-|  9 | Mycenae             | BB    | yes   |  2.0M | C     |         0.56 |  20.2M |  365 |                             |
-| 10 | Antu'valu           | BB    | yes   |  2.0M | C     |         0.54 | 139.4M |  371 |                             |
-| 11 | Heimdall            | DN    |       |  1.8M | C     |         0.47 |  13.1M |  393 | without carried ships: 1.0M |
-| 12 | Xin                 | DN    |       |  1.7M | C     |         0.34 |  50.3M |  495 |                             |
-| 13 | Hunter              | BB    | yes   |  1.5M | C     |         0.52 |  67.6M |  287 |                             |
-| 14 | Yz                  | CL    | yes   |  1.3M | C     |         0.56 |  15.5M |  234 |                             |
-| 15 | Lura                | DN    | yes   |  1.2M | D     |         0.32 |  39.7M |  380 |                             |
-| 16 | Mechanical          | CL    | yes   |  0.9M | D     |         0.50 |  26.5M |  185 |                             |
-| 17 | Ner                 | BB    |       |  0.9M | D     |         0.25 |   9.7M |  361 | condition not met: 0.7M     |
-| 18 | Grim Eclipse        | BB    |       |  0.9M | D     |         0.26 |  15.8M |  345 | condition not met: 0.7M     |
-| 19 | Troy                | DD    | yes   |  0.9M | D     |         0.69 |  12.7M |  127 |                             |
-| 20 | Honor               | DN    |       |  0.9M | D     |         0.23 |  26.1M |  380 |                             |
-| 21 | Labarum             | CL    |       |  0.8M | D     |         0.32 |  23.8M |  259 |                             |
-| 22 | Tigris              | BB    | yes   |  0.8M | D     |         0.28 |  26.5M |  281 |                             |
-| 23 | Shadow Nox          | CL    | yes   |  0.8M | D     |         0.29 |  13.0M |  264 |                             |
-| 24 | Fury Zelos          | DD    |       |  0.7M | D     |         0.26 |   5.9M |  263 |                             |
-| 25 | Musca Borealis      | CL    | yes   |  0.7M | D     |         0.36 |  19.1M |  187 |                             |
-| 26 | Sceptrum            | BB    | yes   |  0.7M | D     |         0.24 |  21.9M |  281 |                             |
-| 27 | Undead Zeus         | CL    | yes   |  0.6M | D     |         0.28 |   9.9M |  198 |                             |
-| 28 | Nebula              | CL    | yes   |  0.5M | D     |         0.29 |  13.1M |  184 |                             |
-| 29 | Argo                | DD    | yes   |  0.5M | D     |         0.42 |   6.0M |  125 |                             |
-| 30 | Athena              | CL    | yes   |  0.4M | D     |         0.23 |   5.0M |  187 |                             |
-| 31 | Poseidon Industrial | CL    |       |  0.4M | D     |         0.15 |   5.8M |  253 | condition not met: 0.3M     |
-| 32 | Apollo Industrial   | DD    |       |  0.3M | D     |         0.27 |   5.1M |  126 | condition not met: 0.3M     |
-| 33 | Pyxis               | DD    | yes   |  0.3M | D     |         0.24 |   7.1M |  113 |                             |
-| 34 | Ophion              | DD    | yes   |  0.3M | D     |         0.23 |   6.6M |  109 |                             |
-| 35 | Caelum              | DD    | yes   |  0.2M | D     |         0.22 |   5.9M |  109 |                             |
-| 36 | Desolate Nesoi      | FF    | yes   |  0.2M | D     |         0.24 |   3.8M |   87 |                             |
-| 37 | Puck                | FF    | yes   |  0.2M | D     |         0.27 |   5.5M |   75 |                             |
-| 38 | Demeter             | FF    | yes   |  0.1M | D     |         0.17 |   3.3M |   72 |                             |
+|  1 | Crescent            | BB    | yes   |  5.2M | A     |         1.33 | 124.3M |  387 |                             |
+|  2 | Max                 | DN    |       |  4.7M | A     |         1.23 |  69.2M |  379 |                             |
+|  3 | Antu'valu           | BB    | yes   |  4.1M | A     |         1.11 | 132.9M |  371 |                             |
+|  4 | Pacificator         | BB    | yes   |  3.1M | B     |         0.93 |  36.4M |  335 | condition not met: 2.5M     |
+|  5 | Spectral Aether     | DN    |       |  3.0M | B     |         0.60 |  39.4M |  498 | condition not met: 2.3M     |
+|  6 | Agony Hecate        | BB    | yes   |  2.9M | B     |         0.76 |  51.3M |  380 |                             |
+|  7 | Dzta'madr           | CL    | yes   |  2.8M | B     |         1.41 |  20.3M |  198 | condition not met: 2.5M     |
+|  8 | Xin                 | DN    |       |  2.8M | B     |         0.56 |  54.4M |  495 |                             |
+|  9 | Flame Peak          | DN    |       |  2.7M | B     |         0.50 |  17.9M |  534 | condition not met: 2.3M     |
+| 10 | Hunter              | BB    | yes   |  2.5M | C     |         0.86 |  57.7M |  287 |                             |
+| 11 | Mycenae             | BB    | yes   |  2.4M | C     |         0.65 |  18.0M |  365 |                             |
+| 12 | Ares                | BB    |       |  2.4M | C     |         0.77 |  24.6M |  307 |                             |
+| 13 | Heimdall            | DN    |       |  2.2M | C     |         0.56 |  12.0M |  393 | without carried ships: 1.2M |
+| 14 | Lura                | DN    | yes   |  1.9M | C     |         0.50 |  39.4M |  380 |                             |
+| 15 | Yz                  | CL    | yes   |  1.5M | D     |         0.65 |  14.0M |  234 |                             |
+| 16 | Mechanical          | CL    | yes   |  1.2M | D     |         0.64 |  23.9M |  185 |                             |
+| 17 | Honor               | DN    |       |  1.1M | D     |         0.28 |  23.2M |  380 |                             |
+| 18 | Labarum             | CL    |       |  1.1M | D     |         0.41 |  23.1M |  259 |                             |
+| 19 | Troy                | DD    | yes   |  1.1M | D     |         0.83 |  12.0M |  127 |                             |
+| 20 | Ner                 | BB    |       |  1.0M | D     |         0.29 |   8.5M |  361 | condition not met: 0.8M     |
+| 21 | Grim Eclipse        | BB    |       |  1.0M | D     |         0.29 |  13.7M |  345 | condition not met: 0.7M     |
+| 22 | Tigris              | BB    | yes   |  1.0M | D     |         0.35 |  22.8M |  281 |                             |
+| 23 | Sceptrum            | BB    | yes   |  0.9M | D     |         0.32 |  19.9M |  281 |                             |
+| 24 | Shadow Nox          | CL    | yes   |  0.8M | D     |         0.32 |  11.5M |  264 |                             |
+| 25 | Fury Zelos          | DD    |       |  0.8M | D     |         0.32 |   5.7M |  263 |                             |
+| 26 | Musca Borealis      | CL    | yes   |  0.7M | D     |         0.38 |  15.2M |  187 |                             |
+| 27 | Undead Zeus         | CL    | yes   |  0.6M | D     |         0.31 |   8.4M |  198 |                             |
+| 28 | Argo                | DD    | yes   |  0.6M | D     |         0.48 |   5.4M |  125 |                             |
+| 29 | Nebula              | CL    | yes   |  0.6M | D     |         0.33 |  11.4M |  184 |                             |
+| 30 | Athena              | CL    | yes   |  0.5M | D     |         0.27 |   4.7M |  187 |                             |
+| 31 | Poseidon Industrial | CL    |       |  0.4M | D     |         0.18 |   5.4M |  253 | condition not met: 0.4M     |
+| 32 | Apollo Industrial   | DD    |       |  0.4M | D     |         0.32 |   4.8M |  126 | condition not met: 0.4M     |
+| 33 | Pyxis               | DD    | yes   |  0.3M | D     |         0.28 |   6.6M |  113 |                             |
+| 34 | Ophion              | DD    | yes   |  0.3M | D     |         0.28 |   6.2M |  109 |                             |
+| 35 | Caelum              | DD    | yes   |  0.3M | D     |         0.26 |   5.5M |  109 |                             |
+| 36 | Desolate Nesoi      | FF    | yes   |  0.2M | D     |         0.27 |   3.6M |   87 |                             |
+| 37 | Puck                | FF    | yes   |  0.2M | D     |         0.31 |   5.0M |   75 |                             |
+| 38 | Demeter             | FF    | yes   |  0.1M | D     |         0.21 |   3.1M |   72 |                             |
 
 ## Damage dealers (main or rear row)
 
 |  # | Ship                | Class | Owned | Value | Grade | Per 100 lead |   Soak | Lead | Note                        |
 | -: | ------------------- | ----- | ----- | ----: | ----- | -----------: | -----: | ---: | --------------------------- |
-|  1 | Heimdall            | DN    |       |  5.1M | A     |         1.29 |  13.1M |  393 | without carried ships: 2.6M |
-|  2 | Max                 | DN    |       |  4.4M | A     |         1.15 |  79.5M |  379 |                             |
-|  3 | Flame Peak          | DN    |       |  4.4M | A     |         0.82 |  19.6M |  534 | condition not met: 3.2M     |
-|  4 | Mycenae             | BB    | yes   |  4.2M | A     |         1.15 |  20.2M |  365 |                             |
-|  5 | Ares                | BB    |       |  3.9M | A     |         1.27 |  32.3M |  307 |                             |
-|  6 | Spectral Aether     | DN    |       |  3.8M | A     |         0.76 |  41.7M |  498 | condition not met: 3.1M     |
-|  7 | Pacificator         | BB    | yes   |  3.7M | A     |         1.11 |  32.6M |  335 | condition not met: 3.0M     |
-|  8 | Agony Hecate        | BB    | yes   |  3.7M | A     |         0.96 |  56.3M |  380 |                             |
-|  9 | Dzta'madr           | CL    | yes   |  3.4M | A     |         1.72 |  24.3M |  198 | condition not met: 3.0M     |
-| 10 | Ner                 | BB    |       |  3.3M | A     |         0.91 |   9.7M |  361 | condition not met: 2.2M     |
-| 11 | Xin                 | DN    |       |  3.1M | A     |         0.62 |  50.3M |  495 |                             |
-| 12 | Fury Zelos          | DD    |       |  2.9M | B     |         1.09 |   5.9M |  263 |                             |
-| 13 | Yz                  | CL    | yes   |  2.8M | B     |         1.20 |  15.5M |  234 |                             |
-| 14 | Antu'valu           | BB    | yes   |  2.7M | B     |         0.73 | 139.4M |  371 |                             |
-| 15 | Hunter              | BB    | yes   |  2.6M | B     |         0.90 |  67.6M |  287 |                             |
-| 16 | Crescent            | BB    | yes   |  2.6M | B     |         0.67 | 138.3M |  387 |                             |
-| 17 | Lura                | DN    | yes   |  2.4M | B     |         0.64 |  39.7M |  380 |                             |
-| 18 | Troy                | DD    | yes   |  2.2M | C     |         1.71 |  12.7M |  127 |                             |
-| 19 | Undead Zeus         | CL    | yes   |  2.1M | C     |         1.05 |   9.9M |  198 |                             |
-| 20 | Argo                | DD    | yes   |  2.0M | C     |         1.63 |   6.0M |  125 |                             |
-| 21 | Honor               | DN    |       |  1.7M | C     |         0.45 |  26.1M |  380 |                             |
-| 22 | Mechanical          | CL    | yes   |  1.7M | C     |         0.92 |  26.5M |  185 |                             |
-| 23 | Shadow Nox          | CL    | yes   |  1.7M | C     |         0.64 |  13.0M |  264 |                             |
-| 24 | Labarum             | CL    |       |  1.7M | C     |         0.65 |  23.8M |  259 |                             |
-| 25 | Grim Eclipse        | BB    |       |  1.6M | C     |         0.47 |  15.8M |  345 | condition not met: 1.4M     |
-| 26 | Tigris              | BB    | yes   |  1.6M | C     |         0.57 |  26.5M |  281 |                             |
-| 27 | Athena              | CL    | yes   |  1.6M | C     |         0.84 |   5.0M |  187 |                             |
-| 28 | Sceptrum            | BB    | yes   |  1.5M | C     |         0.54 |  21.9M |  281 |                             |
-| 29 | Musca Borealis      | CL    | yes   |  1.4M | C     |         0.75 |  19.1M |  187 |                             |
-| 30 | Poseidon Industrial | CL    |       |  1.3M | D     |         0.51 |   5.8M |  253 | condition not met: 1.0M     |
-| 31 | Nebula              | CL    | yes   |  1.2M | D     |         0.67 |  13.1M |  184 |                             |
-| 32 | Apollo Industrial   | DD    |       |  1.0M | D     |         0.80 |   5.1M |  126 | condition not met: 0.9M     |
-| 33 | Pyxis               | DD    | yes   |  0.9M | D     |         0.78 |   7.1M |  113 |                             |
-| 34 | Ophion              | DD    | yes   |  0.9M | D     |         0.78 |   6.6M |  109 |                             |
-| 35 | Caelum              | DD    | yes   |  0.8M | D     |         0.77 |   5.9M |  109 |                             |
-| 36 | Puck                | FF    | yes   |  0.7M | D     |         0.98 |   5.5M |   75 |                             |
-| 37 | Desolate Nesoi      | FF    | yes   |  0.7M | D     |         0.76 |   3.8M |   87 |                             |
-| 38 | Demeter             | FF    | yes   |  0.5M | D     |         0.63 |   3.3M |   72 |                             |
+|  1 | Heimdall            | DN    |       |  6.0M | A     |         1.52 |  12.0M |  393 | without carried ships: 3.2M |
+|  2 | Max                 | DN    |       |  6.0M | A     |         1.57 |  69.2M |  379 |                             |
+|  3 | Flame Peak          | DN    |       |  5.2M | A     |         0.97 |  17.9M |  534 | condition not met: 4.0M     |
+|  4 | Mycenae             | BB    | yes   |  5.1M | A     |         1.40 |  18.0M |  365 |                             |
+|  5 | Pacificator         | BB    | yes   |  4.8M | A     |         1.44 |  36.4M |  335 | condition not met: 4.0M     |
+|  6 | Spectral Aether     | DN    |       |  4.3M | A     |         0.86 |  39.4M |  498 | condition not met: 3.6M     |
+|  7 | Agony Hecate        | BB    | yes   |  4.3M | A     |         1.13 |  51.3M |  380 |                             |
+|  8 | Ner                 | BB    |       |  4.0M | B     |         1.11 |   8.5M |  361 | condition not met: 2.7M     |
+|  9 | Xin                 | DN    |       |  3.9M | B     |         0.80 |  54.4M |  495 |                             |
+| 10 | Ares                | BB    |       |  3.9M | B     |         1.28 |  24.6M |  307 |                             |
+| 11 | Antu'valu           | BB    | yes   |  3.9M | B     |         1.05 | 132.9M |  371 |                             |
+| 12 | Crescent            | BB    | yes   |  3.9M | B     |         1.00 | 124.3M |  387 |                             |
+| 13 | Dzta'madr           | CL    | yes   |  3.7M | B     |         1.89 |  20.3M |  198 | condition not met: 3.4M     |
+| 14 | Fury Zelos          | DD    |       |  3.7M | B     |         1.39 |   5.7M |  263 |                             |
+| 15 | Hunter              | BB    | yes   |  3.4M | B     |         1.18 |  57.7M |  287 |                             |
+| 16 | Yz                  | CL    | yes   |  3.4M | B     |         1.45 |  14.0M |  234 |                             |
+| 17 | Lura                | DN    | yes   |  3.0M | B     |         0.79 |  39.4M |  380 |                             |
+| 18 | Troy                | DD    | yes   |  2.7M | C     |         2.11 |  12.0M |  127 |                             |
+| 19 | Argo                | DD    | yes   |  2.6M | C     |         2.07 |   5.4M |  125 |                             |
+| 20 | Undead Zeus         | CL    | yes   |  2.4M | C     |         1.21 |   8.4M |  198 |                             |
+| 21 | Shadow Nox          | CL    | yes   |  2.0M | C     |         0.77 |  11.5M |  264 |                             |
+| 22 | Athena              | CL    | yes   |  2.0M | C     |         1.07 |   4.7M |  187 |                             |
+| 23 | Mechanical          | CL    | yes   |  2.0M | C     |         1.08 |  23.9M |  185 |                             |
+| 24 | Honor               | DN    |       |  2.0M | C     |         0.52 |  23.2M |  380 |                             |
+| 25 | Labarum             | CL    |       |  1.9M | C     |         0.75 |  23.1M |  259 |                             |
+| 26 | Tigris              | BB    | yes   |  1.8M | C     |         0.64 |  22.8M |  281 |                             |
+| 27 | Grim Eclipse        | BB    |       |  1.8M | D     |         0.51 |  13.7M |  345 | condition not met: 1.5M     |
+| 28 | Sceptrum            | BB    | yes   |  1.7M | D     |         0.61 |  19.9M |  281 |                             |
+| 29 | Poseidon Industrial | CL    |       |  1.7M | D     |         0.66 |   5.4M |  253 | condition not met: 1.3M     |
+| 30 | Musca Borealis      | CL    | yes   |  1.4M | D     |         0.77 |  15.2M |  187 |                             |
+| 31 | Nebula              | CL    | yes   |  1.3M | D     |         0.73 |  11.4M |  184 |                             |
+| 32 | Apollo Industrial   | DD    |       |  1.3M | D     |         1.05 |   4.8M |  126 | condition not met: 1.0M     |
+| 33 | Pyxis               | DD    | yes   |  1.0M | D     |         0.85 |   6.6M |  113 |                             |
+| 34 | Ophion              | DD    | yes   |  0.9M | D     |         0.87 |   6.2M |  109 |                             |
+| 35 | Caelum              | DD    | yes   |  0.9M | D     |         0.84 |   5.5M |  109 |                             |
+| 36 | Puck                | FF    | yes   |  0.8M | D     |         1.06 |   5.0M |   75 |                             |
+| 37 | Desolate Nesoi      | FF    | yes   |  0.8M | D     |         0.88 |   3.6M |   87 |                             |
+| 38 | Demeter             | FF    | yes   |  0.5M | D     |         0.71 |   3.1M |   72 |                             |
 
 ## As flagship
 
@@ -96,41 +96,41 @@ The fleet's gain from the ship's flagship skill when it leads the standard fleet
 
 | Ship                | Owned | Flagship skill | Note                                                                                                                          |
 | ------------------- | ----- | -------------: | ----------------------------------------------------------------------------------------------------------------------------- |
-| Shadow Nox          | yes   |         +18.4% |                                                                                                                               |
-| Undead Zeus         | yes   |         +17.6% |                                                                                                                               |
+| Shadow Nox          | yes   |         +18.2% |                                                                                                                               |
+| Undead Zeus         | yes   |         +17.9% |                                                                                                                               |
 | Labarum             |       |         +13.3% |                                                                                                                               |
-| Lura                | yes   |          +8.6% |                                                                                                                               |
+| Lura                | yes   |         +11.3% |                                                                                                                               |
 | Yz                  | yes   |          +7.5% |                                                                                                                               |
-| Dzta'madr           | yes   |          +6.8% |                                                                                                                               |
-| Ares                |       |          +5.2% |                                                                                                                               |
-| Puck                | yes   |          +5.0% |                                                                                                                               |
-| Apollo Industrial   |       |          +4.9% |                                                                                                                               |
-| Pacificator         | yes   |          +4.8% |                                                                                                                               |
+| Dzta'madr           | yes   |          +6.9% |                                                                                                                               |
+| Puck                | yes   |          +6.3% |                                                                                                                               |
+| Apollo Industrial   |       |          +6.1% |                                                                                                                               |
+| Ares                |       |          +5.1% |                                                                                                                               |
+| Pacificator         | yes   |          +4.7% |                                                                                                                               |
 | Xin                 |       |          +4.2% |                                                                                                                               |
 | Mycenae             | yes   |          +4.2% |                                                                                                                               |
 | Honor               |       |          +4.2% |                                                                                                                               |
+| Poseidon Industrial |       |          +4.1% |                                                                                                                               |
 | Crescent            | yes   |          +4.0% |                                                                                                                               |
-| Poseidon Industrial |       |          +3.8% |                                                                                                                               |
 | Grim Eclipse        |       |          +3.7% |                                                                                                                               |
-| Sceptrum            | yes   |          +3.7% |                                                                                                                               |
-| Argo                | yes   |          +3.0% |                                                                                                                               |
-| Antu'valu           | yes   |          +2.9% |                                                                                                                               |
-| Pyxis               | yes   |          +2.6% |                                                                                                                               |
-| Agony Hecate        | yes   |          +2.5% |                                                                                                                               |
+| Sceptrum            | yes   |          +3.6% |                                                                                                                               |
+| Argo                | yes   |          +3.6% |                                                                                                                               |
+| Antu'valu           | yes   |          +3.0% |                                                                                                                               |
+| Pyxis               | yes   |          +2.7% |                                                                                                                               |
+| Agony Hecate        | yes   |          +2.6% |                                                                                                                               |
 | Nebula              | yes   |          +2.4% |                                                                                                                               |
 | Ner                 |       |          +2.2% |                                                                                                                               |
+| Demeter             | yes   |          +2.1% |                                                                                                                               |
+| Desolate Nesoi      | yes   |          +1.9% |                                                                                                                               |
+| Spectral Aether     |       |          +1.9% |                                                                                                                               |
 | Flame Peak          |       |          +1.9% |                                                                                                                               |
-| Spectral Aether     |       |          +1.8% |                                                                                                                               |
-| Tigris              | yes   |          +1.7% |                                                                                                                               |
-| Demeter             | yes   |          +1.7% |                                                                                                                               |
+| Tigris              | yes   |          +1.6% |                                                                                                                               |
 | Troy                | yes   |          +1.6% |                                                                                                                               |
+| Caelum              | yes   |          +1.5% |                                                                                                                               |
 | Hunter              | yes   |          +1.5% |                                                                                                                               |
-| Desolate Nesoi      | yes   |          +1.5% |                                                                                                                               |
 | Max                 |       |          +1.4% |                                                                                                                               |
+| Athena              | yes   |          +1.3% |                                                                                                                               |
 | Ophion              | yes   |          +1.3% |                                                                                                                               |
-| Caelum              | yes   |          +1.3% |                                                                                                                               |
 | Mechanical          | yes   |          +1.2% |                                                                                                                               |
-| Athena              | yes   |          +1.1% |                                                                                                                               |
 | Fury Zelos          |       |          +0.0% | Transition Repeater (-30% fleet damage taken in FTL cooldown) only guards against an ambush after a jump: no value in a fight |
 | Musca Borealis      | yes   |          +0.0% | FTL +12% only                                                                                                                 |
 | Heimdall            |       |          +0.0% | no flagship skill                                                                                                             |

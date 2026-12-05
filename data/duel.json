@@ -1,6 +1,6 @@
 {
  "_note": "nsa.py replay --fit: the rules of the ship-against-ship replays (nsalib/duel.py) fitted to the reports with a loadout. k_ours, k_theirs: each side's fire against what its ships show (the opponent's research and admirals against ours); front, main, rear: the split of a fleet's incoming fire by row (the flagship the rest); armor_k, res_hull_k: the constants of armor/(k + armor) and resistance/(k + resistance) against hull damage; hit_base: the hit chance at accuracy = evasion.",
- "fitted": "2026-12-04 23:20",
+ "fitted": "2026-12-05 11:38",
  "reports": [
   "2026-11-28_GT9904",
   "2026-11-28_GuardianSix",
@@ -11,10 +11,10 @@
   "2026-12-02_Kisl",
   "2026-12-02_momoyu"
  ],
- "loss": 10.5194,
+ "loss": 10.4848,
  "rules": {
-  "k_ours": 1.0798,
-  "k_theirs": 1.6306,
+  "k_ours": 1.0757,
+  "k_theirs": 1.6343,
   "front": 0.71,
   "main": 0.15,
   "rear": 0.11,

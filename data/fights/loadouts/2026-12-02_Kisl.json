@@ -25,7 +25,7 @@
     "res_mis": 130,
     "components": {"engine": [15], "weapons": [20, 20, 30, 30, 27, 30], "armor": [12, 10, 10, 10], "units": [12, 10, 12]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Gabo GC", "Gabo GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"],
      "armor": ["Huelsenbeck QA", "Ginzburg QA", "Carina QA", "Elderberry QA"],
      "units": ["Cedar FC", "Lupus FC", "Delonix FC"]
@@ -177,7 +177,7 @@
      "engine": ["Caelum AE"],
      "weapons": ["Tethys GC", "Tethys GC", "Leo GC", "Cancer GC", "Russolo GC", "Russolo GC"],
      "armor": ["Nereid QA", "Cetus QA", "Centaurus QA", "Auriga QA", "epic"],
-     "units": ["legendary L128", "Styx AKS", "Lupus FC", "Pavo SG", "Tucana AKS"]
+     "units": ["Helmand AKS", "Styx AKS", "Lupus FC", "Pavo SG", "Tucana AKS"]
     },
     "weapons": ["L kin", "L kin", "M kin", "M kin", "S kin", "S kin"],
     "hidden_weapons": 1,
@@ -252,7 +252,7 @@
      "engine": ["Caelum AE"],
      "weapons": ["Ariel PM", "Ariel PM", "epic", "epic", "Iod NM", "Apus PM"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA", "White Elm QA", "White Elm QA"],
-     "units": ["Spruce ALS", "legendary L125", "Cycad AKS", "epic", "epic", "epic"]
+     "units": ["Spruce ALS", "Vela AMS", "Cycad AKS", "epic", "epic", "epic"]
     },
     "weapons": ["L mis", "L mis", "L mis", "M mis", "S mis", "S mis"],
     "skills": [
@@ -287,7 +287,7 @@
      "engine": ["Caelum AE"],
      "weapons": ["epic", "epic", "epic", "epic", "epic"],
      "armor": ["epic", "Nereid QA", "Centaurus QA"],
-     "units": ["epic", "Vulpecula ALS", "legendary L125"]
+     "units": ["epic", "Vulpecula ALS", "Vela AMS"]
     },
     "weapons": ["L kin", "L kin", "M kin", "M kin", "M kin"],
     "skills": [
@@ -321,7 +321,7 @@
      "engine": ["Coma AE"],
      "weapons": ["Tethys GC", "Corvus GC", "epic", "Rhea GC", "Rhea GC"],
      "armor": ["epic", "Auriga QA", "Cetus QA"],
-     "units": ["legendary L128", "legendary L123", "epic"]
+     "units": ["Helmand AKS", "Cassiopeia ALS", "epic"]
     },
     "weapons": ["L kin", "L kin", "M kin", "S kin", "S kin"],
     "skills": [
@@ -425,7 +425,7 @@
     "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10, 10], "armor": [10, 10, 10, 10, 10], "units": [10, 10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
-     "weapons": ["Pevsner AM", "Columba AM", "Columba AM", "legendary L49", "Apus PM", "Fornax AM"],
+     "weapons": ["Pevsner AM", "Columba AM", "Columba AM", "Storm of Dread AM", "Apus PM", "Fornax AM"],
      "armor": ["Proteus QA", "Horologium QA", "Auriga QA", "Grus QA", "epic"],
      "units": ["Dorado FC", "Styx AKS", "Pavo SG", "epic"]
     },
@@ -533,7 +533,7 @@
      "engine": ["Coma AE"],
      "weapons": ["Ariel PM", "Ariel PM", "Devana PM", "Fornax AM"],
      "armor": ["epic", "epic", "epic"],
-     "units": ["legendary L126", "epic", "epic"]
+     "units": ["Crux AMS", "epic", "epic"]
     },
     "weapons": ["L mis", "L mis", "M mis", "S mis"],
     "skills": [
@@ -565,9 +565,9 @@
     "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10], "armor": [10, 10, 10, 10, 10], "units": [10, 10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
-     "weapons": ["Miranda AM", "Miranda AM", "legendary L124", "Hicks AM", "Fornax AM"],
+     "weapons": ["Miranda AM", "Miranda AM", "Miranda AM", "Hicks AM", "Fornax AM"],
      "armor": ["Proteus QA", "Auriga QA", "Auriga QA", "Carina QA", "Carina QA"],
-     "units": ["legendary L128", "legendary L123", "legendary L125", "epic"]
+     "units": ["Helmand AKS", "Cassiopeia ALS", "Vela AMS", "epic"]
     },
     "weapons": ["L mis", "L mis", "L mis", "M mis", "S mis"],
     "skills": [
@@ -602,7 +602,7 @@
      "engine": ["Kassák PE"],
      "weapons": ["epic", "Iapetus GRG", "Iapetus GRG", "epic", "epic"],
      "armor": ["Horrgus QA", "Huelsenbeck QA", "Chirico QA", "Chirico QA"],
-     "units": ["Bondar AKS", "Vulpecula ALS", "legendary L127"]
+     "units": ["Bondar AKS", "Vulpecula ALS", "Fargesia AMS"]
     },
     "weapons": ["L beam", "L beam", "L beam", "M beam", "M beam"],
     "skills": [
@@ -634,9 +634,9 @@
     "components": {"engine": [10], "weapons": [10, 15, 10, 10], "armor": [10, 10, 10, 10, 10], "units": [10, 10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
-     "weapons": ["legendary L131", "Antaeus AM", "Umbriel AM", "Columba AM"],
+     "weapons": ["Umbriel AM", "Antaeus AM", "Umbriel AM", "Columba AM"],
      "armor": ["epic", "Auriga QA", "Cetus QA", "epic", "epic"],
-     "units": ["epic", "epic", "legendary L125", "epic"]
+     "units": ["epic", "epic", "Vela AMS", "epic"]
     },
     "weapons": ["L mis", "L mis", "L mis", "M mis"],
     "skills": [
@@ -669,7 +669,7 @@
     "res_mis": 175,
     "components": {"engine": [25], "weapons": [30, 30, 30, 30, 24, 30], "armor": [25, 25, 21, 30], "units": [17, 25, 30]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Pollock GRG", "Phoebe GRG", "Rouault GRG"],
      "armor": ["Huelsenbeck QA", "Ginzburg QA", "Chirico QA", "White Elm QA"],
      "units": ["Cedar FC", "Ceiba GDS", "Jambul GDS"]
@@ -740,7 +740,7 @@
     "res_mis": 475,
     "components": {"engine": [15], "weapons": [30, 30, 30, 30, 30], "armor": [30, 25, 25], "units": [17, 20, 12]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Pollock GRG", "Starburst GRG", "Pollock GRG", "Starburst GRG", "Phoebe GRG"],
      "armor": ["Chirico QA", "Ginzburg QA", "Chirico QA"],
      "units": ["Delonix FC", "Ceiba GDS", "Beech AKS"]
@@ -775,7 +775,7 @@
     "res_mis": 402,
     "components": {"engine": [12], "weapons": [15, 20, 15, 15, 20], "armor": [20, 15, 15], "units": [10, 10, 10, 15]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Rothko GRG", "Rothko GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"],
      "armor": ["Huelsenbeck QA", "Ginzburg QA", "Chirico QA"],
      "units": ["Bondar AKS", "White Birch ALS", "Reticulum AMS", "Reticulum AMS"]
@@ -813,7 +813,7 @@
      "engine": ["Caelum AE"],
      "weapons": ["Canes Venatici GRG", "Iapetus GRG", "Iapetus GRG", "Gemini GRG", "Phoebe GRG"],
      "armor": ["Huelsenbeck QA", "Auriga QA", "Hydra QA", "Carina QA", "Perseus QA"],
-     "units": ["legendary L128", "legendary L125", "legendary L123", "Triangulum ALS"]
+     "units": ["Helmand AKS", "Vela AMS", "Cassiopeia ALS", "Triangulum ALS"]
     },
     "weapons": ["L beam", "L beam", "L beam", "M beam", "S beam"],
     "skills": [
@@ -848,7 +848,7 @@
      "engine": ["Coma AE"],
      "weapons": ["Canes Venatici GRG", "epic", "blue", "blue"],
      "armor": ["Sculptor QA", "Horologium QA", "Auriga QA"],
-     "units": ["legendary L128", "Virgo SG", "Pegasus GDS"]
+     "units": ["Helmand AKS", "Virgo SG", "Pegasus GDS"]
     },
     "weapons": ["L beam", "L beam", "M beam", "M beam"],
     "skills": [
@@ -886,9 +886,9 @@
     },
     "items": {
      "engine": ["Caelum AE"],
-     "weapons": ["Miranda AM", "Antaeus AM", "legendary L134", "Columba AM", "epic", "Apus PM"],
+     "weapons": ["Miranda AM", "Antaeus AM", "Umbriel AM", "Columba AM", "epic", "Apus PM"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA", "Elderberry QA", "White Elm QA"],
-     "units": ["Aquila AKS", "legendary L123", "legendary L125", "epic", "Pavo SG", "Pavo SG"]
+     "units": ["Aquila AKS", "Cassiopeia ALS", "Vela AMS", "epic", "Pavo SG", "Pavo SG"]
     },
     "weapons": ["L mis", "L mis", "L mis", "M mis", "S mis", "S mis"],
     "skills": [
@@ -920,10 +920,10 @@
     "res_mis": 362,
     "components": {"engine": [12], "weapons": [10, 10, 10, 20, 20], "armor": [15, 10, 10, 10, 10], "units": [10, 10, 10, 10]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Iapetus GRG", "Iapetus GRG", "Gemini GRG", "Phoebe GRG", "Phoebe GRG"],
      "armor": ["Huelsenbeck QA", "Hydra QA", "Centaurus QA", "Grus QA", "Lepus QA"],
-     "units": ["Spruce ALS", "Cycad AKS", "legendary L132", "legendary L132"]
+     "units": ["Spruce ALS", "Cycad AKS", "Redwood AMS", "Redwood AMS"]
     },
     "weapons": ["L beam", "L beam", "M beam", "S beam", "S beam"],
     "skills": [
@@ -1102,7 +1102,7 @@
      "engine": ["Caelum AE"],
      "weapons": ["Canes Venatici GRG", "Canes Venatici GRG", "Iapetus GRG", "Capricornus GRG", "Monoceros GRG"],
      "armor": ["epic", "Auriga QA", "Auriga QA"],
-     "units": ["legendary L130", "Vulpecula ALS", "epic", "epic", "Pavo SG", "epic"]
+     "units": ["Teak AMS", "Vulpecula ALS", "epic", "epic", "Pavo SG", "epic"]
     },
     "weapons": ["L beam", "L beam", "L beam", "M beam", "S beam"],
     "skills": [
@@ -1135,9 +1135,9 @@
     "components": {"engine": [10], "weapons": [10, 10, 10, 1, 10], "armor": [10, 12, 10], "units": [10, 1, 1]},
     "items": {
      "engine": ["epic"],
-     "weapons": ["Ariel PM", "Ariel PM", "Columba AM", "legendary L135", "Monoceros GRG"],
+     "weapons": ["Ariel PM", "Ariel PM", "Columba AM", "Capricornus GRG", "Monoceros GRG"],
      "armor": ["epic", "epic", "epic"],
-     "units": ["legendary L126", "epic", "epic"]
+     "units": ["Crux AMS", "epic", "epic"]
     },
     "weapons": ["L mis", "L mis", "M mis", "M beam", "S beam"],
     "skills": [
@@ -1169,7 +1169,7 @@
     "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10], "armor": [10, 10, 10, 10], "units": [10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
-     "weapons": ["Miranda AM", "legendary L131", "Svarog PM", "Columba AM", "Columba AM"],
+     "weapons": ["Miranda AM", "Umbriel AM", "Svarog PM", "Columba AM", "Columba AM"],
      "armor": ["epic", "Nereid QA", "Centaurus QA", "epic"],
      "units": ["Dorado FC", "epic", "Styx AKS"]
     },
@@ -1374,8 +1374,8 @@
     "res_mis": 149,
     "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10, 10], "armor": [10, 10, 10, 10], "units": [10, 10, 10]},
     "items": {
-     "engine": ["legendary L2"],
-     "weapons": ["legendary L44", "legendary L44", "Gemini GRG", "legendary L135", "Phoebe GRG", "Phoebe GRG"],
+     "engine": ["Feininger PE"],
+     "weapons": ["Clotho GRG", "Clotho GRG", "Gemini GRG", "Capricornus GRG", "Phoebe GRG", "Phoebe GRG"],
      "armor": ["epic", "Centaurus QA", "Auriga QA", "epic"],
      "units": ["Dorado FC", "Sagitta GDS", "Pavo SG"]
     },

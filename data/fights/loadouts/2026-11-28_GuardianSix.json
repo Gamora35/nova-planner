@@ -23,7 +23,7 @@
     "res_kin": 1010,
     "res_beam": 450,
     "components": {"engine": [20], "weapons": [20, 21, 20, 20, 20], "armor": [20, 20, 20], "units": [20, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Starburst GRG", "Pollock GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Chirico QA", "Ginzburg QA", "Chirico QA"], "units": ["Lupus FC", "Styx AKS", "Pavo SG"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Starburst GRG", "Pollock GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Chirico QA", "Ginzburg QA", "Chirico QA"], "units": ["Lupus FC", "Styx AKS", "Pavo SG"]},
     "weapons": ["M beam", "M beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Laser Subcannon: Performs a guaranteed extra strike from the ship's subweaponry when a Laser weapon of this ship attacks 13 times, dealing X (a fixed 28000 Damage plus 2090 Damage per ship level) laser Damage (will be affected by damage increase perks)",
@@ -54,7 +54,7 @@
     "res_kin": 150,
     "res_beam": 150,
     "components": {"engine": [20], "weapons": [20, 20, 20, 20, 20], "armor": [20, 20, 20], "units": [20, 20, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Antaeus AM", "Severini AM", "Severini AM", "Delvaux AM", "Delvaux AM"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA"], "units": ["Ceiba GDS", "Delonix FC", "Red Maple FC", "Red Maple FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Antaeus AM", "Severini AM", "Severini AM", "Delvaux AM", "Delvaux AM"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA"], "units": ["Ceiba GDS", "Delonix FC", "Red Maple FC", "Red Maple FC"]},
     "weapons": ["L mis", "M mis", "M mis", "S mis", "S mis"],
     "skills": [
      "Missile Subcannon: Performs a guaranteed extra strike from the ship's subweaponry when a Missile weapon of this ship attacks 9 times, dealing X (a fixed 70000 Damage plus 5090 Damage per ship level) Missile Damage (will be affected by damage increase perks)",
@@ -85,7 +85,7 @@
     "res_kin": 338,
     "res_beam": 338,
     "components": {"engine": [21], "weapons": [20, 21, 20, 20, 20], "armor": [20, 20, 20], "units": [15, 20, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "Chirico QA"], "units": ["Crux AMS", "Virgo SG", "Tucana AKS", "Triangulum ALS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "Chirico QA"], "units": ["Crux AMS", "Virgo SG", "Tucana AKS", "Triangulum ALS"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Synced Volley: Performs an extra strike from all this ship's weapons every 9 seconds (won't affect the weapons' cooldown), dealing 310% of weapon Damage as Final Damage (Final",
@@ -116,7 +116,7 @@
     "res_kin": 306,
     "res_beam": 306,
     "components": {"engine": [20], "weapons": [10, 10, 10, 10], "armor": [20, 20, 20], "units": [20, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Corvus GC", "epic", "Leo GC", "epic"], "armor": ["Volans QA", "Ginzburg QA", "Elderberry QA"], "units": ["Dvorak SG", "Naum SG", "Naum SG"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Corvus GC", "epic", "Leo GC", "epic"], "armor": ["Volans QA", "Ginzburg QA", "Elderberry QA"], "units": ["Dvorak SG", "Naum SG", "Naum SG"]},
     "weapons": ["L kin", "L kin", "M kin", "S kin"],
     "skills": [
      "Tripled Firepower: Increases fleet Destroyers Final Damage by",
@@ -146,7 +146,7 @@
     "res_kin": 144,
     "res_beam": 144,
     "components": {"engine": [20], "weapons": [20, 20, 20, 20, 20, 20], "armor": [20, 20, 20], "units": [20, 20, 20, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Kowal GC", "Kowal GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Cetus QA", "Auriga QA", "Carina QA"], "units": ["Lupus FC", "Lupus FC", "Pictor FC", "Pavo SG", "Pegasus GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Kowal GC", "Kowal GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Cetus QA", "Auriga QA", "Carina QA"], "units": ["Lupus FC", "Lupus FC", "Pictor FC", "Pavo SG", "Pegasus GDS"]},
     "weapons": ["M kin", "M kin", "M kin", "S kin", "S kin", "S kin"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 120% in combat",
@@ -267,7 +267,7 @@
     "res_kin": 698,
     "res_beam": 698,
     "components": {"engine": [20], "weapons": [10, 10, 10, 10], "armor": [20, 20, 20], "units": [20, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Iapetus GRG", "Iapetus GRG", "Gemini GRG", "Gemini GRG"], "armor": ["Schlemmer QA", "Ginzburg QA", "Chirico QA"], "units": ["Dvorak SG", "Fargesia AMS", "Pegasus GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Iapetus GRG", "Iapetus GRG", "Gemini GRG", "Gemini GRG"], "armor": ["Schlemmer QA", "Ginzburg QA", "Chirico QA"], "units": ["Dvorak SG", "Fargesia AMS", "Pegasus GDS"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam"],
     "skills": [
      "Solidified Shield: Grants extra 120% Shield to this ship in combat",
@@ -388,7 +388,7 @@
     "res_kin": 712,
     "res_beam": 94,
     "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10], "armor": [10, 10, 10], "units": [10, 10, 10, 10]},
-    "items": {"engine": ["legendary L2"], "weapons": ["legendary L40", "legendary L40", "Capricornus GRG", "Capricornus GRG", "Phoebe GRG"], "armor": ["Proteus QA", "Cetus QA", "Auriga QA"], "units": ["Aquila AKS", "Lupus FC", "Pavo SG", "Pavo SG"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Lethal Fusion GRG", "Lethal Fusion GRG", "Capricornus GRG", "Capricornus GRG", "Phoebe GRG"], "armor": ["Proteus QA", "Cetus QA", "Auriga QA"], "units": ["Aquila AKS", "Lupus FC", "Pavo SG", "Pavo SG"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Synced Volley: Performs an extra strike from all this ship's weapons every 18 seconds (won't affect the weapons' cooldown), dealing 310% of weapon Damage as Final Damage (Final",
@@ -979,7 +979,7 @@
     "res_kin": 329,
     "res_beam": 700,
     "components": {"engine": [15], "weapons": [20, 20, 20, 20, 20], "armor": [10, 10, 10, 10, 10], "units": [15, 10, 10, 10]},
-    "items": {"engine": ["legendary L2"], "weapons": ["blue", "blue", "blue", "Iod NM", "Iod NM"], "armor": ["Nereid QA", "Auriga QA", "Horologium QA", "Carina QA", "Carina QA"], "units": ["Crux AMS", "Cassiopeia ALS", "Tucana AKS", "Triangulum ALS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["blue", "blue", "blue", "Iod NM", "Iod NM"], "armor": ["Nereid QA", "Auriga QA", "Horologium QA", "Carina QA", "Carina QA"], "units": ["Crux AMS", "Cassiopeia ALS", "Tucana AKS", "Triangulum ALS"]},
     "weapons": ["L mis", "L mis", "M mis", "S mis", "S mis"],
     "skills": [
      "Directed Attack: Increases fleet's Damage to enemy Cruisers and Battleships by 40%",

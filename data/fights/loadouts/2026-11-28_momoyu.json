@@ -289,7 +289,7 @@
     "res_kin": 150,
     "res_beam": 150,
     "components": {"engine": [10], "weapons": [25, 25, 30, 30, 30, 30], "armor": [20, 20, 30, 30], "units": [15, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Gabo GC", "Gabo GC", "Hofmann GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "White Elm QA"], "units": ["Cedar FC", "Delonix FC", "Delonix FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Gabo GC", "Gabo GC", "Hofmann GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "White Elm QA"], "units": ["Cedar FC", "Delonix FC", "Delonix FC"]},
     "weapons": ["L kin", "L kin", "M kin", "S kin", "S kin", "S kin"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 130% in combat",
@@ -320,7 +320,7 @@
     "res_kin": 450,
     "res_beam": 450,
     "components": {"engine": [10], "weapons": [30, 30, 30, 30, 30], "armor": [20, 20, 20], "units": [15, 10, 25]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Holzer GRG", "Rouault GRG"], "armor": ["Chirico QA", "Chirico QA", "Ginzburg QA"], "units": ["Delonix FC", "Ceiba GDS", "Jambul GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Holzer GRG", "Rouault GRG"], "armor": ["Chirico QA", "Chirico QA", "Ginzburg QA"], "units": ["Delonix FC", "Ceiba GDS", "Jambul GDS"]},
     "weapons": ["M beam", "M beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Laser Subcannon: Performs a guaranteed extra strike from the ship's subweaponry when a Laser weapon of this ship attacks 13 times, dealing X (a fixed 28000 Damage plus 2090 Damage per ship level) laser Damage (will be affected by damage increase perks)",
@@ -351,7 +351,7 @@
     "res_kin": 279,
     "res_beam": 279,
     "components": {"engine": [10], "weapons": [10, 20, 20, 20, 20, 20], "armor": [10, 10, 15, 20, 20], "units": [10, 15, 10, 10]},
-    "items": {"engine": ["Caelum AE"], "weapons": ["Pevsner AM", "legendary L49", "Severini AM", "Hicks AM", "Delvaux AM", "Delvaux AM"], "armor": ["Nereid QA", "Ginzburg QA", "Chirico QA", "Elderberry QA", "White Elm QA"], "units": ["Hydrus GDS", "Sagitta GDS", "Pegasus GDS", "Pegasus GDS"]},
+    "items": {"engine": ["Caelum AE"], "weapons": ["Pevsner AM", "Storm of Dread AM", "Severini AM", "Hicks AM", "Delvaux AM", "Delvaux AM"], "armor": ["Nereid QA", "Ginzburg QA", "Chirico QA", "Elderberry QA", "White Elm QA"], "units": ["Hydrus GDS", "Sagitta GDS", "Pegasus GDS", "Pegasus GDS"]},
     "weapons": ["L mis", "M mis", "M mis", "M mis", "S mis", "S mis"],
     "hidden_weapons": 1,
     "skills": [
@@ -383,7 +383,7 @@
     "res_kin": 424,
     "res_beam": 1040,
     "components": {"engine": [10], "weapons": [20, 15, 20, 20, 30, 30], "armor": [15, 20, 20, 30], "units": [10, 20, 15]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG", "Rouault GRG"], "armor": ["Schlemmer QA", "Ginzburg QA", "Chirico QA", "Elderberry QA"], "units": ["Vulpecula ALS", "Ceiba GDS", "Red Maple FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG", "Rouault GRG"], "armor": ["Schlemmer QA", "Ginzburg QA", "Chirico QA", "Elderberry QA"], "units": ["Vulpecula ALS", "Ceiba GDS", "Red Maple FC"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam", "S beam"],
     "hidden_weapons": 1,
     "skills": [
@@ -448,7 +448,7 @@
     "res_kin": 217,
     "res_beam": 217,
     "components": {"engine": [10], "weapons": [20, 20, 25, 30, 30, 30], "armor": [15, 20, 30, 30], "units": [10, 10, 15]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Gabo GC", "Gabo GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "Elderberry QA"], "units": ["Cedar FC", "Delonix FC", "Delonix FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Gabo GC", "Gabo GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "Elderberry QA"], "units": ["Cedar FC", "Delonix FC", "Delonix FC"]},
     "weapons": ["L kin", "L kin", "M kin", "S kin", "S kin", "S kin"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 50% in combat",
@@ -478,7 +478,7 @@
     "res_kin": 734,
     "res_beam": 620,
     "components": {"engine": [10], "weapons": [10, 10, 15, 20, 20], "armor": [20, 30, 20, 30, 30], "units": [10, 15, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Canes Venatici GRG", "Umbriel AM", "Severini AM", "Russolo GC", "Rouault GRG"], "armor": ["Huelsenbeck QA", "Chirico QA", "Ginzburg QA", "White Elm QA", "White Elm QA"], "units": ["Crux AMS", "Cycad AKS", "Ficus ALS", "Ficus ALS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Canes Venatici GRG", "Umbriel AM", "Severini AM", "Russolo GC", "Rouault GRG"], "armor": ["Huelsenbeck QA", "Chirico QA", "Ginzburg QA", "White Elm QA", "White Elm QA"], "units": ["Crux AMS", "Cycad AKS", "Ficus ALS", "Ficus ALS"]},
     "weapons": ["L beam", "L mis", "M mis", "S kin", "S beam"],
     "skills": [
      "Directed Attack: Increases fleet's Damage to enemy Cruisers and Battleships by 40%",
@@ -605,7 +605,7 @@
     "res_kin": 486,
     "res_beam": 115,
     "components": {"engine": [10], "weapons": [10, 10, 10, 15, 10, 20], "armor": [10, 10, 10], "units": [10, 10, 11, 15, 10]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Capricornus GRG", "Capricornus GRG", "Capricornus GRG", "Phoebe GRG", "Monoceros GRG", "Rouault GRG"], "armor": ["Auriga QA", "Horologium QA", "Elderberry QA"], "units": ["Vela AMS", "Styx AKS", "epic", "Blue Oak SG", "Pavo SG"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Capricornus GRG", "Capricornus GRG", "Capricornus GRG", "Phoebe GRG", "Monoceros GRG", "Rouault GRG"], "armor": ["Auriga QA", "Horologium QA", "Elderberry QA"], "units": ["Vela AMS", "Styx AKS", "epic", "Blue Oak SG", "Pavo SG"]},
     "weapons": ["M beam", "M beam", "M beam", "S beam", "S beam", "S beam"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 120% in combat",
@@ -633,7 +633,7 @@
     "res_kin": 413,
     "res_beam": 413,
     "components": {"engine": [10], "weapons": [15, 10, 15, 15, 20], "armor": [10, 10, 10], "units": [10, 20, 11]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Ginzburg QA", "Centaurus QA", "Auriga QA"], "units": ["Fargesia AMS", "Naum SG", "Pavo SG"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Ginzburg QA", "Centaurus QA", "Auriga QA"], "units": ["Fargesia AMS", "Naum SG", "Pavo SG"]},
     "weapons": ["M beam", "M beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Laser Subcannon: Performs a guaranteed extra strike from the ship's subweaponry when a Laser weapon of this ship attacks 28 times, dealing X (a fixed 28000 Damage plus 2090 Damage per ship level) laser Damage(will be affected by damage increase perks)",
@@ -663,7 +663,7 @@
     "res_kin": 275,
     "res_beam": 893,
     "components": {"engine": [10], "weapons": [10, 15, 20, 20, 20], "armor": [10, 15, 15], "units": [10, 13, 10, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Rothko GRG", "Rothko GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Sculptor QA", "Horologium QA", "Auriga QA"], "units": ["Vulpecula ALS", "Sagitta GDS", "Blue Oak SG", "Blue Oak SG"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Rothko GRG", "Rothko GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"], "armor": ["Sculptor QA", "Horologium QA", "Auriga QA"], "units": ["Vulpecula ALS", "Sagitta GDS", "Blue Oak SG", "Blue Oak SG"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Synced Volley: Performs an extra strike from all this ship's weapons every 18 seconds (won't affect the weapons' cooldown), dealing 310% of weapon Damage as Final Damage (Final",
@@ -694,7 +694,7 @@
     "res_kin": 950,
     "res_beam": 385,
     "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [10, 10, 10], "units": [10, 10, 15]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Iapetus GRG", "legendary L44", "Gemini GRG", "Capricornus GRG"], "armor": ["Nereid QA", "epic", "Hydra QA"], "units": ["Crux AMS", "Styx AKS", "Beech AKS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Iapetus GRG", "Clotho GRG", "Gemini GRG", "Capricornus GRG"], "armor": ["Nereid QA", "epic", "Hydra QA"], "units": ["Crux AMS", "Styx AKS", "Beech AKS"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam"],
     "skills": [
      "Solidified Shield: Grants extra 40% Shield equal to the current",
@@ -757,7 +757,7 @@
     "res_kin": 164,
     "res_beam": 1370,
     "components": {"engine": [10], "weapons": [10, 10, 10, 10, 20, 20], "armor": [10, 10], "units": [10, 10, 11, 10, 10, 15]},
-    "items": {"engine": ["Caelum AE"], "weapons": ["epic", "Canes Venatici GRG", "legendary L44", "Gemini GRG", "Rouault GRG", "Rouault GRG"], "armor": ["Sculptor QA", "Auriga QA"], "units": ["Dorado FC", "Vulpecula ALS", "epic", "Vela AMS", "epic", "Ficus ALS"]},
+    "items": {"engine": ["Caelum AE"], "weapons": ["epic", "Canes Venatici GRG", "Clotho GRG", "Gemini GRG", "Rouault GRG", "Rouault GRG"], "armor": ["Sculptor QA", "Auriga QA"], "units": ["Dorado FC", "Vulpecula ALS", "epic", "Vela AMS", "epic", "Ficus ALS"]},
     "weapons": ["L beam", "L beam", "L beam", "M beam", "S beam", "S beam"],
     "skills": [
      "Energy Amplification: Increases this ship's Laser Damage by 50% in combat",

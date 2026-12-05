@@ -23,7 +23,7 @@
     "res_kin": 913,
     "res_beam": 604,
     "components": {"engine": [10], "weapons": [30, 30, 30, 30, 30], "armor": [20, 20, 20], "units": [20, 10, 10]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Starburst GRG", "Rouault GRG"], "armor": ["Ginzburg QA", "Chirico QA", "Chirico QA"], "units": ["blue", "Cycad AKS", "Ficus ALS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Starburst GRG", "Rouault GRG"], "armor": ["Ginzburg QA", "Chirico QA", "Chirico QA"], "units": ["blue", "Cycad AKS", "Ficus ALS"]},
     "weapons": ["M beam", "M beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Laser Subcannon: Performs a guaranteed extra strike from the ship's subweaponry when a Laser weapon of this ship attacks 13 times, dealing X (a fixed 28000 Damage plus 2090 Damage per ship level) laser Damage (will be affected by damage increase perks)",
@@ -83,7 +83,7 @@
     "res_kin": 268,
     "res_beam": 268,
     "components": {"engine": [10], "weapons": [30, 30, 30, 30, 30, 30], "armor": [30, 30, 30, 30], "units": [30, 30, 30]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Gabo GC", "Gabo GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "Elderberry QA"], "units": ["Cedar FC", "Delonix FC", "Delonix FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Gabo GC", "Gabo GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "Elderberry QA"], "units": ["Cedar FC", "Delonix FC", "Delonix FC"]},
     "weapons": ["L kin", "L kin", "M kin", "S kin", "S kin", "S kin"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 50% in combat",
@@ -114,7 +114,7 @@
     "res_kin": 782,
     "res_beam": 651,
     "components": {"engine": [10], "weapons": [10, 10, 20, 19, 30], "armor": [10, 20, 21], "units": [10, 11, 20, 20]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Holzer GRG", "Rouault GRG"], "armor": ["Schlemmer QA", "Chirico QA", "Chirico QA"], "units": ["Aquila AKS", "White Birch ALS", "blue", "Redwood AMS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Holzer GRG", "Rouault GRG"], "armor": ["Schlemmer QA", "Chirico QA", "Chirico QA"], "units": ["Aquila AKS", "White Birch ALS", "blue", "Redwood AMS"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Synced Volley: Performs an extra strike from all this ship's weapons every 18 seconds (won't affect the weapons' cooldown), dealing 310% of weapon Damage as Final Damage (Final",
@@ -145,7 +145,7 @@
     "res_kin": 632,
     "res_beam": 632,
     "components": {"engine": [10], "weapons": [20, 20, 19, 10], "armor": [20, 18, 19], "units": [12, 10, 11]},
-    "items": {"engine": ["legendary L2"], "weapons": ["blue", "blue", "Pollock GRG", "Pollock GRG"], "armor": ["Schlemmer QA", "Chirico QA", "Ginzburg QA"], "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["blue", "blue", "Pollock GRG", "Pollock GRG"], "armor": ["Schlemmer QA", "Chirico QA", "Ginzburg QA"], "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam"],
     "skills": [
      "Solidified Shield: Grants extra 40% Shield equal to the current",
@@ -209,7 +209,7 @@
     "res_kin": 1200,
     "res_beam": 965,
     "components": {"engine": [10], "weapons": [20, 20, 20, 20, 20], "armor": [20, 21, 30, 30, 30], "units": [16, 27, 30, 30]},
-    "items": {"engine": ["legendary L2"], "weapons": ["blue", "blue", "blue", "blue", "blue"], "armor": ["Huelsenbeck QA", "Chirico QA", "Ginzburg QA", "Elderberry QA", "Elderberry QA"], "units": ["Teak AMS", "Cycad AKS", "Ficus ALS", "Ficus ALS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["blue", "blue", "blue", "blue", "blue"], "armor": ["Huelsenbeck QA", "Chirico QA", "Ginzburg QA", "Elderberry QA", "Elderberry QA"], "units": ["Teak AMS", "Cycad AKS", "Ficus ALS", "Ficus ALS"]},
     "weapons": ["L beam", "L beam", "M beam", "S beam", "S beam"],
     "skills": [
      "Directed Attack: Increases fleet's Damage to enemy Cruisers and Battleships by 15%",

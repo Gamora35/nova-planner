@@ -23,7 +23,7 @@
     "res_kin": 97,
     "res_beam": 97,
     "components": {"engine": [10], "weapons": [14, 12, 14, 13, 13, 13], "armor": [10, 11, 10, 10], "units": [16, 10, 10]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Tethys GC", "Corvus GC", "Leo GC", "Rhea GC", "Rhea GC", "Lyra GC"], "armor": ["epic", "Horologium QA", "epic", "epic"], "units": ["Cedar FC", "epic", "epic"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Tethys GC", "Corvus GC", "Leo GC", "Rhea GC", "Rhea GC", "Lyra GC"], "armor": ["epic", "Horologium QA", "epic", "epic"], "units": ["Cedar FC", "epic", "epic"]},
     "weapons": ["L kin", "L kin", "M kin", "S kin", "S kin", "S kin"],
     "skills": [
      "Enhanced Firepower: Increases this ship's Damage by 50% in combat",
@@ -322,7 +322,7 @@
     "res_kin": 268,
     "res_beam": 268,
     "components": {"engine": [11], "weapons": [30, 30, 30, 30, 30], "armor": [16, 30, 30], "units": [18, 12, 30, 15]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Schmidt AM", "Hicks AM", "Severini AM", "Delvaux AM", "Delvaux AM"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "Elderberry QA"], "units": ["Ceiba GDS", "Delonix FC", "Red Maple FC", "Red Maple FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Schmidt AM", "Hicks AM", "Severini AM", "Delvaux AM", "Delvaux AM"], "armor": ["Huelsenbeck QA", "Ginzburg QA", "Elderberry QA"], "units": ["Ceiba GDS", "Delonix FC", "Red Maple FC", "Red Maple FC"]},
     "weapons": ["L mis", "M mis", "M mis", "S mis", "S mis"],
     "skills": [
      "Missile Subcannon: Performs a guaranteed extra strike from the ship's subweaponry when a Missile weapon of this ship attacks 9 times, dealing X (a fixed 70000 Damage plus 5090 Damage per ship level) Missile Damage (will be affected by damage increase perks)",
@@ -385,7 +385,7 @@
     "res_kin": 173,
     "res_beam": 173,
     "components": {"engine": [10], "weapons": [20, 18, 17, 20, 9], "armor": [11, 12, 1], "units": [10, 14, 13]},
-    "items": {"engine": ["legendary L2"], "weapons": ["Pevsner AM", "Antaeus AM", "Severini AM", "Iod NM", "blue"], "armor": ["Sculptor QA", "Chirico QA", "Hydra QA"], "units": ["epic", "Delonix FC", "Red Maple FC"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["Pevsner AM", "Antaeus AM", "Severini AM", "Iod NM", "blue"], "armor": ["Sculptor QA", "Chirico QA", "Hydra QA"], "units": ["epic", "Delonix FC", "Red Maple FC"]},
     "weapons": ["L mis", "L mis", "M mis", "S mis", "S beam"],
     "skills": [
      "Advanced Ship Hull: Reduces damage taken by this ship's HP by",
@@ -506,7 +506,7 @@
     "res_kin": 227,
     "res_beam": 227,
     "components": {"engine": [10], "weapons": [20, 20, 20, 10], "armor": [12, 13, 17], "units": [16, 15, 18]},
-    "items": {"engine": ["legendary L2"], "weapons": ["blue", "blue", "blue", "Holzer GRG"], "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA"], "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["blue", "blue", "blue", "Holzer GRG"], "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA"], "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]},
     "weapons": ["L beam", "L beam", "M beam", "M beam"],
     "skills": [
      "Solidified Shield: Grants extra 40% Shield equal to the current",
@@ -539,7 +539,7 @@
     "res_kin": 76,
     "res_beam": 487,
     "components": {"engine": [10], "weapons": [20, 20, 17, 20, 20], "armor": [20, 22, 20, 20, 20], "units": [1, 10, 11, 16]},
-    "items": {"engine": ["legendary L2"], "weapons": ["blue", "blue", "Hicks AM", "blue", "blue"], "armor": ["Huelsenbeck QA", "Chirico QA", "blue", "blue", "blue"], "units": ["Spruce ALS", "Ceiba GDS", "Jambul GDS", "Jambul GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["blue", "blue", "Hicks AM", "blue", "blue"], "armor": ["Huelsenbeck QA", "Chirico QA", "blue", "blue", "blue"], "units": ["Spruce ALS", "Ceiba GDS", "Jambul GDS", "Jambul GDS"]},
     "weapons": ["L mis", "L mis", "M mis", "S beam", "S beam"],
     "skills": [
      "Directed Attack: Increases fleet's Damage to enemy Cruisers and Battleships by 15%",
@@ -776,7 +776,7 @@
     "res_kin": 396,
     "res_beam": 396,
     "components": {"engine": [11], "weapons": [20, 20, 20, 20, 20], "armor": [22, 13, 16], "units": [13, 11, 14]},
-    "items": {"engine": ["legendary L2"], "weapons": ["blue", "blue", "blue", "Iod NM", "Iod NM"], "armor": ["Schlemmer QA", "Chirico QA", "Ginzburg QA"], "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]},
+    "items": {"engine": ["Feininger PE"], "weapons": ["blue", "blue", "blue", "Iod NM", "Iod NM"], "armor": ["Schlemmer QA", "Chirico QA", "Ginzburg QA"], "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]},
     "weapons": ["L beam", "L beam", "M beam", "S mis", "S mis"],
     "skills": [
      "Advanced Ship Hull: Reduces damage taken by this ship's HP by",

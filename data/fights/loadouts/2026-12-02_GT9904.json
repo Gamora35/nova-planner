@@ -24,7 +24,7 @@
     "res_beam": 604,
     "components": {"engine": [10], "weapons": [30, 30, 30, 30, 30], "armor": [20, 20, 20], "units": [20, 10, 10]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Pollock GRG", "Pollock GRG", "Pollock GRG", "Starburst GRG", "Rouault GRG"],
      "armor": ["Ginzburg QA", "Chirico QA", "Chirico QA"],
      "units": ["blue", "Cycad AKS", "Ficus ALS"]
@@ -94,7 +94,7 @@
     "res_mis": 268,
     "components": {"engine": [10], "weapons": [30, 30, 30, 30, 30, 30], "armor": [30, 30, 30, 30], "units": [30, 30, 30]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Gabo GC", "Gabo GC", "Kowal GC", "Russolo GC", "Russolo GC", "Russolo GC"],
      "armor": ["Huelsenbeck QA", "Ginzburg QA", "White Elm QA", "Elderberry QA"],
      "units": ["Cedar FC", "Delonix FC", "Delonix FC"]
@@ -129,10 +129,10 @@
     "res_mis": 558,
     "components": {"engine": [10], "weapons": [27, 10, 30, 30, 30], "armor": [14, 20, 21], "units": [10, 11, 20, 20]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["Tatlin GRG", "Tatlin GRG", "Pollock GRG", "Holzer GRG", "Rouault GRG"],
      "armor": ["Schlemmer QA", "Chirico QA", "Chirico QA"],
-     "units": ["Aquila AKS", "White Birch ALS", "blue", "legendary L132"]
+     "units": ["Aquila AKS", "White Birch ALS", "blue", "Redwood AMS"]
     },
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
@@ -164,7 +164,7 @@
     "res_mis": 632,
     "components": {"engine": [10], "weapons": [20, 20, 19, 10], "armor": [20, 18, 19], "units": [12, 11, 30]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["blue", "blue", "Pollock GRG", "Pollock GRG"],
      "armor": ["Schlemmer QA", "Chirico QA", "Ginzburg QA"],
      "units": ["Aspen GDS", "Ceiba GDS", "Jambul GDS"]
@@ -202,7 +202,7 @@
      "engine": ["Kassák PE"],
      "weapons": ["blue", "blue", "blue", "blue", "blue", "blue"],
      "armor": ["Schlemmer QA", "Schlemmer QA", "Chirico QA", "Chirico QA"],
-     "units": ["Bondar AKS", "Spruce ALS", "legendary L127"]
+     "units": ["Bondar AKS", "Spruce ALS", "Fargesia AMS"]
     },
     "weapons": ["L beam", "L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
@@ -234,10 +234,10 @@
     "res_mis": 1910,
     "components": {"engine": [10], "weapons": [20, 20, 20, 20, 20], "armor": [30, 30, 30, 30, 30], "units": [30, 30, 30, 30]},
     "items": {
-     "engine": ["legendary L2"],
+     "engine": ["Feininger PE"],
      "weapons": ["blue", "blue", "blue", "blue", "blue"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Ginzburg QA", "Elderberry QA", "Elderberry QA"],
-     "units": ["legendary L130", "Cycad AKS", "Ficus ALS", "Ficus ALS"]
+     "units": ["Teak AMS", "Cycad AKS", "Ficus ALS", "Ficus ALS"]
     },
     "weapons": ["L beam", "L beam", "M beam", "S beam", "S beam"],
     "skills": [
@@ -270,9 +270,9 @@
     "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [20, 14, 10, 10, 10], "units": [10, 10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
-     "weapons": ["Miranda AM", "legendary L131", "Umbriel AM", "Eridanus AM"],
+     "weapons": ["Miranda AM", "Umbriel AM", "Umbriel AM", "Eridanus AM"],
      "armor": ["Huelsenbeck QA", "Ginzburg QA", "Ginzburg QA", "White Elm QA", "Elderberry QA"],
-     "units": ["legendary L130", "White Birch ALS", "Cycad AKS", "Beech AKS"]
+     "units": ["Teak AMS", "White Birch ALS", "Cycad AKS", "Beech AKS"]
     },
     "weapons": ["L mis", "L mis", "L mis", "M mis"],
     "skills": [
@@ -309,9 +309,9 @@
     },
     "items": {
      "engine": ["Kassák PE"],
-     "weapons": ["Pevsner AM", "Pevsner AM", "legendary L133", "Hicks AM", "Delvaux AM", "Delvaux AM"],
+     "weapons": ["Pevsner AM", "Pevsner AM", "Pevsner AM", "Hicks AM", "Delvaux AM", "Delvaux AM"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA", "Elderberry QA", "White Elm QA"],
-     "units": ["Bondar AKS", "legendary L127", "White Birch ALS", "Ficus ALS", "legendary L132", "Beech AKS"]
+     "units": ["Bondar AKS", "Fargesia AMS", "White Birch ALS", "Ficus ALS", "Redwood AMS", "Beech AKS"]
     },
     "weapons": ["L mis", "L mis", "L mis", "M mis", "S mis", "S mis"],
     "skills": [
@@ -559,7 +559,7 @@
      "engine": ["Caelum AE"],
      "weapons": ["blue", "blue", "blue", "blue", "blue", "blue"],
      "armor": ["blue", "blue", "blue", "blue", "blue"],
-     "units": ["legendary L130", "Bondar AKS", "blue", "blue"]
+     "units": ["Teak AMS", "Bondar AKS", "blue", "blue"]
     },
     "weapons": ["L beam", "L beam", "L beam", "M beam", "M beam", "S beam"],
     "hidden_weapons": 1,
