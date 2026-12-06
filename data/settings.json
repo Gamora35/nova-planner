@@ -73,6 +73,8 @@
   "rank_unranked": 0.1,
   "fit_spares": true,
   "_fit_note": "fit_spares: spare items that beat fitted ones of their kind (as good in every stat once both are maxed, and better maxed or now) are suggested in their place, and the fitted item they are kept for gets no more levels meanwhile; false turns it off.",
+  "trade_fits": true,
+  "_trade_fits_note": "trade_fits: a spare that trades with a fitted item of its kind (more armor, less HP: Proteus QA for Ognyena NA; a legendary grows slower per level than an epic) is suggested in its place too, levelled to the fitted one's level, and the fight gain decides; its kind is the fitted one's, so tanks keep their defence. Added Dec 6, after the user's Proteus QA on Nebula Lv30 (+0.43%) and Hydra QA on Sceptrum Lv33 (+0.36%) were missed; false turns it off.",
   "packages": true,
   "_packages_note": "packages: besides single level-ups, upgrades prices bundles of one ship's level-ups bought together (its items +5, to the top, the defence items or the weapons to the top, the hull to the top, hull +10 with items +5, hull and items to the top), since a tank's worth grows faster than its levels; false: single steps only."
  },

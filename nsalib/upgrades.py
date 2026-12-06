@@ -25,6 +25,14 @@ going to spare. Each spare copy is kept for the fitted item it beats on the ship
 gets no more levels while it waits: Fluid in it would be lost when the spare one takes its place. settings.json
 upgrades.fit_spares false turns this off.
 
+A spare that trades with a fitted item of its kind (better in one stat, worse in another: Proteus QA 10 has more armor
+and less HP than Ognyena NA 10, a legendary growing slower per level than an epic) is a candidate too, for every such
+fitted item, levelled to the fitted one's level; the fight gain decides (Dec 6: Proteus QA for Ognyena NA on Nebula
+Lv30 +0.43%, Hydra QA for Ciza NA on Sceptrum Lv33 +0.36%, both missed before). Its kind is the fitted one's (armor
+plate for armor plate, shield unit for shield unit), so a tank keeps its defence. These don't hold the fitted item's
+levels back. A trade that loses for its own fleet is not fought again in that run (trades are many, and most lose).
+settings.json upgrades.trade_fits false turns them off.
+
 Packages (settings.json upgrades.packages, on unless false): one ship's level-ups bought together. A tank's worth
 grows faster than its levels (each level only adds a few seconds of life, all of them together keep it alive to the
 end, and its fleet's damage dealers fire as long), so single steps undervalue it. Per fielded ship: all its items +5
@@ -159,11 +167,28 @@ def beats(data, x, a, y, L):
     return vx != vy or a > L
 
 
+def trades(data, x, a, y, L):
+    """Item type x, levelled from a to the level T = max(a, L), against y at level L: same section, size and kind,
+    another item, better in some stat at T and worse in another (neither beats the other). T, or None."""
+    if x is y or x.section != y.section or x.size != y.size or not x.growth or not y.growth or kind(x) != kind(y):
+        return None
+    T = max(a, L)
+    if T > (x.max_level or data.settings['rules']['max_item_level']):
+        return None
+    vx, vy = _vec(x, T), _vec(y, L)
+    up = any(p > q * (1 + 1e-9) for p, q in zip(vx, vy))
+    down = any(p < q * (1 - 1e-9) for p, q in zip(vx, vy))
+    return T if up and down else None
+
+
 def fits(data, state, prio):
     """Fit candidates for spare items that beat fitted ones, and the uids of the fitted items they are kept for (no
     levels for those meanwhile). Each spare copy goes to the beaten item on the ship with the highest prio (ship ->
     how much its gains count), the lowest level first. A fitted rare (no levels to compare) can be replaced by any spare
-    epic or legendary of its section and size: those are candidates for every rare slot, and the fleet gain decides."""
+    epic or legendary of its section and size: those are candidates for every rare slot, and the fleet gain decides.
+    Spares that trade with a fitted item (trades) are candidates for each such item, once per ship, item and level,
+    with upgrades.trade_fits (on unless false); nothing is kept for them, and plan() drops one for the rest of the run
+    once it loses for its own fleet."""
     top = data.settings['rules']['max_item_level']
     spare = {}
     for u in state.on['spare']:
@@ -206,6 +231,20 @@ def fits(data, state, prio):
         for z in rares:
             if z[2].section == x.section and z[2].size == x.size and fits_in(x, z):
                 offer(x, a, uids[0], z)
+    if data.settings['upgrades'].get('trade_fits', True):
+        for (name, a), uids in sorted(spare.items(), key=lambda kv: -kv[0][1]):
+            x, seen = data.catalog[name], set()
+            for z in slots:
+                ship, u, y, L = z
+                if u in reserved or (ship, y.name, L) in seen:
+                    continue
+                T = trades(data, x, a, y, L)
+                if T is None or not fits_in(x, z):
+                    continue
+                c = climb_cost(data, x, a, T)
+                if c is not None:
+                    seen.add((ship, y.name, L))
+                    out.append(('fit', ship, u, a, T, {'fluid': c[0], 'hyperfluid': c[1]}, (uids[0], x, L, 'trade')))
     return out, reserved
 
 
@@ -431,6 +470,8 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
     picks = []
     cache = {}
     came_off = {}                             # uid -> the ship a fit took it off (it waits in spare for a later fit)
+    dead = set()                              # trade fits that lost for their own fleet: not fought again
+    trade = lambda c: c[0] == 'fit' and c[6][3:] == ('trade',)
     for step in range(max_steps):
         if prio is not None:
             prio = {n: W[p[0]] for n, p in state.place.items()}
@@ -453,6 +494,8 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
             f = state.place[c[1]][0]
             key = (c[0], c[1], c[2], c[3], c[4], c[6][1].name if c[0] in ('convert', 'fit') else
                    tuple((q[0], q[2], q[3], q[4]) for q in c[6]) if c[0] == 'pkg' else None, ev.lineup_id(state, f))
+            if trade(c) and key[:-1] in dead:
+                continue
             cands.append((c, kinds, price, f, key))
         at, cur = now(), ev.battle(state)
         while True:
@@ -461,6 +504,8 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
                 if key not in cache:            # valued once per line-up of its own fleet (the winner again below)
                     cache[key] = value(c, f)
                 g, wg, delta, _ = cache[key]
+                if trade(c) and (g if first else wg) <= 0:
+                    dead.add(key[:-1])
                 fav = weight[c[1]] if kinds == {'hull'} else 1.0      # the ranking steers hull level-ups only
                 if first:                       # by fleet (free fits first), then its own fleet's gain per price
                     if g <= 0 or any((cur[h] + delta[h] - ref[h]) / base[h] <= -SHIFT_TOL for h in ref if h < f):
