@@ -18,7 +18,7 @@
      "_note": "fleet armor +1.5% per level while the fleet has a cruiser (skill screen, Nov 7: 7.5% at 5, 9.0% at 6)"
     },
     "Beam Volley": {
-     "level": 8,
+     "level": 9,
      "per_level": {"damage": 0.006, "attack.beam": 0.006},
      "times_with": {"ships>=9": 1.5},
      "_note": "damage and beam attack +0.6% per level, x1.5 with 9 ships (skill screen, Nov 7: 3.0% at 5, 3.6% at 6)"
@@ -36,8 +36,8 @@
     "Rear": {"attack.beam": 0.02},
     "Flagship": {"attack": 0.04}
    },
-   "row_levels": {"Rear": 13, "Flagship": 17, "Main": 14, "Front": 13},
-   "memory": 53
+   "row_levels": {"Rear": 13, "Flagship": 19, "Main": 14, "Front": 13},
+   "memory": 2
   },
   "2": {
    "admiral": "Elena",
