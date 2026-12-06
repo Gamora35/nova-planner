@@ -34,17 +34,40 @@ def items_text(state, ship):
     return '; '.join(out) or '(no items)'
 
 
-def fleet_table(data, ev, state, f):
+def threat_line(ev):
+    """The opponents' fire by type (duel.threat_of), for plan.md; None without the replays."""
+    th = getattr(ev.replay, 'threat', None) if ev.replay else None
+    if not th:
+        return None
+    return ('Opponents\' fire by type: kinetic %.0f%%, laser %.0f%%, missile %.0f%% (the %d reports with a loadout, each '
+            'weighing the same; each of their fleets by the Strength Destroyed of ours the report credits it with (%d reports '
+            'have it, the others by its replay damage), each ship by its damage in the replay, each gun by its damage per '
+            'second). Toughness below: how much of that fire it takes to destroy the ship, through its shield, armor, '
+            'resistance of each type, evasion and HP (the fight\'s rules)' % (
+                th['mix']['kin'] * 100, th['mix']['beam'] * 100, th['mix']['mis'] * 100, th['reports'], th.get('real_kills', 0)))
+
+
+def fleet_table(data, ev, state, f, ref=None):
+    """The fleet's ships with their stats; with the replays also each one's toughness (duel.Planner.tough), and with
+    ref (the fleets now) its change against ref."""
     v, det = ev.fleet_value(state, f, detail=True)
     name, sim, r = det[0]
-    rows = ['| Position | Ship | Lv | HP | Shield | Armor | Res. kin/laser/missile | Evasion | DPS (own screen) | Lives | Share of damage |',
-            '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+    tough = ev.replay.tough if ev.replay and getattr(ev.replay, 'threat', None) else None
+    rows = ['| Position | Ship | Lv | HP | Shield | Armor | Res. kin/laser/missile | Evasion |%s DPS (own screen) | Lives | Share of damage |'
+            % (' Toughness%s |' % (' (vs now)' if ref else '') if tough else ''),
+            '| --- | --- | --- | --- | --- | --- | --- | --- |%s --- | --- | --- |' % (' --- |' if tough else '')]
     order = sorted(range(len(sim.names)), key=lambda i: (['Flagship', 'Front', 'Main', 'Rear'].index(pos_row(sim.pos[i])), sim.pos[i]))
     for i in order:
-        a = sim.asm[i]
-        rows.append('| %s | %s | %d | %s | %s | %s | %s | %s | %s | %.0f s | %.1f%% |' % (
-            sim.pos[i], sim.names[i], state.level[sim.names[i]], _k(sim.hpmax[i]), _k(sim.shdmax[i]), _k(a.Armor),
-            '/'.join('%.0f' % x for x in a.RES), _k(a.EVD), _k(a.dps), r['life'][i],
+        a, n = sim.asm[i], sim.names[i]
+        tc = ''
+        if tough:
+            x = tough(state, n)
+            y = tough(ref, n) if ref is not None else None
+            tc = ' %s%s |' % (('%.1fM' % (x / 1e6) if x >= 1e6 else _k(x)) if x else '-',
+                              ' (%+.0f%%)' % ((x / y - 1) * 100) if x and y else '')
+        rows.append('| %s | %s | %d | %s | %s | %s | %s | %s |%s %s | %.0f s | %.1f%% |' % (
+            sim.pos[i], n, state.level[n], _k(sim.hpmax[i]), _k(sim.shdmax[i]), _k(a.Armor),
+            '/'.join('%.0f' % x for x in a.RES), _k(a.EVD), tc, _k(a.dps), r['life'][i],
             r['ship_damage'][i] / r['damage'] * 100 if r['damage'] else 0))
     return rows
 
@@ -195,11 +218,13 @@ def plan_markdown(data, ev, search, start, end, title='Fleet plan', extra=None):
         L += ['## Problems in the data', ''] + ['- ' + x for x in pr] + ['']
     if extra:
         L += extra
-    L += ['## Fleets with this plan', '', 'Lives and share of damage are from the standard scenario.', '']
+    tl = threat_line(ev)
+    L += ['## Fleets with this plan', '', 'Lives and share of damage are from the standard scenario.' +
+          (' ' + tl + '; "vs now": against the same ship as data/ has it now.' if tl else ''), '']
     for f in search.fleets:
         adm = data.admirals[f]
         L += ['### Fleet %d · %s · %d/%d leadership' % (f, adm['admiral'], end.leadership(f), adm['leadership_cap']), '']
-        L += fleet_table(data, ev, end, f) + ['']
+        L += fleet_table(data, ev, end, f, ref=start) + ['']
         for n, p in sorted(end.fleet(f), key=lambda x: x[1]):
             L.append('- %s: %s' % (n, items_text(end, n)))
         L.append('')

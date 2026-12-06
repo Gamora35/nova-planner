@@ -9,7 +9,12 @@ Moves it tries:
   fleet so a benched one can take its place. Items travel with their hull; a hull arriving without items is filled
   from the spares.
 
-Every move must keep slot sizes, energy, leadership caps and the classes each admiral slot takes. With fleet_first (on
+Every move must keep slot sizes, energy, leadership caps and the classes each admiral slot takes. Tanks keep their
+defence (tanks_keep_defence, on unless false; the user, Dec 6): a ship in the front row holds at least as many
+defensive items of each section and size as it had at the start (defensive(): armor, engines, units without accuracy,
+defending wafers), so it trades defence for defence but never for fire control or a damage wafer. The replays' fights
+end too soon for a tank to die (Dec 6: Fleet 1 lost no ship in them, while Crescent died in 5 of the 8 reports and
+Hunter in 6), so the fight alone would sell a tank's defence for a little more damage. With fleet_first (on
 unless false in settings.json) the fleets count in order: a move is kept when the highest-ranked fleet it changes by
 0.01% or more gains, and a fleet gains at least its min_gain (min_gain_hull_move for hull moves), whatever the fleets
 below lose; so Fleet 1 takes the items and hulls that make it stronger from Fleets 2-5. "Changes" counts from each
@@ -45,12 +50,72 @@ as long as you let it. prune() undoes the changes that are worth little before a
 ends up its min_gain or more below the plan in all.
 """
 import random, time, zlib
-from .data import fleet_first, fleet_weights, top_change, recount
+from .data import fleet_first, fleet_weights, top_change, recount, SHIFT_TOL
 from .model import LRU
 
 EPS = 1e-12
 REPORT_EVERY = 300  # s: how often a climb that keeps moves sends its state so far (Search.report)
 LOSS_TOL = 1e-4     # protect_higher_fleets: a higher fleet losing less than 0.01% (the shared fight shifting) doesn't count
+TOUGH_GAIN = 0.002  # a move no fight counts is kept if it makes a tank this much tougher against the opponents' fire
+
+
+# ---------------------------------------------------------------- tanks keep their defence (tanks_keep_defence)
+DEF_WAFER = ('armor_pct', 'shd_pct', 'res_pct', 'hp_pct')     # a wafer's effects that defend (raised); dmg_taken*: lowered
+
+
+def defensive(t):
+    """An item that defends: armor and engines; a unit without accuracy (resistance, shield, HP, evasion, a reactor);
+    a wafer whose effect is armor, shield, resistance, HP or damage taken. Weapons, fire control (accuracy) and damage
+    wafers attack; a wafer with no fight effect (maintenance, command) is neither."""
+    if t.section in ('Armor', 'Engine'):
+        return True
+    if t.section == 'Units':
+        return 'acu' not in t.per_level and 'acu' not in t.fixed
+    if t.section == 'Wafer':
+        return any((k in DEF_WAFER and v > 0) or (k.startswith('dmg_taken') and v < 0) for k, v in t.effects.items())
+    return False
+
+
+def is_tank(state, ship):
+    p = state.place.get(ship)
+    return p is not None and p[1].startswith('Front')
+
+
+def tank_floor(start):
+    """{ship: {(section, size): its defensive items at the start}}: what a ship in the front row keeps at least."""
+    fl = {}
+    for n, uids in start.on.items():
+        if n == 'spare':
+            continue
+        for u in uids:
+            it = start.item(u)
+            if defensive(it.type):
+                k = fl.setdefault(n, {})
+                k[it.key] = k.get(it.key, 0) + 1
+    return fl
+
+
+def tank_short(state, ship, floor):
+    """[(section, size, short by)] where ship, in the front row, holds fewer defensive items than floor gives it."""
+    fl = floor.get(ship)
+    if not fl or not is_tank(state, ship):
+        return []
+    have = {}
+    for u in state.on[ship]:
+        it = state.item(u)
+        if defensive(it.type):
+            have[it.key] = have.get(it.key, 0) + 1
+    return [(k[0], k[1], n - have.get(k, 0)) for k, n in sorted(fl.items()) if have.get(k, 0) < n]
+
+
+def tank_breaks(data, start, state):
+    """['Crescent: 1 defensive Units M short', ...]: the tanks of state with less defence than at start (tanks_keep_defence;
+    [] with it off)."""
+    if not data.settings.get('tanks_keep_defence', True):
+        return []
+    fl = tank_floor(start)
+    return ['%s: %d defensive %s %s short' % (n, k, s, z) for n in sorted(state.place)
+            for s, z, k in tank_short(state, n, fl)]
 
 
 class Search:
@@ -66,6 +131,9 @@ class Search:
         self.own_rule = self.protect and st.get('protect_own_strength', True)
         self._own = LRU(40000)
         self.rares_last = st.get('rares_last', True)
+        self.tank_floor = tank_floor(start) if st.get('tanks_keep_defence', True) else {}
+        # tanks' toughness against what the opponents shoot (duel.threat_of): with the replays and tank_toughness
+        self.planner = ev.replay if st.get('tank_toughness', True) else None
         self.base = {f: max(ev.fleet_value(start, f), 1e-9) for f in self.fleets}
         self.rng = rng or random.Random(1)
         self.accepted = 0
@@ -208,7 +276,8 @@ class Search:
         return sum(1 for u in state.on[ship] if state.item(u).key == key) < self.data.ships[ship].slots[sec][z]
 
     def rare_violation(self, state, ship):
-        """True if ship holds a rare while a spare non-rare of that slot type would fit its energy."""
+        """True if ship holds a rare while a spare non-rare of that slot type would fit its energy (and keep a tank's
+        defence)."""
         if not self.rares_last or not self.in_fleet(state, ship):
             return False
         e = state.energy(ship)
@@ -222,9 +291,69 @@ class Search:
                 for v in uids:
                     x = state.item(v)
                     if x.key == it.key and not x.rare and x.type.rarity != 'reactor' and e - it.energy + x.energy >= 0 \
-                            and self.data.gun_ok(ship, x.type):
+                            and self.data.gun_ok(ship, x.type) and self.tank_change_ok(state, ship, u, v):
                         return True
         return False
+
+    def tank_violation(self, state, ship):
+        """ship sits in the front row with fewer defensive items of some section and size than it had at the start
+        (tanks_keep_defence): a tank trades defence only for defence, never for guns, fire control or a damage wafer."""
+        return bool(self.tank_floor) and bool(tank_short(state, ship, self.tank_floor))
+
+    def tank_change_ok(self, state, ship, out_u=None, in_v=None, adj=None):
+        """For picking candidates (bad() has the last word): taking out_u off ship and putting in_v on (either None)
+        doesn't leave a tank below its defence. adj: {key: change} from moves picked already for the same ship."""
+        fl = self.tank_floor.get(ship)
+        if not fl or not is_tank(state, ship):
+            return True
+        delta = {}
+        for x, sign in ((out_u, -1), (in_v, 1)):
+            if x is not None and defensive(state.item(x).type):
+                k = state.item(x).key
+                delta[k] = delta.get(k, 0) + sign
+        for k, dd in delta.items():
+            if dd >= 0 or not fl.get(k):
+                continue
+            have = sum(1 for w in state.on[ship] if state.item(w).key == k and defensive(state.item(w).type))
+            if have + (adj or {}).get(k, 0) + dd < fl[k]:
+                return False
+        return True
+
+    def bad(self, state, ship):
+        """ship breaks a fitting rule: rares last, or tanks keep their defence."""
+        return self.rare_violation(state, ship) or self.tank_violation(state, ship)
+
+    def _tanks_before(self, state, locs):
+        """{tank: its toughness} of the front-row ships among locs, before a move (_tougher)."""
+        if not self.planner:
+            return {}
+        out = {}
+        for l in locs:
+            if l != 'spare' and is_tank(state, l):
+                v = self.planner.tough(state, l)
+                if v:
+                    out[l] = v
+        return out
+
+    def _tougher(self, state, before, after, tb):
+        """tank_toughness: a move the fight turned down, but that costs no fleet anything that counts (none loses 0.01%
+        or more from what was last counted; a gain too small for min_gain is fine), makes a tank it touches TOUGH_GAIN
+        or more tougher against the opponents' fire (duel.Planner.threat: their mix of kinetic, laser and missile by
+        what their fleets really destroyed, accuracy and shield penetration) and no tank it touches less tough. The
+        replays end before tanks die, so the fight alone can't tell a resistance unit of the type they shoot from one
+        of a type the tank already has plenty of (the user, Dec 6). It never pays a tank's toughness with damage."""
+        if not tb:
+            return False
+        ref = state.ref or before
+        if any((after[f] - ref[f]) / self.base[f] <= -SHIFT_TOL for f in self.fleets):
+            return False
+        up = False
+        for n, v in tb.items():
+            w = self.planner.tough(state, n) if is_tank(state, n) else None
+            if w is None or w < v * (1 - 1e-9):
+                return False
+            up = up or w >= v * (1 + TOUGH_GAIN)
+        return up
 
     # ---------------------------------------------------------------- item moves
     def item_candidates(self, state):
@@ -272,13 +401,16 @@ class Search:
             fleets = {state.place[l][0] for l in touched if l in state.place}
             if not fleets:
                 return None
+            tb = self._tanks_before(state, touched)
             before = self.value(state)                         # every fleet: they share one fight
             state.swap_items(a, b)
-            ok = all(self.energy_ok(state, l) for l in touched) and not any(self.rare_violation(state, l) for l in touched)
+            ok = all(self.energy_ok(state, l) for l in touched) and not any(self.bad(state, l) for l in touched)
             wg = None
             if ok:
                 after = self.score(state)
                 wg = self._judge(before, after, fleets, state, free=self.spare_like(state, la) or self.spare_like(state, lb))
+                if wg is None and self._tougher(state, before, after, tb):
+                    wg = 0.0
             if wg is None or not apply:
                 state.swap_items(a, b)
             else:
@@ -291,13 +423,16 @@ class Search:
             if src == ship or not self.fits(state, ship, key):
                 return None
             fleets = {state.place[l][0] for l in (ship, src) if l in state.place}
+            tb = self._tanks_before(state, (ship, src))
             before = self.value(state)
             state.move_item(v, ship)
-            ok = self.energy_ok(state, ship) and not self.rare_violation(state, ship) and not (src in state.place and self.rare_violation(state, src))
+            ok = self.energy_ok(state, ship) and not self.bad(state, ship) and not (src in state.place and self.bad(state, src))
             wg = None
             if ok:
                 after = self.score(state)
                 wg = self._judge(before, after, fleets, state, free=self.spare_like(state, src))
+                if wg is None and self._tougher(state, before, after, tb):
+                    wg = 0.0
             if wg is None or not apply:
                 state.move_item(v, src)
             else:
@@ -398,17 +533,20 @@ class Search:
         moved = []
         f = state.place[ship][0]
         score = self._item_scores(state)
-        for key in sorted(state.free_slots(ship), key=lambda k: k[0] == 'Wafer'):
-            key = tuple(key)
+        slots = [tuple(k) for k in sorted(state.free_slots(ship), key=lambda k: k[0] == 'Wafer')]
+        for i, key in enumerate(slots):
             best = None
             seen = set()
+            short = dict(((s, z), n) for s, z, n in tank_short(state, ship, self.tank_floor)).get(key, 0)
+            must_defend = short > 0 and short >= slots[i:].count(key)   # a tank: the free slots left must hold defence
             for loc, uids in list(state.on.items()):
                 if not self.spare_like(state, loc) or loc == ship:
                     continue
                 for v in uids:
                     it = state.item(v)
                     sig = (it.type.name, state.ilvl[v])
-                    if it.key != key or sig in seen or not self.data.gun_ok(ship, it.type):
+                    if it.key != key or sig in seen or not self.data.gun_ok(ship, it.type) or \
+                            (must_defend and not defensive(it.type)):
                         continue
                     seen.add(sig)
                     state.move_item(v, ship)
@@ -428,7 +566,7 @@ class Search:
         rec = self._hull_apply(state, c)
         if rec is None:
             return None
-        if any(self.rare_violation(state, x) for f in rec[3] for x, _ in state.fleet(f)):
+        if any(self.bad(state, x) for f in rec[3] for x, _ in state.fleet(f)):
             self._undo_hull(state, rec); return None
         after = self.score(state)
         wg = self._judge(snap, after, rec[3], state, hull=True)
@@ -476,7 +614,8 @@ class Search:
         reactors = [(loc, v) for loc, v in spares if state.item(v).type.rarity == 'reactor']
         for loc, v in spares:
             x = state.item(v)
-            if x.key != it.key or x.rare or x.type.rarity == 'reactor' or not self.data.gun_ok(ship, x.type):
+            if x.key != it.key or x.rare or x.type.rarity == 'reactor' or not self.data.gun_ok(ship, x.type) \
+                    or not self.tank_change_ok(state, ship, u, v):
                 continue
             sig = (x.type.name, state.ilvl[v])
             if sig in seen:
@@ -541,7 +680,7 @@ class Search:
             if not self.data.ships[ship].ready:
                 continue
             for name, secs in self.REFIT_GROUPS:
-                used, moves = set(), []
+                used, moves, adj = set(), [], {}       # adj: the change in this ship's defensive items so far (tanks)
                 slots = [(u, state.item(u).key) for u in state.on[ship] if state.item(u).type.section in secs]
                 slots += [(None, tuple(k)) for k in state.free_slots(ship) if k[0] in secs]
                 for u, key in slots:
@@ -551,6 +690,10 @@ class Search:
                             break
                         if v in used or rank <= f or not self.data.gun_ok(ship, state.item(v).type):
                             continue
+                        if not self.tank_change_ok(state, ship, u, v, adj) or \
+                                not self.tank_change_ok(state, state.loc[v], v, u):
+                            continue                    # a tank (this ship or the donor) would give up defence
+                        adj[key] = adj.get(key, 0) + defensive(state.item(v).type) - (u is not None and defensive(state.item(u).type))
                         used.add(v)
                         moves.append(('swap', u, v, state.loc[v], ship) if u is not None else ('fill', ship, v, state.loc[v]))
                         break
@@ -588,6 +731,7 @@ class Search:
     def try_refit(self, state, moves, apply=True):
         """Apply a refit's moves (one ship's, or two ships' in one fleet) and judge them as one move. Returns
         (weighted gain or None, raw weighted change)."""
+        tb = self._tanks_before(state, {x for m in moves for x in ((m[4], m[3]) if m[0] == 'swap' else (m[1], m[3]))})
         before = self.value(state)
         r = self._refit_apply(state, moves)
         if r is None:
@@ -595,13 +739,15 @@ class Search:
         done, touched = r
         while done and not all(self.energy_ok(state, l) for l in touched):   # too much energy: drop the last moves
             self._refit_undo(state, [done.pop()])
-        if len(done) < 2 or any(self.rare_violation(state, l) for l in touched):
+        if len(done) < 2 or any(self.bad(state, l) for l in touched):
             self._refit_undo(state, done); return None, None
         after = self.score(state)
         fleets = {state.place[l][0] for l in touched if l in state.place}
         raw = sum(self.W[f] * (after[f] - before[f]) / self.base[f] for f in self.fleets)
         free = all(self.spare_like(state, m[3]) for m in moves)
         wg = self._judge(before, after, fleets, state, free=free)
+        if wg is None and self._tougher(state, before, after, tb):
+            wg = 0.0
         if wg is None or not apply:
             self._refit_undo(state, done)
         else:
@@ -708,7 +854,7 @@ class Search:
                 if la == lb:
                     continue
                 state.swap_items(c[1], c[2])
-                if all(self.energy_ok(state, l) for l in (la, lb) if l != 'spare') and not any(self.rare_violation(state, l) for l in (la, lb) if l != 'spare'):
+                if all(self.energy_ok(state, l) for l in (la, lb) if l != 'spare') and not any(self.bad(state, l) for l in (la, lb) if l != 'spare'):
                     done += 1
                 else:
                     state.swap_items(c[1], c[2])
@@ -718,7 +864,7 @@ class Search:
             for c in hc[:50]:
                 rec = self._hull_apply(state, c)
                 if rec:
-                    if any(self.rare_violation(state, x) for f in rec[3] for x, _ in state.fleet(f)):
+                    if any(self.bad(state, x) for f in rec[3] for x, _ in state.fleet(f)):
                         self._undo_hull(state, rec); continue
                     break
         return done
@@ -760,7 +906,7 @@ class Search:
                 if rec is None:
                     continue
                 if self._cheap(plan, self.score(state), hull=True) and \
-                        not any(self.rare_violation(state, x) for f in rec[3] for x, _ in state.fleet(f)):
+                        not any(self.bad(state, x) for f in rec[3] for x, _ in state.fleet(f)):
                     reverted = True
                 else:
                     self._undo_hull(state, rec)
@@ -779,7 +925,7 @@ class Search:
             state.swap_items(m[1], m[2])
         else:
             state.move_item(m[1], m[2])
-        ok = all(self.energy_ok(state, l) for l in locs if l != 'spare') and not any(self.rare_violation(state, l) for l in locs if l != 'spare')
+        ok = all(self.energy_ok(state, l) for l in locs if l != 'spare') and not any(self.bad(state, l) for l in locs if l != 'spare')
         if ok and self._cheap(plan, self.score(state)):
             return True
         if m[0] == 'swap':

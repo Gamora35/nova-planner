@@ -402,7 +402,27 @@ with the other fleets as they were at the start. The planner's opponent never we
 after the others and its score counts mostly how long Fleets 2-5 last. Without the rule, the Nov 19 plan took armor from
 Fleet 1's tanks for Fleets 2-3: Fleet 1 +1.39%, made of its own ships −1.62% and Fleets 2-5 soaking fire +2.97%. A spare going in (into an empty slot or for a fitted item)
 needs no `min_gain`: it is one action and no other ship gives anything up. Rares last: a rare stays fitted only if no spare epic or
-legendary of that section and size exists, or energy is short even with a spare reactor in place of a unit. Blueprint
+legendary of that section and size exists, or energy is short even with a spare reactor in place of a unit. Tanks keep
+their defence (`tanks_keep_defence`, on unless false; Dec 6): a ship in the front row holds at least as many defensive
+items of each section and size as it has now, so a tank trades defence only for other defence (a better plate, another
+resistance unit), never for fire control or a damage wafer. Defensive: armor, engines, units without accuracy
+(resistance, shield, HP, evasion, reactors) and wafers that raise armor, shield or resistance or lower damage taken.
+The replays end too soon for a tank to die (Fleet 1 lost no ship in them, while Crescent died in 5 of the 8 reports and
+Hunter in 6), so the fight alone sold tank defence for a little damage: the Dec 6 plan put Lupus FC 10 on Crescent for
+Styx AKS 10, worth +0.16% to Fleet 1. optimize doesn't go on from an out/plan.json that breaks the rule.
+
+Tanks' toughness (`tank_toughness`, on unless false; needs the replays): how much of the opponents' fire it takes to
+destroy a ship, through its shield, armor, resistance of each type, evasion and HP, by the fight's own rules
+(duel.toughness). The fire is what the opponents of the reports with a loadout really dealt, each report weighing the
+same: each of their fleets by the Strength Destroyed of ours the report credits it with (a weak fleet full of missiles
+that falls in 10 s hardly counts; the replay's damage where a report lacks it), each ship of a fleet by its damage in
+the replay, each gun by its damage per second with its attack bonuses (Planner.threat; worked out again at every run,
+so each new report counts). Dec 6, 8 reports: laser 58%, kinetic 21%, missile 21% (their main fleets carry GRG lasers;
+KOCMOHAXT alone is 89% missile); by guns alone, without what each fleet really did, it looked like kinetic 43%. A move
+the fight turns down is still kept if no fleet loses 0.01% or more, it makes a tank it touches at least 0.2% tougher
+and no tank it touches less tough: the replays end before tanks die, so the fight alone can't tell a resistance unit of
+the type they shoot from a second one of a type the tank has plenty of. It never pays a tank's toughness with damage.
+plan.md gives the mix and each ship's toughness, with its change against now. Blueprint
 items (`"blueprint": true` in item_catalog.json, the rares you can make any number of) are in the spares in as many
 copies as you hold rares of that slot type plus `blueprint_copies` (settings.json, 6): the search fits one wherever it
 is the best rare, and plan.md lists the copies to make under "Blueprint items to make" (and says when it used them all,

@@ -7,7 +7,7 @@ sys.path.insert(0, HERE)
 from nsalib.data import Data, DataError, read_json, write_json, write_text, item_label, RESEARCH_STATS, Research, weights_text
 from nsalib.state import State
 from nsalib.model import our_strength, Evaluator
-from nsalib.search import Search, explore_worker, load_dump, dump, FillJudge
+from nsalib.search import Search, explore_worker, load_dump, dump, FillJudge, tank_breaks
 from nsalib import report, upgrades, calibrate, admirals as admiral_plan, research_order
 from nsalib import readouts as RO
 from nsalib import names, vcs, duel
@@ -1128,6 +1128,9 @@ def resume_plan(d, start, out):
         return None, 'out/plan.json can\'t be read (%s)' % e
     if st.problems():
         return None, 'out/plan.json doesn\'t fit the data now (%s)' % st.problems()[0]
+    short = tank_breaks(d, start, st)
+    if short:
+        return None, 'out/plan.json takes defence off tanks (%s; tanks_keep_defence)' % short[0]
     st.md = doc.get('md', True)                 # plan.md shows these fleets (False: optimize was stopped before writing it)
     st.filled = doc.get('filled', False)        # the pool fill has run on them
     return st, None

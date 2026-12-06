@@ -75,6 +75,62 @@ def hit_chance(acc, evd, r):
     return b - b * gap / (r['hit_low'] + gap)
 
 
+# ------------------------------------------------------------------------------------------------ what they shoot
+TYPE_I = {'kin': 0, 'beam': 1, 'mis': 2}
+
+
+def threat_of(guns, reports):
+    """What the opponents shoot, as toughness() takes it: {'guns': [(share of all fire, type index kin/beam/mis,
+    accuracy, shield penetration)], 'mix': {type: share}, 'reports': n}. guns: (weight, type index, accuracy, shield
+    penetration) of every gun, weighted as Planner.threat does; alike guns are merged, for speed."""
+    groups = {}
+    for w, ti, acu, sp in guns:
+        k = (ti, round(acu / 25.0) * 25.0, round(sp, 2))
+        groups[k] = groups.get(k, 0.0) + w
+    n = sum(groups.values()) or 1.0
+    out = [(w / n, ti, acu, sp) for (ti, acu, sp), w in sorted(groups.items()) if w > 0]
+    return {'guns': out, 'mix': {t: sum(g[0] for g in out if g[1] == i) for t, i in TYPE_I.items()}, 'reports': reports}
+
+
+def toughness(th, hp, shd, armor, res, evd, r, k_hull=1.0, k_shd=1.0):
+    """The opponents' fire (th: threat_of, at its mix of types, accuracies and shield penetration) it takes, before
+    any reduction, to destroy a ship: what the fight's rules (pair()) let through of it to the shield and the hull,
+    its shield first. k_hull, k_shd: damage taken multipliers."""
+    t = r.get('true_dmg', 0.0)
+    shield = hull_up = hull_down = 0.0
+    for w, ti, acu, sp in th['guns']:
+        h = w * hit_chance(acu, evd, r)
+        x = res[ti]
+        lh = (t + (1 - t) * (1 - armor / (r['armor_k'] + armor)) * (1 - x / (r['res_hull_k'] + x))) * k_hull
+        ls = (t + (1 - t) * (1 - x / (r['res_shd_k'] + x))) * k_shd
+        shield += h * (1 - sp) * ls; hull_up += h * sp * lh; hull_down += h * lh
+    if hull_down <= 0:
+        return float('inf')
+    t1 = shd / shield if shield > 0 else 0.0
+    if hull_up * t1 >= hp:
+        return hp / hull_up
+    return t1 + (hp - hull_up * t1) / hull_down
+
+
+def ship_toughness(sim, i, th, r):
+    """toughness() of ship i of our compiled fleet sim, with its effects at the start of a fight (armor, resistance,
+    evasion and damage taken from skills, wafers and the admiral), as the fight's _defence has them."""
+    n = len(sim.names)
+    t0, sim.t = sim.t, 0.0
+    try:
+        x = sim._sums(i, [True] * n, [True] * n, sim._counts([True] * n))
+    finally:
+        sim.t = t0
+    a = sim.asm[i]
+    rp = x.get('res_pct', 0.0)
+    R = tuple(a.RES[j] + a.RESb[j] * rp for j in range(3))
+    armor = a.Armor + a.ARb * x.get('armor_pct', 0.0) + reflective(x, R)
+    evd = (a.EVD + x.get('evd', 0.0)) * (1 + x.get('evd_pct', 0.0) + x.get('evd_pct_per_level', 0.0) * a.level)
+    k = 1 + x.get('dmg_taken', 0.0)
+    return toughness(th, sim.hpmax[i], sim.shdmax[i], armor, R, evd, r, k * (1 + x.get('dmg_taken_hp', 0.0)),
+                     k * (1 + x.get('dmg_taken_shd', 0.0)))
+
+
 # ------------------------------------------------------------------------------------------------ the opponent rebuilt
 def templates(data):
     """hull -> the ships.json row its ships are copied from (the one listing the most enhancements)."""
@@ -615,6 +671,8 @@ class Planner:
         self.quick_calls = 0
         self.opps = [self._opponent(r['name'], data.loadouts[r['name']]) for r in reps]
         self.median = self._opponent('median', median_doc([data.loadouts[r['name']] for r in reps]))
+        self._threat = None                                 # what they shoot (threat), for tough()
+        self.tough_c = LRU(50000)
         self.names = [r['name'] for r in reps]
         p = rules_path(data)
         self.fitted = read_json(p).get('fitted', '?') if os.path.exists(p) else 'never: the game mechanics tab\'s rules'
@@ -627,9 +685,71 @@ class Planner:
         return name, sims, power, order
 
     def clear(self):
-        for c in (self.memo, self.cache, self.full, self.quick_v, self.own):
+        for c in (self.memo, self.cache, self.full, self.quick_v, self.own, self.tough_c):
             c.clear()
         self.anchor_v = None
+
+    @property
+    def threat(self):
+        """threat_of the opponents of the reports with a loadout (the user, Dec 6: protect against what they shoot, and
+        count a fleet by what it really did, not by its guns alone: a weak fleet full of missiles that falls in 10 s
+        hardly matters). Each report weighs the same. Within one, each of its fleets by the Strength Destroyed of ours
+        the report credits it with (opponent_detail kills; where the report lacks them, by its damage in the replay),
+        each ship of a fleet by its damage in the replay against our fleets as data/ has them (one that falls early
+        counts less), and each gun of a ship by its damage per second with the ship's attack bonuses. Worked out once a
+        run, so each new report with a loadout counts at the next."""
+        if self._threat is None:
+            from .state import State
+            st, ev = State(self.data), self.ev
+            fl = ev.fleets_in(0)
+            reps = {r['name']: r for r in with_loadout(self.data)}
+            guns = []
+            for name, sims, power, order in self.opps:
+                ours = {f: ev.sim(st, 0, f) for f in fl}
+                theirs = {g: sims[g] for g in order[:len(fl)]}
+                pw = {n: power[n] for g in theirs for n in theirs[g].names}
+                res = Duel(ours, theirs, pw, self.r, memo=self.memo, cache=self.cache, kills=False).run()
+                dealt = {g: list(theirs[g].dealt) for g in theirs}       # read now: the next fight resets them
+                det = (reps.get(name) or {}).get('opponent_detail') or {}
+                kills = {100 + int(k): v.get('kills') for k, v in det.items() if isinstance(v, dict)}
+                real = bool(kills) and all(kills.get(g) is not None for g in theirs) and sum(kills.get(g, 0) for g in theirs) > 0
+                fw = {g: (kills[g] if real else res['theirs'][g - 100]['damage']) for g in theirs}
+                tot = sum(fw.values()) or 1.0
+                for g, sim in theirs.items():
+                    if fw[g] <= 0:
+                        continue
+                    ds = sum(dealt[g])
+                    for i, a in enumerate(sim.asm):
+                        att = a.att or {}
+                        gl = [(raw * (1 + att.get('', 0.0) + att.get(ty, 0.0)), TYPE_I[ty], a.ACU + acu, sp)
+                              for raw, atk, acu, sp, ty, z in a.guns if ty in TYPE_I]
+                        gs = sum(x[0] for x in gl)
+                        if gs <= 0:
+                            continue
+                        sw = dealt[g][i] / ds if ds > 0 else gs / max(1e-9, sum(sum(x[0] for x in a2.guns) for a2 in sim.asm))
+                        for w, ti, acu, sp in gl:
+                            guns.append((fw[g] / tot * sw * w / gs / len(self.opps), ti, acu, sp))
+            self._threat = threat_of(guns, len(self.opps))
+            self._threat['real_kills'] = sum(1 for r in reps.values() if all(
+                isinstance(v, dict) and v.get('kills') is not None for v in (r.get('opponent_detail') or {}).values())
+                and r.get('opponent_detail'))
+        return self._threat
+
+    def tough(self, state, ship):
+        """ship_toughness of a fielded ship of state against the opponents' fire (self.threat), or None (benched, not
+        ready). Remembered by its fleet's line-up."""
+        p = state.place.get(ship)
+        if p is None or not self.data.ships[ship].ready:
+            return None
+        lid = self.ev.lineup_id(state, p[0])
+        key = (p[0], lid, ship)
+        v = self.tough_c.get(key)
+        if v is None:
+            sim = self.ev.sim(state, 0, p[0], lid)
+            if ship not in sim.names:
+                return None
+            v = self.tough_c[key] = ship_toughness(sim, sim.names.index(ship), self.threat, self.r)
+        return v
 
     def fight(self, sims_of, opps, detail=False):
         """{fleet: value} against opps; with detail also [(scenario vs opponent, {fleet: (FleetSim, result)}, info)]."""
