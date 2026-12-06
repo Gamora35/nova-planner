@@ -1,33 +1,103 @@
 {
  "_note": "The list in admiral_upgrades.md, for \"python nsa.py apply-admirals\": applied marks the lines already written into data/admirals.json.",
- "made": "2026-11-27 21:41",
- "budgets": {"1": 0, "3": 0, "5": 95},
+ "made": "2026-12-06 17:24",
+ "budgets": {"1": 377, "2": 100, "3": 354, "5": 125},
  "lines": [
   {
    "n": 1,
-   "fleet": 5,
-   "admiral": "Sergeyev",
-   "kind": "skill",
-   "name": "Steady Output",
-   "from": 3,
-   "to": 4,
-   "cost": {"memory": 70, "nerve": 70, "coins": 10600},
-   "gain": 0.007750307,
-   "memory_left": 25,
-   "applied": "2026-12-04 21:15"
+   "fleet": 1,
+   "admiral": "Jane",
+   "kind": "row",
+   "name": "Flagship",
+   "from": 17,
+   "to": 18,
+   "cost": {"memory": 70, "config": 95, "rc": 45000},
+   "gain": 0.002622078,
+   "memory_left": 307
   },
   {
    "n": 2,
-   "fleet": 5,
-   "admiral": "Sergeyev",
+   "fleet": 1,
+   "admiral": "Jane",
+   "kind": "skill",
+   "name": "Beam Volley",
+   "from": 8,
+   "to": 9,
+   "cost": {"memory": 230, "nerve": 230, "coins": 68600},
+   "gain": 0.020666206,
+   "memory_left": 77
+  },
+  {
+   "n": 3,
+   "fleet": 1,
+   "admiral": "Jane",
    "kind": "row",
    "name": "Flagship",
-   "from": 7,
-   "to": 8,
-   "cost": {"memory": 20, "config": 45, "rc": 3750},
-   "gain": 0.000660324,
-   "memory_left": 5,
-   "applied": "2026-12-04 21:15"
+   "from": 18,
+   "to": 19,
+   "cost": {"memory": 75, "config": 100, "rc": 50000},
+   "gain": 0.004560391,
+   "memory_left": 2
+  },
+  {
+   "n": 4,
+   "fleet": 2,
+   "admiral": "Elena",
+   "kind": "skill",
+   "name": "Precision: Frigate",
+   "from": 3,
+   "to": 4,
+   "cost": {"memory": 70, "nerve": 70, "coins": 10600},
+   "gain": 0.004671751,
+   "memory_left": 30
+  },
+  {
+   "n": 5,
+   "fleet": 3,
+   "admiral": "Morpheus",
+   "kind": "skill",
+   "name": "Kinetic Volley",
+   "from": 5,
+   "to": 6,
+   "cost": {"memory": 140, "nerve": 140, "coins": 22400},
+   "gain": 0.007193648,
+   "memory_left": 214
+  },
+  {
+   "n": 6,
+   "fleet": 3,
+   "admiral": "Morpheus",
+   "kind": "row",
+   "name": "Front",
+   "from": 11,
+   "to": 12,
+   "cost": {"memory": 120, "config": 195, "rc": 48750},
+   "gain": 0.011975209,
+   "memory_left": 94
+  },
+  {
+   "n": 7,
+   "fleet": 3,
+   "admiral": "Morpheus",
+   "kind": "row",
+   "name": "Flagship",
+   "from": 11,
+   "to": 13,
+   "cost": {"memory": 85, "config": 135, "rc": 36250},
+   "gain": 0.00145762,
+   "memory_left": 9
+  },
+  {
+   "n": 8,
+   "fleet": 5,
+   "admiral": "Sergeyev",
+   "kind": "skill",
+   "name": "Shield Destruction",
+   "from": 4,
+   "to": 5,
+   "cost": {"memory": 110, "nerve": 110, "coins": 15400},
+   "gain": 0.017572391,
+   "memory_left": 15
   }
  ]
 }
