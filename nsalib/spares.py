@@ -123,62 +123,86 @@ def _box(t, what):
     return c - 130, int(t['y'] - HEAD_DY - 24), 200, 48
 
 
-def read_boxes(frames, workers=8, log=print):
-    """Each tile's count and size-and-level line read again, enlarged (tools/boxes), into its 'counts' and 'heads'.
-    `frames`: [(file, tiles)]. The readings are kept in .nsa_shot/ next to each screenshot, as tools/shot's are."""
-    jobs = []
-    for f, ts in frames:
-        cp = _box_cache(f)
-        try:
-            with open(cp, encoding='utf-8') as fh:
-                cache = json.load(fh)
-        except (OSError, ValueError):
-            cache = {}
-        for t in ts:
-            for what, k, mode in BOX_READS:
-                spec = '\t'.join(str(v) for v in (f,) + _box(t, what) + (k, mode))
-                jobs.append((f, t, what, spec, cache.get(spec)))
-    todo = [j for j in jobs if j[4] is None]
+def _boxes(specs, workers=8, log=print, what='item counts and levels enlarged'):
+    """{spec: what tools/boxes read}, for spec lines ("file\tx\ty\tw\th\tk\tmode"): from the cache in .nsa_shot/ next
+    to each screenshot, else read and kept there."""
+    caches, todo = {}, []
+    for spec in dict.fromkeys(specs):
+        f = spec.split('\t', 1)[0]
+        if f not in caches:
+            try:
+                with open(_box_cache(f), encoding='utf-8') as fh:
+                    caches[f] = json.load(fh)
+            except (OSError, ValueError):
+                caches[f] = {}
+        if spec not in caches[f]:
+            todo.append(spec)
     if todo:
         exe = screens.tool(BOXES)
-        log('Reading %d item counts and levels enlarged ...' % len(todo))
+        log('Reading %d %s ...' % (len(todo), what))
         chunks = [todo[i::workers] for i in range(workers) if todo[i::workers]]
 
         def run(chunk):
-            r = subprocess.run([exe], input=''.join(j[3] + '\n' for j in chunk), capture_output=True, text=True)
+            r = subprocess.run([exe], input=''.join(j + '\n' for j in chunk), capture_output=True, text=True)
             got = {}
             for line in r.stdout.splitlines():
                 n, _, txt = line.partition('\t')
-                got[chunk[int(n) - 1][3]] = txt
+                got[chunk[int(n) - 1]] = txt
             return got
 
         with concurrent.futures.ThreadPoolExecutor(len(chunks)) as ex:
             got = {}
             for g in ex.map(run, chunks):
                 got.update(g)
-        by_file = defaultdict(dict)
-        for i, j in enumerate(jobs):
-            if j[4] is None:
-                jobs[i] = j[:4] + (got.get(j[3], ''),)
-                by_file[j[0]][j[3]] = jobs[i][4]
-        for f, new in by_file.items():
+        changed = set()
+        for spec in todo:
+            f = spec.split('\t', 1)[0]
+            caches[f][spec] = got.get(spec, '')
+            changed.add(f)
+        for f in changed:
             cp = _box_cache(f)
-            try:
-                with open(cp, encoding='utf-8') as fh:
-                    cache = json.load(fh)
-            except (OSError, ValueError):
-                cache = {}
-            cache.update(new)
             os.makedirs(os.path.dirname(cp), exist_ok=True)
             with open(cp, 'w', encoding='utf-8') as fh:
-                json.dump(cache, fh, ensure_ascii=False)
-    for f, t, what, spec, txt in jobs:
+                json.dump(caches[f], fh, ensure_ascii=False)
+    return {spec: caches[spec.split('\t', 1)[0]].get(spec, '') for spec in specs}
+
+
+def read_boxes(frames, workers=8, log=print):
+    """Each tile's count and size-and-level line read again, enlarged (tools/boxes), into its 'counts' and 'heads'.
+    `frames`: [(file, tiles)]. The readings are kept in .nsa_shot/ next to each screenshot, as tools/shot's are."""
+    jobs = []
+    for f, ts in frames:
+        for t in ts:
+            for what, k, mode in BOX_READS:
+                jobs.append((t, what, '\t'.join(str(v) for v in (f,) + _box(t, what) + (k, mode))))
+    got = _boxes([j[2] for j in jobs], workers, log)
+    for t, what, spec in jobs:
+        txt = got[spec]
         if what == 'count':
             d = [w for w in re.split(r'[|\s]+', txt or '') if re.fullmatch(r'\d{1,5}', w)]
             if len(d) == 1:
                 t['counts'].append(int(d[0]))
         elif txt:
             t['heads'].append(txt.replace(' | ', ' '))
+
+
+# the item list's filter: a box left of each label, its centre lit when ticked (reference pixels: the centres' x, and y)
+FILTERS = {'All': 418, 'Installed': 547, 'Not Installed': 754}
+FILTER_Y = 389
+TICK = 80                               # a ticked box's centre is about 150 bright, an empty one about 20
+
+
+def filters(readings, workers=8, log=print):
+    """{file: the filter ticked}, for the frames where Not Installed's box is empty and another one ticked ('All' or
+    'Installed'): those show the items on ships too."""
+    specs = {(f, lab): '\t'.join(str(v) for v in (f, x - 7, FILTER_Y - 7, 14, 14, 1, 'light'))
+             for f, _ in readings for lab, x in FILTERS.items()}
+    got = _boxes(list(specs.values()), workers, log, 'item list filters')
+    lit = defaultdict(dict)
+    for (f, lab), spec in specs.items():
+        lit[f][lab] = int(got[spec]) >= TICK if re.fullmatch(r'\d+', got[spec] or '') else None
+    return {f: on[0] for f, b in lit.items() if b['Not Installed'] is False
+            for on in [[lab for lab in ('All', 'Installed') if b[lab]]] if on}
 
 
 def _box_cache(f):
@@ -462,6 +486,19 @@ def _words(fx):
     return ', '.join(out)
 
 
+def _span(files):
+    """'0004-0009, 0012': the frames' numbers, runs joined."""
+    ns = [_short(f) for f in files]
+    out, i = [], 0
+    while i < len(ns):
+        j = i
+        while j + 1 < len(ns) and ns[j + 1].isdigit() and ns[j].isdigit() and int(ns[j + 1]) == int(ns[j]) + 1:
+            j += 1
+        out.append(ns[i] if j == i else '%s-%s' % (ns[i], ns[j]))
+        i = j + 1
+    return ', '.join(out)
+
+
 def _short(f):
     return os.path.splitext(os.path.basename(f))[0]
 
@@ -506,6 +543,12 @@ def read_spares(readings, catalog, growth, source, log=print):
         k = match(t['name'], fs)
         return k if k and (t['size'] is None or size_of.get(k) == t['size']) else None
     seen, skipped, notes, framed = set(), [], [], []
+    shown = filters(readings, log=log)
+    off = [f for f, _ in readings if f in shown]
+    if off:
+        notes.append('frames %s show the list with %s ticked, not Not Installed (items on ships too): left out'
+                     % (_span(off), ' or '.join(sorted(set(shown.values())))))
+        readings = [(f, r) for f, r in readings if f not in set(off)]
     for f, r in readings:
         if 'Wafer Storage' in screens.text(r):
             seen.add('Wafer')
@@ -570,6 +613,9 @@ def read_spares(readings, catalog, growth, source, log=print):
         hit = by_name.get(name.split()[0].lower())
         if hit and hit[1] == sec:
             key, entry, why = new_item(hit[2], sec, catalog, growth, '%s, frame %s' % (source, _short(hit[3])))
+            if entry and key in catalog:                     # a known item's name misread ("Janus Legendary"): its
+                once.append('%s (frame %s)' % (name, ', '.join(sorted(fr))))   # tiles count from the other frames
+                continue
             if entry:
                 new[key] = entry
                 items[(sec, key, lv)], other, guess = _count(u['counts'])

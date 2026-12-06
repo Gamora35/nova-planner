@@ -775,7 +775,11 @@ then goes into the loadout as res_mis, which the replays use for missile fire; w
 
 **Reading the spare items** (`python3 nsa.py capture-spares`, then `python3 nsa.py import-spares photos/spares-<date>/`,
 nsalib/spares.py and tools/boxes.swift): record the item list with Not Installed ticked and go through each tab
-(Engine, Weapons, Armor, Units, Wafer), scrolling slowly. Filters are fine (Legendary, Epic, one size at a time). The
+(Engine, Weapons, Armor, Units, Wafer), scrolling slowly. Filters are fine (Legendary, Epic, one size at a time). A
+frame with All or Installed ticked instead shows the items on ships too: tools/boxes measures the three boxes'
+centres, and such frames are left out and named (Dec 6: frames 4-9 had All ticked and gave eight fitted engines,
+Feininger PE 17 x2 among them, as spares). An unknown name whose detail panel is a catalog item ("Janus Legendary", the
+quality filter's word read into the tile's name) is a misreading, not a new item. The
 list shows each kind of item once, as a tile: its size and level, how many, its name. Identical items stack into one
 tile, so a tile seen in any frame is the whole count of that item at that level, and where the list was scrolled
 doesn't matter. Each tile's count is read again enlarged four times and its level line twice (tools/boxes): the

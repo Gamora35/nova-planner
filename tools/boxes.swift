@@ -7,7 +7,7 @@ import ImageIO
 // build: swiftc -O tools/boxes.swift -o tools/boxes
 // usage: tools/boxes < spec    (spec lines, tab-separated: file x y w h k mode: a box in the reference pixels of a
 //        2360x1640 screen, as tools/shot gives them, read k times larger; mode "plain", or "binary" for white text made
-//        black on white)
+//        black on white; or "light": no reading, the box's mean brightness 0-255, as for a ticked checkbox)
 // prints per spec line: its number, a tab, the text read (lines joined by " | ")
 
 let RW = 2360.0, RH = 1640.0
@@ -46,6 +46,18 @@ func read(_ img: CGImage) -> String {
     return obs.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " | ")
 }
 
+// the box's mean brightness (the mean of r, g and b), 0-255
+func light(_ img: CGImage) -> Int {
+    let w = img.width, h = img.height
+    var buf = [UInt8](repeating: 0, count: w * h * 4)
+    let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+    var sum = 0
+    for i in 0..<(w * h) { sum += Int(buf[i * 4]) + Int(buf[i * 4 + 1]) + Int(buf[i * 4 + 2]) }
+    return w * h > 0 ? sum / (3 * w * h) : 0
+}
+
 var cache: [String: CGImage] = [:]
 var n = 0
 while let line = readLine() {
@@ -59,6 +71,11 @@ while let line = readLine() {
     let ox = (Double(img.width) - RW * sc) / 2, oy = (Double(img.height) - RH * sc) / 2
     let r = CGRect(x: (x * sc + ox).rounded(), y: (y * sc + oy).rounded(), width: (bw * sc).rounded(), height: (bh * sc).rounded())
     guard let c = img.cropping(to: r) else { print("\(n)\t"); continue }
+    if p[6] == "light" {
+        print("\(n)\t\(light(c))")
+        fflush(stdout)
+        continue
+    }
     print("\(n)\t" + read(drawn(c, k, binary: p[6] == "binary")))
     fflush(stdout)
 }
