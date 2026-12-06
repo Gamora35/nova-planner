@@ -4988,5 +4988,15 @@
   "effects": {"shd_pct": 0.22},
   "overload": {"dmg_taken": 0.13},
   "_note": "shield +22%; overload: damage taken +13% (photos/spares-2026-12-03-1213/10fps, Dec 3)"
+ },
+ "Republic Focused Shield Break I [shield -25%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"damage_vs.shielded.beam": 0.15},
+  "overload": {"shd_pct": -0.25},
+  "_note": "laser damage +15% to ships with a shield; overload: shield -25% (photos/spares-2026-12-06-1655, Dec 6)"
  }
 }
