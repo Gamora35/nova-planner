@@ -3,7 +3,7 @@
  "date": "2026-12-10",
  "opponent": "(USSx)DKING",
  "opponent_strength": 27750000.0,
- "opponent_fleets": 14,
+ "opponent_fleets": 5,
  "our_strength": 26609243.0,
  "result": "defeat",
  "duration_s": 114,
@@ -78,30 +78,29 @@
  "opponent_detail": {
   "1": {
    "kills": 25920000.0,
+   "ships": "Yz (Flagship), Antu'valu, Dzta'madr, Max, Hunter (Front), Argo, Mechanical (Main), Athena, Athena (Rear)",
+   "lost": "none"
+  },
+  "2": {
+   "kills": 223000.0,
    "ships": "Shadow Nox (Flagship), Antu'valu, Musca Borealis, Dzta'madr (Front), Apollo-Indus, Kthaw'keth (Main), Argo, Krang, Caelum (Rear)",
    "lost": "all 9"
   },
-  "2": {"kills": 223000.0, "ships": "", "lost": "all 0"},
-  "3": {"kills": 223000.0, "ships": "", "lost": "all 0"},
-  "4": {"kills": 412000.0, "ships": "", "lost": "all 0"},
-  "5": {"kills": 223000.0, "ships": "", "lost": "all 0"},
-  "6": {"kills": 223000.0, "ships": "", "lost": "all 0"},
-  "7": {
+  "3": {
    "kills": 412000.0,
+   "ships": "Dogoda (Flagship), Tigris, Krang, Kaunuzoth (Front), Sceptrum, Honor (Main), Ophion, Dygra, Tigris (Rear)",
+   "lost": "all 9"
+  },
+  "4": {
+   "kills": 28500.0,
    "ships": "Pacificator (Flagship), Dygra, Lam, Gloon (Front), Lura, Vida, Ophion, Vida (Main), Vida (Rear)",
    "lost": "all 9"
   },
-  "8": {
+  "5": {
    "kills": 16710.0,
    "ships": "Byagoona (Flagship), Krang, Tigris, Lam, Vida (Front), Demeter, Kaunuzoth, Kaunuzoth (Main)",
    "lost": "all 8"
-  },
-  "9": {"kills": 28500.0, "ships": "", "lost": "all 0"},
-  "10": {"kills": 16710.0, "ships": "", "lost": "all 0"},
-  "11": {"kills": 16710.0, "ships": "", "lost": "all 0"},
-  "12": {"kills": 28500.0, "ships": "Pacificator (Flagship)", "lost": "all 1"},
-  "13": {"kills": 223000.0, "ships": "Shadow Nox (Flagship), Antu'valu, Musca Borealis, Dzta'madr (Front)", "lost": "all 4"},
-  "14": {"kills": 223000.0, "ships": "Shadow Nox (Flagship), Antu'valu, Musca Borealis, Dzta'madr (Front)", "lost": "all 4"}
+  }
  },
  "setup": {
   "_note": "The line-up this fight was fought with (enhancements: the ones switched on; admirals: the row and skill levels); calibrate simulates the report with it.",
