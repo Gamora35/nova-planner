@@ -733,8 +733,13 @@ and ships, and per opponent fleet its kills ("Strength Destroyed"), ships, rows 
 Smart Analysis, View More, Fleet Data, per fleet and ship of ours its damage ("Damage Dealt") and life ("Time of
 Survival"); from the Battle Report the round log, data/fights/rounds/<same>.txt, each fleet hit of a round once. Each
 of those screens is a list that scrolls, and a frame shows a stretch of it: the stretches are put together where they
-overlap (Smart Analysis sorts its fleets by the column chosen: they go by their names there), and the checks go to
-out/import.md: a ship without its damage or life, a side whose lists have fewer ships than it counts (a list cut at
+overlap (Smart Analysis sorts its fleets by the column chosen: they go by their names there). A stretch whose fleet
+line is scrolled out of view goes to the fleet whose ships, as the other column lists them, it holds (and a fleet whose
+line no frame shows gets the longest life of its ships); a frame the result screen shows through, on the way back to
+it, is left out (its rows are a mix of both screens); a value one frame misreads is the one the others agree on. A
+sparring ("Sparring Completed": no "Victory" or "Lose") is lost by the side left with no ships. Dec 10 (llicariusil):
+the reader had Fleet 1's lives, whose line stayed scrolled away, and Fleet 5's, mixed with the result screen, as
+not read, and the fight 102 s long for 150; now it reads them all. The checks go to out/import.md: a ship without its damage or life, a side whose lists have fewer ships than it counts (a list cut at
 the bottom), a round log shorter than the fight. The new report gets the line-up as it is then (its setup: fought with
 it). Then the opponent's loadout (below), sorted by that report. Nov 30: a capture of 404 screens became the report
 (each fleet's ship damage adding up to its total, its longest life its own) and the 45 ships of the loadout in two

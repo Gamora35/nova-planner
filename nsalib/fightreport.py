@@ -4,8 +4,9 @@ as data/fights/<date>_<opponent>.json and data/fights/rounds/<same>.txt.
 The readings come from tools/shot (nsalib/screens.py). Each screen kind is a list that scrolls, and a frame shows a
 stretch of it, so the stretches are put together: a fleet's line ("Fleet 2  Strength Destroyed: 1,57M"), then its
 ships ("Troy(Main)  1 / 1 [0]"); a frame's ships above its first fleet line belong to the fleet before it.
-  - Result screen ("Victory" / "Lose"): per side its name, strength, ships left, strength destroyed and lost; per
-    fleet the strength it destroyed and, opened, its ships with their rows and whether they were left.
+  - Result screen ("Victory" / "Lose"; a sparring's "Sparring Completed" says neither: the side with no ships left
+    lost): per side its name, strength, ships left, strength destroyed and lost; per fleet the strength it destroyed
+    and, opened, its ships with their rows and whether they were left.
   - Smart Analysis, Data Display, View More, Fleet Data: per fleet of ours and per ship its "Damage Dealt" (hull and
     shield) and "Time of Survival", one list per choice of the column.
   - Battle Report: per round and fleet hit, "00:05:26 The Fleet 3 of Crownstec has received 74,26K damage (66,87K
@@ -90,12 +91,15 @@ def _join(slices, size=None):
     return base, start, end
 
 
-def _columns(frames, split, value_x=None, sort=None):
+def _columns(frames, split, value_x=None, sort=None, orphans=None):
     """Per side ('L' / 'R', or 'L' only without split): the fleets' lines in order, with what each frame read as
     their value, and each fleet's ships, put together from all frames: ({side: [(fleet line, [value text])]},
     {side: {fleet index: [ship, ...]}}); a ship is (name, row, value text). The fleets' order is how their lines
     stand above one another in the frames, or with sort (a fleet line's values -> a number) largest first: Smart
-    Analysis sorts its fleets by the column chosen."""
+    Analysis sorts its fleets by the column chosen. A frame's ships above its first fleet line go to the fleet before
+    that line; with orphans ({}), they go to orphans[side] instead, as (ships, the fleet index before it or None,
+    whether a fleet line ends them), and so do a frame's ships with no fleet line at all (its fleet's line scrolled
+    out of view): the fleet before isn't known when a fleet's line was never seen."""
     seqs = {}                                   # side -> [this frame's lines as items, top to bottom]
     for r in frames:
         sides = {}
@@ -155,13 +159,20 @@ def _columns(frames, split, value_x=None, sort=None):
                     k = next(i for i, n in enumerate(names) if _head_same(n, it[1]))
                     if cur is None and items:   # above the frame's first fleet line: the fleet before it
                         prev = [j for j in order if rank[j] == rank[k] - 1]
-                        close(prev[0] if prev else None, items, False, True)
+                        if orphans is not None:
+                            orphans.setdefault(side, []).append(
+                                ([(x[1], x[2], x[3]) for x in items], rank[prev[0]] if prev else None, True))
+                        else:
+                            close(prev[0] if prev else None, items, False, True)
                     elif items:
                         close(cur, items, s0, True)
                     cur, items, s0 = k, [], True
                 else:
                     items.append(it)
-            close(cur, items, s0, False)
+            if cur is None and items and orphans is not None:
+                orphans.setdefault(side, []).append(([(x[1], x[2], x[3]) for x in items], None, False))
+            else:
+                close(cur, items, s0, False)
         heads[side] = [(names[k], vals[k]) for k in order]
         lists[side] = {rank[k]: sl for k, sl in parts.items()}
     return heads, lists
@@ -205,7 +216,8 @@ def _rows(lines, tol=18):
 
 def result(frames, hulls=()):
     """The result screen: {'result', 'us'/'them': {'name', 'strength', 'ships_left', 'ships', 'destroyed', 'lost',
-    'fleets': [{'name', 'destroyed', 'ships': [(hull, row, left)]}]}}."""
+    'fleets': [{'name', 'destroyed', 'ships': [(hull, row, left)]}]}}. Without "Victory" or "Lose" on it (a sparring:
+    "Sparring Completed"), the result is the side with no ships left losing."""
     out = {'result': None}
     for r in frames:
         t = text(r)
@@ -232,6 +244,10 @@ def result(frames, hulls=()):
                 m = re.search(r'Strength Lost:?\s*-?\s*([\d.,]+)', s)
                 if m:
                     d['lost'] = _num(m.group(1))
+    if out['result'] is None:                   # no word for it ("Sparring Completed"): the side left with no ships lost
+        a, b = out.get('us', {}).get('ships_left'), out.get('them', {}).get('ships_left')
+        if a is not None and b is not None and (a == 0) != (b == 0):
+            out['result'] = 'defeat' if a == 0 else 'victory'
     heads, parts = _columns(frames, HALF)
     lists = {side: _lists(p) for side, p in parts.items()}
     for side, key in (('L', 'us'), ('R', 'them')):
@@ -243,34 +259,84 @@ def result(frames, hulls=()):
                 c = re.search(r'(\d+)\s*/\s*(\d+)', v)
                 ships.append((_hull(hull, hulls), row, bool(c and c.group(1) != '0')))
             fl.append({'name': name, 'destroyed': _value(vals, sd), 'ships': ships})
-        out[key]['fleets'] = fl
+        out.setdefault(key, {})['fleets'] = fl
     return out
+
+
+def _within(items, ships):
+    """Every ship of items (name, row, ...) is one of ships, each used once (names read a little differently)."""
+    left = list(ships)
+    for it in items:
+        k = next((i for i, x in enumerate(left) if _same(it[:2], x[:2])), None)
+        if k is None:
+            return False
+        left.pop(k)
+    return True
 
 
 def analysis(frames):
     """Smart Analysis' fleet lists: {column name ("Damage Dealt", "Time of Survival"): {'fleets': [value], 'ships':
-    [[(hull, row, value)]]}}, our fleets in order."""
+    [[(hull, row, value)]]}}, our fleets in order. A frame the result screen shows through (going back to it: its
+    "Strength Destroyed" lines) is left out. A frame's ships without their fleet's line above them (scrolled out of
+    view) go to the one fleet whose ships, as another column lists them, they all are; failing that, to the fleet
+    before the frame's first fleet line. A fleet whose line no frame shows gets its value from its ships: the longest
+    life, or the damage added up. A ship's value one frame misread is the one the other frames agree on."""
     by = {}
     for r in frames:                            # the column: the list's header beside "Fleet Name" says which
+        if re.search(r'Strength Destroyed|Total ships|View Report', text(r)):
+            continue                            # the result screen showing through: going back to it
         top = [l for l in r['lines'] if 380 < l[0] < 480 and l[1] > 1150]
         t = ' '.join(l[4] for l in top)
         col = next((c for c in ('Damage Dealt', 'Time of Survival', 'Damage Taken', 'Damage Absorbed') if c in t), None)
         if col:
             by.setdefault(col, []).append(r)
     first = lambda v: _num(re.split(r'\s*\(', v.strip())[0])
-    cols = {col: _columns(fr, None, value_x=1150, sort=lambda vals: _value(vals, first)) for col, fr in by.items()}
-    sizes = {}                                  # a fleet's number of ships: the longest list any column has of it
-    for col, (heads, parts) in cols.items():
-        for k, (name, _) in enumerate(heads.get('L', [])):
-            n = len(_lists(parts.get('L', {})).get(k, []))
-            sizes[_fleet_no(name, k)] = max(sizes.get(_fleet_no(name, k), 0), n)
-    out = {}
-    for col, (heads, parts) in cols.items():    # each column's lists are sorted by it: fleets go by their names
+    cols, orph = {}, {}
+    for col, fr in by.items():
+        o = {}
+        cols[col] = _columns(fr, None, value_x=1150, sort=lambda vals: _value(vals, first), orphans=o)
+        orph[col] = o.get('L', [])
+    # per column: {fleet number: [stretches]} and {fleet number: value}, fleets by their names
+    parts, vals = {}, {}
+    for col, (heads, p) in cols.items():
         hs = heads.get('L', [])
-        lists = _lists(parts.get('L', {}), {k: sizes.get(_fleet_no(name, k)) for k, (name, _) in enumerate(hs)})
-        out[col] = {_fleet_no(name, k): {'value': _value(vals, first),
-                                         'ships': [(h, row, first(v)) for h, row, v in lists.get(k, [])]}
-                    for k, (name, vals) in enumerate(hs)}
+        parts[col] = {_fleet_no(name, k): list(p.get('L', {}).get(k, [])) for k, (name, _) in enumerate(hs)}
+        vals[col] = {_fleet_no(name, k): _value(v, first) for k, (name, v) in enumerate(hs)}
+    ref = {}                                    # each fleet's ships as the column listing most of them has them
+    for col in parts:
+        for n, sl in parts[col].items():
+            got = _join(sl)[0] if sl else []
+            if len(got) > len(ref.get(n, [])):
+                ref[n] = got
+    for col, (heads, _) in cols.items():
+        hs = heads.get('L', [])
+        for items, before, e0 in orph[col]:
+            fits = [n for n, ships in ref.items() if _within(items, ships)]
+            hint = _fleet_no(hs[before][0], before) if before is not None and before < len(hs) else None
+            n = fits[0] if len(fits) == 1 else hint if hint is not None and (not fits or hint in fits) else None
+            if n is not None:
+                parts[col].setdefault(n, []).append((items, False, e0))
+    sizes = {}                                  # a fleet's number of ships: the longest list any column has of it
+    for col in parts:
+        for n, sl in parts[col].items():
+            sizes[n] = max(sizes.get(n, 0), len(_join(sl, None)[0]) if sl else 0)
+    out = {}
+    for col in parts:
+        out[col] = {}
+        for n in sorted(parts[col]):
+            sl = parts[col][n]
+            ships = [(h, row, first(v)) for h, row, v in (_join(sl, sizes.get(n))[0] if sl else [])]
+            for i, (h, row, v) in enumerate(ships):     # a value misread here: what the other frames read
+                if v is None and sum(_same((h, row), x[:2]) for x in ships) == 1:
+                    seen = [first(x[2]) for st in sl for x in st[0] if _same((h, row), x[:2])]
+                    seen = [x for x in seen if x is not None]
+                    if seen:
+                        ships[i] = (h, row, max(set(seen), key=seen.count))
+            v = vals[col].get(n)
+            if v is None and ships and all(x[2] is not None for x in ships):
+                v = max(x[2] for x in ships) if col == 'Time of Survival' else \
+                    sum(x[2] for x in ships) if col == 'Damage Dealt' else None
+            out[col][n] = {'value': v, 'ships': ships}
     return out
 
 
@@ -397,8 +463,8 @@ def report(readings, data, date, folder=''):
     T = max([v['life'] for v in fleets.values() if v.get('life')] or [0])
     if rounds:
         span = rounds[-1][0] + 3
-        if not T:
-            T = span
+        if not T or any(not v.get('life') for v in fleets.values()):
+            T = max(T, span)                    # a fleet's life not read: it may have lasted longest (Dec 10: 102 s for 150)
         elif abs(span - T) > 10:
             problems.append(('', 'the round log spans %d s, the longest survival is %d s: the log may be cut short' % (span, T)))
     det = {}
