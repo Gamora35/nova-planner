@@ -277,7 +277,7 @@
     },
     "items": {
      "engine": ["Kassák PE"],
-     "weapons": ["Schmidt AM", "Schmidt AM", "legendary L136", "Hicks AM", "Delvaux AM", "Delvaux AM"],
+     "weapons": ["Schmidt AM", "Schmidt AM", "Schmidt AM", "Hicks AM", "Delvaux AM", "Delvaux AM"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA", "Elderberry QA", "White Elm QA"],
      "units": ["Bondar AKS", "Fargesia AMS", "White Birch ALS", "Ficus ALS", "Redwood AMS", "Jambul GDS"]
     },
