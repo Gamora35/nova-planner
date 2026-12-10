@@ -324,151 +324,9 @@
      "Gunforce Dominance: Increases the Damage of L-sized weapons in the fleet by 12,0%, only effective when this • ship is set as the Flagship"
     ],
     "img": "0081"
-   },
-   {
-    "hull": "Demeter",
-    "row": "Rear",
-    "level": 30,
-    "stars": 3,
-    "class": "FF",
-    "power": 80315,
-    "leadership": 35,
-    "DPS": 2800,
-    "ACU": 1940,
-    "HP": 48030,
-    "SHD": 64510,
-    "Armor": 519,
-    "EVD": 2710,
-    "FTL": 142,
-    "SLS": 1050,
-    "res_kin": 256,
-    "res_beam": 507,
-    "res_mis": 131,
-    "components": {
-     "engine": [10],
-     "weapons": [20, 20, 20, 20, 20, 20],
-     "armor": [20, 20, 20, 20, 20],
-     "units": [20, 20, 20, 20, 20]
-    },
-    "items": {
-     "engine": ["epic"],
-     "weapons": ["Erisvorsh CG", "blue", "blue", "Kyresh CG", "Kyresh CG", "Kyresh CG"],
-     "armor": ["blue", "blue", "blue", "blue", "blue"],
-     "units": ["blue", "blue", "blue", "blue", "blue"]
-    },
-    "weapons": ["M kin", "S kin", "S kin", "S kin", "S kin", "S kin"],
-    "skills": [
-     "Enhanced Firepower: Increases this ship's Damage by 25,0% in combat",
-     "Safety Sanctuary: Increases this ship's Damage by 26,0% when Shield is still active",
-     "Rallied Firepower: Increases this fleet's Damage by 4,0% in combat, only effective when this ship is set • as the Flagship"
-    ],
-    "img": "0091"
    }
   ],
   "2": [
-   {
-    "hull": "Hunter",
-    "row": null,
-    "level": 30,
-    "stars": 0,
-    "class": "BB",
-    "power": 80312,
-    "leadership": 51,
-    "DPS": 1640,
-    "ACU": 2190,
-    "HP": 109000,
-    "SHD": 38820,
-    "Armor": 1020,
-    "EVD": 4090,
-    "FTL": 83,
-    "SLS": 800,
-    "res_kin": 376,
-    "res_beam": 376,
-    "res_mis": 0,
-    "components": {"engine": [1], "weapons": [1, 1, 1, 1, 1], "armor": [10, 20, 20, 20, 20], "units": [16, 20, 20, 1]},
-    "items": {
-     "engine": ["Caelum AE"],
-     "weapons": ["Karevit CG", "Karevit CG", "Karevit CG", "Erisvorsh CG", "blue"],
-     "armor": ["epic", "blue", "blue", "blue", "blue"],
-     "units": ["epic", "blue", "blue", "blue"]
-    },
-    "weapons": ["L kin", "L kin", "L kin", "M kin", "S kin"],
-    "skills": [
-     "Tangible Layer: Increases this ship's Armor by 46,0% in combat",
-     "Calculated Interception: Increases this ship's Evasion by 900 in combat",
-     "Forced Invasion: Destroyer: Increases fleet Destroyer Final Damage by D D 28,0% in combat. (Final Damage: a separate damage multiplier applied after all other damage perks.)",
-     "Cruiser Dissection: Increases fleet's Damage to enemy Cruisers by 8,0%, only effective when this ship is set • as the Flagship"
-    ],
-    "img": "0149"
-   },
-   {
-    "hull": "Honor",
-    "row": null,
-    "level": 30,
-    "stars": 2,
-    "class": "DN",
-    "power": 100585,
-    "leadership": 116,
-    "DPS": 1050,
-    "ACU": 4440,
-    "HP": 138000,
-    "SHD": 28920,
-    "Armor": 1250,
-    "EVD": 3310,
-    "FTL": 90,
-    "SLS": 750,
-    "res_kin": 474,
-    "res_beam": 474,
-    "res_mis": 0,
-    "components": {"engine": [1], "weapons": [1, 1, 1, 1, 1], "armor": [20, 20, 20, 20], "units": [10, 10, 10]},
-    "items": {
-     "engine": ["epic"],
-     "weapons": ["blue", "blue", "blue", "blue", "common"],
-     "armor": ["blue", "blue", "blue", "blue"],
-     "units": ["epic", "epic", "epic"]
-    },
-    "weapons": ["L mis", "L mis", "L mis", "M mis", "M mis"],
-    "skills": [
-     "Advanced Ship Hull: Reduces damage taken by this ship's HP by 23,0% in combat",
-     "Guidance System: Increases this ship's Accuracy by 800 in combat",
-     "• Force Deflection: Reduces damage taken by the fleet by 4,0% in combat, only effective when this ship is •set as the Flagship"
-    ],
-    "img": "0156"
-   },
-   {
-    "hull": "Posvist",
-    "row": null,
-    "level": 40,
-    "stars": 6,
-    "class": "CL",
-    "power": 78170,
-    "leadership": 90,
-    "DPS": 1540,
-    "ACU": 4790,
-    "HP": 76270,
-    "SHD": 33280,
-    "Armor": 771,
-    "EVD": 3800,
-    "FTL": 111,
-    "SLS": 900,
-    "res_kin": 0,
-    "res_beam": 0,
-    "res_mis": 0,
-    "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [20, 20, 20], "units": [10, 10, 20]},
-    "items": {
-     "engine": ["epic"],
-     "weapons": ["blue", "blue", "blue", "blue"],
-     "armor": ["blue", "blue", "blue"],
-     "units": ["epic", "epic", "blue"]
-    },
-    "weapons": ["L mis", "L mis", "M mis", "S mis"],
-    "skills": [
-     "Enhanced Firepower: Increases this ship's Damage by 50,0% in combat",
-     "Calculated Interception: Increases this ship's Evasion by 840 in combat",
-     "Visualized Trajectory: Increases fleet's Missile Damage by 6,0% in combat, only effective when this ship is set as the Flagship"
-    ],
-    "img": "0165"
-   },
    {
     "hull": "Athena",
     "row": "Rear",
@@ -1101,6 +959,45 @@
   ],
   "4": [
    {
+    "hull": "Demeter",
+    "row": "Rear",
+    "level": 30,
+    "stars": 3,
+    "class": "FF",
+    "power": 80315,
+    "leadership": 35,
+    "DPS": 2800,
+    "ACU": 1940,
+    "HP": 48030,
+    "SHD": 64510,
+    "Armor": 519,
+    "EVD": 2710,
+    "FTL": 142,
+    "SLS": 1050,
+    "res_kin": 256,
+    "res_beam": 507,
+    "res_mis": 131,
+    "components": {
+     "engine": [10],
+     "weapons": [20, 20, 20, 20, 20, 20],
+     "armor": [20, 20, 20, 20, 20],
+     "units": [20, 20, 20, 20, 20]
+    },
+    "items": {
+     "engine": ["epic"],
+     "weapons": ["Erisvorsh CG", "blue", "blue", "Kyresh CG", "Kyresh CG", "Kyresh CG"],
+     "armor": ["blue", "blue", "blue", "blue", "blue"],
+     "units": ["blue", "blue", "blue", "blue", "blue"]
+    },
+    "weapons": ["M kin", "S kin", "S kin", "S kin", "S kin", "S kin"],
+    "skills": [
+     "Enhanced Firepower: Increases this ship's Damage by 25,0% in combat",
+     "Safety Sanctuary: Increases this ship's Damage by 26,0% when Shield is still active",
+     "Rallied Firepower: Increases this fleet's Damage by 4,0% in combat, only effective when this ship is set • as the Flagship"
+    ],
+    "img": "0091"
+   },
+   {
     "hull": "Caelum",
     "row": "Flagship",
     "level": 30,
@@ -1136,7 +1033,7 @@
    },
    {
     "hull": "Ophion",
-    "row": null,
+    "row": "Main",
     "level": 1,
     "stars": 3,
     "class": "DD",
@@ -1171,7 +1068,7 @@
    },
    {
     "hull": "Puck",
-    "row": null,
+    "row": "Main",
     "level": 31,
     "stars": 4,
     "class": "FF",
@@ -1205,7 +1102,7 @@
    },
    {
     "hull": "Gloon",
-    "row": null,
+    "row": "Front",
     "level": 30,
     "stars": 6,
     "class": "CL",
@@ -1236,6 +1133,143 @@
      "Directed Attack: Increases fleet's Damage to enemy Destroyers and Cruisers by 6%, only effective • when this ship is set as the Flagship"
     ],
     "img": "0130"
+   },
+   {
+    "hull": "Inpesca",
+    "row": "Main",
+    "level": 30,
+    "stars": 6,
+    "class": "DD",
+    "power": 83666,
+    "leadership": 56,
+    "DPS": 3450,
+    "ACU": 2060,
+    "HP": 63990,
+    "SHD": 12250,
+    "Armor": 353,
+    "EVD": 2880,
+    "FTL": 100,
+    "SLS": 950,
+    "res_kin": 76,
+    "res_beam": 76,
+    "res_mis": 121,
+    "components": {"engine": [10], "weapons": [20, 20, 20, 1, 1], "armor": [20, 20, 20], "units": [10, 10, 1, 1]},
+    "items": {
+     "engine": ["Coma AE"],
+     "weapons": ["Erisvorsh CG", "Erisvorsh CG", "Erisvorsh CG", "blue", "blue"],
+     "armor": ["blue", "blue", "blue"],
+     "units": ["epic", "epic", "epic", "epic"]
+    },
+    "weapons": ["M kin", "M kin", "M kin", "S kin", "S kin"],
+    "skills": [
+     "Advanced Ship Hull: Reduces damage taken by this ship's HP by 40,0% in combat",
+     "Parallel Gunforce: Increases this ship's Damage by 22% as long as this fleet has at least 2 Cruisers left in combat",
+     "Phase Thruster: Reduces fleet FTL cooldown by 40,0%, only effective when this ship is set as the •Flagship"
+    ],
+    "img": "0140"
+   },
+   {
+    "hull": "Hunter",
+    "row": "Front",
+    "level": 30,
+    "stars": 0,
+    "class": "BB",
+    "power": 80312,
+    "leadership": 51,
+    "DPS": 1640,
+    "ACU": 2190,
+    "HP": 109000,
+    "SHD": 38820,
+    "Armor": 1020,
+    "EVD": 4090,
+    "FTL": 83,
+    "SLS": 800,
+    "res_kin": 376,
+    "res_beam": 376,
+    "res_mis": 0,
+    "components": {"engine": [1], "weapons": [1, 1, 1, 1, 1], "armor": [10, 20, 20, 20, 20], "units": [16, 20, 20, 1]},
+    "items": {
+     "engine": ["Caelum AE"],
+     "weapons": ["Karevit CG", "Karevit CG", "Karevit CG", "Erisvorsh CG", "blue"],
+     "armor": ["epic", "blue", "blue", "blue", "blue"],
+     "units": ["epic", "blue", "blue", "blue"]
+    },
+    "weapons": ["L kin", "L kin", "L kin", "M kin", "S kin"],
+    "skills": [
+     "Tangible Layer: Increases this ship's Armor by 46,0% in combat",
+     "Calculated Interception: Increases this ship's Evasion by 900 in combat",
+     "Forced Invasion: Destroyer: Increases fleet Destroyer Final Damage by D D 28,0% in combat. (Final Damage: a separate damage multiplier applied after all other damage perks.)",
+     "Cruiser Dissection: Increases fleet's Damage to enemy Cruisers by 8,0%, only effective when this ship is set • as the Flagship"
+    ],
+    "img": "0149"
+   },
+   {
+    "hull": "Honor",
+    "row": "Front",
+    "level": 30,
+    "stars": 2,
+    "class": "DN",
+    "power": 100585,
+    "leadership": 116,
+    "DPS": 1050,
+    "ACU": 4440,
+    "HP": 138000,
+    "SHD": 28920,
+    "Armor": 1250,
+    "EVD": 3310,
+    "FTL": 90,
+    "SLS": 750,
+    "res_kin": 474,
+    "res_beam": 474,
+    "res_mis": 0,
+    "components": {"engine": [1], "weapons": [1, 1, 1, 1, 1], "armor": [20, 20, 20, 20], "units": [10, 10, 10]},
+    "items": {
+     "engine": ["epic"],
+     "weapons": ["blue", "blue", "blue", "blue", "common"],
+     "armor": ["blue", "blue", "blue", "blue"],
+     "units": ["epic", "epic", "epic"]
+    },
+    "weapons": ["L mis", "L mis", "L mis", "M mis", "M mis"],
+    "skills": [
+     "Advanced Ship Hull: Reduces damage taken by this ship's HP by 23,0% in combat",
+     "Guidance System: Increases this ship's Accuracy by 800 in combat",
+     "• Force Deflection: Reduces damage taken by the fleet by 4,0% in combat, only effective when this ship is •set as the Flagship"
+    ],
+    "img": "0156"
+   },
+   {
+    "hull": "Posvist",
+    "row": "Main",
+    "level": 40,
+    "stars": 6,
+    "class": "CL",
+    "power": 78170,
+    "leadership": 90,
+    "DPS": 1540,
+    "ACU": 4790,
+    "HP": 76270,
+    "SHD": 33280,
+    "Armor": 771,
+    "EVD": 3800,
+    "FTL": 111,
+    "SLS": 900,
+    "res_kin": 0,
+    "res_beam": 0,
+    "res_mis": 0,
+    "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [20, 20, 20], "units": [10, 10, 20]},
+    "items": {
+     "engine": ["epic"],
+     "weapons": ["blue", "blue", "blue", "blue"],
+     "armor": ["blue", "blue", "blue"],
+     "units": ["epic", "epic", "blue"]
+    },
+    "weapons": ["L mis", "L mis", "M mis", "S mis"],
+    "skills": [
+     "Enhanced Firepower: Increases this ship's Damage by 50,0% in combat",
+     "Calculated Interception: Increases this ship's Evasion by 840 in combat",
+     "Visualized Trajectory: Increases fleet's Missile Damage by 6,0% in combat, only effective when this ship is set as the Flagship"
+    ],
+    "img": "0165"
    }
   ],
   "5": [
