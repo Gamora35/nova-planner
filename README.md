@@ -413,6 +413,22 @@ The replays end too soon for a tank to die (Fleet 1 lost no ship in them, while 
 Hunter in 6), so the fight alone sold tank defence for a little damage: the Dec 6 plan put Lupus FC 10 on Crescent for
 Styx AKS 10, worth +0.16% to Fleet 1. optimize doesn't go on from an out/plan.json that breaks the rule.
 
+Fleet 1 keeps its defence (`fleet1_keeps_defence`, on unless false; needs the replays; Dec 9): a Fleet 1 ship one of
+whose items (as data/ has them) ends up outside Fleet 1, on a lower fleet's ship, in the spares or on the bench, must be
+at least as tough against the opponents' fire (below) as it is now. Once any item of Fleet 1 is outside it (not
+counting one still on its own hull gone to another fleet), every Fleet 1 ship must be, so no other Fleet 1 ship can make
+up for one that gave something away: the 23:14 plan of Dec 9 sent Hunter's Cycad AKS 22 to Mycenae for a 15 and gave
+Hunter Kthaw'keth's White Elm QA 24, so Hunter came out tougher and Kthaw'keth 5% less tough; the 01:40 one sent
+Crescent's Damage Boost wafer to Mycenae for a Guided Shield Break, whose overload cuts Crescent's shield by 25%, and
+made that up with Kthaw'keth's Mensa ALS 15. It goes by the item's first ship, so an item can't leave through another
+Fleet 1 ship (Hunter to Pyxis to Mycenae). With nothing gone, moves within Fleet 1 are free (the flagship's armor to a tank), and a plan that leaves every Fleet 1 ship at least as
+tough always passes (Crescent's Beech AKS 21 for a Pisces AKS 12, which resists more kinetic). Without it the Dec 9 plan gave Fleet 1's better armor and shield units to Fleet 2 for weaker ones:
+Horologium QA 13 off Undead Zeus for a QA 10, Hydra QA 25 off Argo Lv80 #1 for a Centaurus QA 18, White Elm QA 24 off
+Kthaw'keth Lv70 for a Lepus QA 14, Cycad AKS 22 off Hunter for a Beech AKS 13, Sculptor QA 13 off Mechanical for a
+Centaurus QA 10. Each was worth 0 to 0.025% to Fleet 1 in the replays, where every Fleet 1 ship lives to the end, and
+together about 8.5% to Fleet 2. In the 9 fights since Nov 28 Kthaw'keth died in 8, Mechanical in 7, the Argos in 11 of
+18, Hunter in 6, Crescent and Pyxis in 5 (Zeus in none). optimize doesn't go on from an out/plan.json that breaks it.
+
 Tanks' toughness (`tank_toughness`, on unless false; needs the replays): how much of the opponents' fire it takes to
 destroy a ship, through its shield, armor, resistance of each type, evasion and HP, by the fight's own rules
 (duel.toughness). The fire is what the opponents of the reports with a loadout really dealt, each report weighing the

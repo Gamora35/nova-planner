@@ -1172,6 +1172,10 @@ def cmd_optimize(args):
 
         if not args.fresh:                      # go on from the plan found so far (stopped with Ctrl+C before)
             plan, why = resume_plan(d, start, args.out)
+            short = s0.f1_short(plan) if plan is not None else []
+            if short:
+                plan, why = None, 'out/plan.json leaves %s less tough (%+.1f%%) with items gone from Fleet 1 ' \
+                    '(fleet1_keeps_defence)' % (short[0][0], (short[0][1] / short[0][2] - 1) * 100)
             if plan is not None:
                 sc = s0.score(plan)
                 if s0.better(ref, sc):

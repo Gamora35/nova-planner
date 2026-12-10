@@ -14,7 +14,19 @@ defence (tanks_keep_defence, on unless false; the user, Dec 6): a ship in the fr
 defensive items of each section and size as it had at the start (defensive(): armor, engines, units without accuracy,
 defending wafers), so it trades defence for defence but never for fire control or a damage wafer. The replays' fights
 end too soon for a tank to die (Dec 6: Fleet 1 lost no ship in them, while Crescent died in 5 of the 8 reports and
-Hunter in 6), so the fight alone would sell a tank's defence for a little more damage. With fleet_first (on
+Hunter in 6), so the fight alone would sell a tank's defence for a little more damage. Fleet 1 keeps its defence too
+(fleet1_keeps_defence, on unless false; the user, Dec 9): a Fleet 1 ship one of whose items (as data/ has them) now sits
+outside Fleet 1, on a lower fleet's ship, in the spares or on the bench, must be at least as tough against the
+opponents' fire (duel.Planner.tough) as it is now; and once any item of Fleet 1 sits outside it (not on its own hull
+gone to another fleet), every Fleet 1 ship must. Counted by the item's first ship, so an item can't leave through
+another Fleet 1 ship (Hunter to Pyxis to Mycenae), and no other Fleet 1 ship can make up for it: the Dec 9 23:14 plan
+gave Hunter's Cycad AKS 22 to Mycenae for a 15 and Kthaw'keth's White Elm QA 24 to Hunter (Hunter +1%, Kthaw'keth
+-5%); the 01:40 one gave Crescent's Damage Boost wafer to Mycenae for a Guided Shield Break, whose overload cuts
+Crescent's shield 25%, and Kthaw'keth's Mensa ALS 15 to Crescent (Kthaw'keth -0.46%). With nothing gone, moves within
+Fleet 1 are free. The Dec 9 plan gave Zeus's
+Horologium QA 13, Argo Lv80 #1's Hydra QA 25, Kthaw'keth Lv70's White Elm QA 24, Hunter's Cycad AKS 22 and
+Mechanical's Sculptor QA 13 to Fleet 2 for weaker ones: worth 0-0.025% each to Fleet 1 in the replays, where every
+Fleet 1 ship lives to the end, while those ships died in 5-8 of the 9 fights since Nov 28. With fleet_first (on
 unless false in settings.json) the fleets count in order: a move is kept when the highest-ranked fleet it changes by
 0.01% or more gains, and a fleet gains at least its min_gain (min_gain_hull_move for hull moves), whatever the fleets
 below lose; so Fleet 1 takes the items and hulls that make it stronger from Fleets 2-5. "Changes" counts from each
@@ -56,6 +68,7 @@ from .model import LRU
 EPS = 1e-12
 REPORT_EVERY = 300  # s: how often a climb that keeps moves sends its state so far (Search.report)
 LOSS_TOL = 1e-4     # protect_higher_fleets: a higher fleet losing less than 0.01% (the shared fight shifting) doesn't count
+F1_TOL = 1e-6      # fleet1_keeps_defence: how much less tough a Fleet 1 ship may get (rounding)
 TOUGH_GAIN = 0.002  # a move no fight counts is kept if it makes a tank this much tougher against the opponents' fire
 
 
@@ -134,6 +147,16 @@ class Search:
         self.tank_floor = tank_floor(start) if st.get('tanks_keep_defence', True) else {}
         # tanks' toughness against what the opponents shoot (duel.threat_of): with the replays and tank_toughness
         self.planner = ev.replay if st.get('tank_toughness', True) else None
+        # fleet1_keeps_defence: each Fleet 1 ship's items and toughness at the start (needs the replays' fire)
+        self.f1_items, self.f1_tough = {}, {}
+        self.tough_of = ev.replay
+        if st.get('fleet1_keeps_defence', True) and ev.replay is not None:
+            for n, (f, _) in start.place.items():
+                v = ev.replay.tough(start, n) if f == self.fleets[0] else None
+                if v:
+                    self.f1_items[n], self.f1_tough[n] = tuple(start.on[n]), v
+        # (item, its first ship) of Fleet 1's items: one of them outside Fleet 1 binds every Fleet 1 ship
+        self.f1_all = tuple((u, n) for n, uids in self.f1_items.items() for u in uids)
         self.base = {f: max(ev.fleet_value(start, f), 1e-9) for f in self.fleets}
         self.rng = rng or random.Random(1)
         self.accepted = 0
@@ -320,8 +343,31 @@ class Search:
         return True
 
     def bad(self, state, ship):
-        """ship breaks a fitting rule: rares last, or tanks keep their defence."""
-        return self.rare_violation(state, ship) or self.tank_violation(state, ship)
+        """ship breaks a fitting rule: rares last, tanks keep their defence, or (any ship) Fleet 1 keeps its defence."""
+        return self.rare_violation(state, ship) or self.tank_violation(state, ship) or bool(self.f1_short(state, 1))
+
+    def f1_short(self, state, most=None):
+        """fleet1_keeps_defence: [(ship, toughness now, at the start)] of the Fleet 1 ships (as at the start, and still
+        in Fleet 1) less tough than at the start while any item of Fleet 1 (not on its own hull gone to another fleet)
+        sits outside Fleet 1; at most `most` of them. Checked over all of Fleet 1 whichever ship a move touches, so an
+        item can't leave through another Fleet 1 ship and no other Fleet 1 ship can make up for one that left."""
+        out = []
+        if not self.f1_items:
+            return out
+        top = self.fleets[0]
+        gone = lambda u: (state.place.get(state.loc[u]) or (None,))[0] != top
+        if not any(gone(u) and state.loc[u] != n for u, n in self.f1_all):
+            return out
+        for n in self.f1_items:
+            p = state.place.get(n)
+            if p is None or p[0] != top:
+                continue
+            w = self.tough_of.tough(state, n)
+            if w is not None and w < self.f1_tough[n] * (1 - F1_TOL):
+                out.append((n, w, self.f1_tough[n]))
+                if most and len(out) >= most:
+                    break
+        return out
 
     def _tanks_before(self, state, locs):
         """{tank: its toughness} of the front-row ships among locs, before a move (_tougher)."""
