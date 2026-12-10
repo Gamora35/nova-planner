@@ -5,28 +5,28 @@
  "opponent_strength": 27820000.0,
  "opponent_fleets": 5,
  "our_strength": 26609243.0,
- "result": null,
- "duration_s": 102,
+ "result": "defeat",
+ "duration_s": 150,
  "use_for_calibration": true,
- "note": "Read by nsa.py import-fight from photos/capture-2026-12-10-1146 (result screen 0061-0079, Smart Analysis 0112-0155, round log 0001-0054). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). opponent_detail: kills is the \"Strength Destroyed\" of ours by each of its fleets, ships and rows from the result screen.",
+ "note": "Read by nsa.py import-fight from photos/capture-2026-12-10-1146 (result screen 0061-0079, Smart Analysis 0112-0155, round log 0001-0054). Damage: damage dealt (hull + shield); life: time of survival. \"alive\": still there when the fight ended (its life is the fight's length, a lower bound). opponent_detail: kills is the \"Strength Destroyed\" of ours by each of its fleets, ships and rows from the result screen. Checked by hand (Dec 10): a sparring (\"Sparring Completed\", 0/45 of ours left, 7/43 of theirs): defeat; it lasted 150 s (Hunter, Fleet 1, the last of ours; the round log, read to 142 s, is cut short); Fleets 1 and 5 lives from Smart Analysis 0145 and 0140, Fleet 2 Nebula 9 s (0142), Fleet 3 Kthaw'keth dealt 0 (0130); Fleet 5 had two phantom rows (Puck #2, Tigris #2), dropped. No loadout: the event hides it.",
  "fleets": {
-  "1": {"life": null, "damage": 14270000},
+  "1": {"life": 150, "damage": 14270000},
   "2": {"life": 75, "damage": 1720000},
   "3": {"life": 102, "damage": 1440000},
   "4": {"life": 81, "damage": 611000},
-  "5": {"life": null, "damage": 338000}
+  "5": {"life": 36, "damage": 338000}
  },
  "ships": {
   "1": {
-   "Argo (Main)": {"damage": 4790000},
-   "Undead Zeus (Flagship)": {"damage": 3220000},
-   "Argo (Rear)": {"damage": 2760000},
-   "Pyxis (Main)": {"damage": 1950000},
-   "Hunter (Front)": {"damage": 580000},
-   "Dzta'madr (Front)": {"damage": 306000},
-   "Crescent (Front)": {"damage": 259000},
-   "Kthaw'keth (Rear)": {"damage": 212000},
-   "Mechanical (Rear)": {"damage": 186000}
+   "Argo (Main)": {"damage": 4790000, "life": 120},
+   "Undead Zeus (Flagship)": {"damage": 3220000, "life": 114},
+   "Argo (Rear)": {"damage": 2760000, "life": 114},
+   "Pyxis (Main)": {"damage": 1950000, "life": 105},
+   "Hunter (Front)": {"damage": 580000, "life": 150},
+   "Dzta'madr (Front)": {"damage": 306000, "life": 141},
+   "Crescent (Front)": {"damage": 259000, "life": 138},
+   "Kthaw'keth (Rear)": {"damage": 212000, "life": 138},
+   "Mechanical (Rear)": {"damage": 186000, "life": 66}
   },
   "2": {
    "Mycenae (Flagship)": {"damage": 430000, "life": 75},
@@ -37,7 +37,7 @@
    "Musca Borealis (Front)": {"damage": 125000, "life": 33},
    "Pacificator (Main)": {"damage": 120000, "life": 42},
    "Agony Hecate (Front)": {"damage": 114000, "life": 39},
-   "Nebula (Front)": {"damage": 64180}
+   "Nebula (Front)": {"damage": 64180, "life": 9}
   },
   "3": {
    "Apollo-Indus (Main)": {"damage": 319000, "life": 102},
@@ -48,7 +48,7 @@
    "Caelum (Main)": {"damage": 128000, "life": 90},
    "Sceptrum (Front)": {"damage": 118000, "life": 57},
    "Shadow Nox (Rear)": {"damage": 117000, "life": 57},
-   "Kthaw'keth (Main)": {"damage": null, "life": 3}
+   "Kthaw'keth (Main)": {"damage": 0, "life": 3}
   },
   "4": {
    "Athena (Rear)": {"damage": 131000, "life": 81},
@@ -62,17 +62,15 @@
    "Nebula (Front)": {"damage": 22330, "life": 12}
   },
   "5": {
-   "Vida (Rear)": {"damage": 61070, "life": null},
-   "Chthonians (Main)": {"damage": 52120, "life": null},
-   "Nebula (Main)": {"damage": 51720, "life": null},
-   "Dogoda (Rear)": {"damage": 41540, "life": null},
+   "Vida (Rear)": {"damage": 61070, "life": 36},
+   "Chthonians (Main)": {"damage": 52120, "life": 36},
+   "Nebula (Main)": {"damage": 51720, "life": 18},
+   "Dogoda (Rear)": {"damage": 41540, "life": 18},
    "Tigris (Front)": {"damage": 39000, "life": 12},
-   "Dygra (Front)": {"damage": 31740, "life": null},
-   "Vida (Main)": {"damage": 25700, "life": null},
+   "Dygra (Front)": {"damage": 31740, "life": 18},
+   "Vida (Main)": {"damage": 25700, "life": 18},
    "Puck (Flagship)": {"damage": 19530, "life": 12},
-   "Koliada (Front)": {"damage": 16040, "life": null},
-   "Puck (Flagship) #2": {"life": null},
-   "Tigris (Front) #2": {"life": null}
+   "Koliada (Front)": {"damage": 16040, "life": 18}
   }
  },
  "opponent_lost": 14586046.0,
