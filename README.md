@@ -839,7 +839,13 @@ scrolled through needs it (at 4, the Projectile wafer's overload line never show
 with the opponent's own ships, rebuilt from the bare screen values: times its hull's research (ours stands in for
 theirs), the breakthrough of its level, its enhancements by its `stars` (all six from Lv70 where the loadout has no
 stars, else 3), and the skills of ships.json's copy of its hull; our admiral of the same fleet number stands in for
-its admiral. Every gun meets every ship it can hit, with its own accuracy against that ship's evasion; a fleet's fire
+its admiral. A hull ships.json doesn't have gets a stand-in from data/reference_ships.json (duel.stand_in): its skills
+there (on itself, on its fleet's ships of the classes named, its subweapon strike, its flagship skill) and six
+enhancements adding up to its `stand_in_enhancements` (HP, shield, armor and attack bonuses estimated from its reference
+screen against an opponent's copy with its items swapped, Max and Fury Zelos since Dec 10), else to what ours of its class
+get. Without them, Dec 10's Fury Zelos had 327k HP for about 626k, and Max's +32% final damage for its fleet's cruisers
+(three Athenas, Yz and Dzta'madr) was missing: the model won that fight, lost in the game; with them it loses, as the
+game did. Every gun meets every ship it can hit, with its own accuracy against that ship's evasion; a fleet's fire
 spreads evenly over the other side's living fleets (the game picks one at random each round, the round logs show it;
 `--mc 100` picks one per round as the game does, 100 times) and within a fleet by row. What no report shows is fitted
 to them with `--fit` (data/duel.json; calibrate rewrites calibration.json, so they are kept apart): each side's fire
@@ -849,11 +855,12 @@ damage) and the hit chance (30% at equal accuracy and evasion) are the game's an
 shooter's own stat, from two unique talents (0.5% each) and some items: that share of each hit ignores all reduction,
 so a target takes damage x t + damage x (1 - t) x (1 - its total damage reduction) (the game's FAQ works it with t = 1%);
 it hits the best-armored tanks hardest. Ours is research.json's `real damage %` (Deepened Wound, Dec 10: 0.5%; none in
-the reports so far, which keep the research of their day). The opponents' is fitted (`true_theirs`, Dec 10: 1.23%, about
-both unique talents) and stands in for theirs in the planner's fights and the toughness, not our research's. From Dec 5
-to 10 every ship had 1% (a misreading of the FAQ's example); our hits' share of it was making up for something else:
-taken out, the loss went from 10.53 to 12.07 (6 of 8 results still right), and the Nov 28 fights against GT9904 and
-momoyu run 36-50 s too long.
+the reports so far, which keep the research of their day). The opponents' is fitted (`true_theirs`) and stands in for
+theirs in the planner's fights and the toughness, not our research's. From Dec 5 to 10 every ship had 1% (a misreading
+of the FAQ's example); our hits' share of it was making up for something else: taken out, the loss on the 8 reports went
+from 10.53 to 12.07 (6 of 8 results still right; their true damage fitted 1.23%). Refitted on 9 (Dec 10, with
+llicariusil and the stand-in hulls): k_ours 1.42, k_theirs 1.80, their true damage 0.67%, loss 11.37, 7 of 9 results
+right (GT9904 of Nov 28 and Kisl still the other way).
 Fitted until Dec 4 without true damage, armor went to 3,995 and resistance to 173, at their bounds, and the planner took
 armor for worthless; with 1% for every ship, the game's values fit the 8 reports better than that (loss 10.52 against
 11.39; 10.48 since Dec 5, with every opponent legendary named), and armor left free landed on 919. out/replays.md puts each report next to its replay. calibrate's opponent models (predict)

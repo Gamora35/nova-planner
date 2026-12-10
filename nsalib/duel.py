@@ -5,7 +5,8 @@ breakthrough or admiral (Nov 29: rebuilt from their items and levels, the 10 shi
 shield, armor and DPS exactly). So each of its ships is rebuilt as the fight has it: the bare values times the game's
 multipliers, as model.multipliers gives them for our ships: its hull's research (ours stands in for theirs), the
 breakthrough of its level, its enhancements by its stars (a loadout without stars: all six from Lv70, else
-`stars_low`), and the skills and flagship skill of ships.json's copy of that hull, enhanced as its stars say. Their
+`stars_low`), and the skills and flagship skill of ships.json's copy of that hull, enhanced as its stars say (a hull
+ships.json lacks: stand_in(), from data/reference_ships.json). Their
 fleets then are FleetSims like ours (fleet numbers 101-105), with our admirals of the same fleet number standing in for
 theirs, so skills, conditions and timed skills work as in the planner.
 
@@ -17,9 +18,9 @@ breaking, a ship dying, a timed skill ending. The rules the game mechanics tab g
 have constants calibrate can't see in a report, and the opponent's research and admirals are its own: `fit` sets
 those and each side's fire factor to the reports with a loadout (data/duel.json; calibrate writes calibration.json
 anew each time, so they are kept apart). The row split is not fitted: settings.json enemy.row_share (rules_of)."""
-import copy, math, os, random, statistics, time
+import copy, math, os, random, re, statistics, time
 from collections import Counter
-from .data import Ship, skill_rows, parse_effects, read_json, DataError, fleet_first, fleet_weights, top_change, SHIFT_TOL
+from .data import Ship, skill_rows, parse_effects, read_json, DataError, fleet_first, fleet_weights, top_change, SHIFT_TOL, STAT_KEYS
 from .model import Assembly, FleetSim, multipliers, reflective, row_fire, SUB_SP, TIME_EPS, LRU
 
 TYPES = ('beam', 'kin', 'mis')
@@ -177,9 +178,76 @@ def _gun(data, name, kind, level):
             sum(v['sp'] for v in vals) / n, typ, size]
 
 
+ENH_STATS = ('hp_pct', 'shd_pct', 'armor_pct', 'attack')     # the screen bonuses a stand-in's enhancements give
+_REF = {}
+
+
+def reference_ships(data):
+    """data/reference_ships.json's ships by name ({} without the file), read once per data folder and change."""
+    p = os.path.join(data.folder, 'reference_ships.json')
+    if not os.path.exists(p):
+        return {}
+    k = (p, os.path.getmtime(p))
+    if k not in _REF:
+        _REF.clear()
+        _REF[k] = {r['name']: r for r in read_json(p).get('ships', [])}
+    return _REF[k]
+
+
+def stand_in(data, hull, cls, tm):
+    """A ships.json-like row for a hull no row of ships.json has (an opponent's ship): from its entry in
+    data/reference_ships.json (Lv80, 6 stars, Lv20 items) its skills ("own" on itself, "fleet" on its fleet's ships of
+    those classes, its subweapon "strike", its flagship skill) and six enhancements, one star each, that add up to its
+    stand_in_enhancements (HP, shield, armor and attack bonuses estimated from the reference screen), else to the
+    average of what ours of its class get from all six. None without a reference entry. Without it, Dec 10's Fury
+    Zelos was rebuilt with research and level alone: 327k HP against the reference's 553k, and Max's fleet skill
+    (its cruisers +32% final damage) left out."""
+    r = reference_ships(data).get(hull)
+    if not r or r.get('owned'):
+        return None
+    cls = r.get('class') or cls
+    est = r.get('stand_in_enhancements')
+    if not est:                                 # ours of that class, all six on
+        same = [x for x in tm.values() if x.get('class') == cls]
+        est = {k: sum(v.get(k, 0.0) for x in same for n, v in (x.get('enhancements') or {}).items()
+                      if isinstance(v, dict) and 'skill' not in v and not n.startswith('_')) / max(1, len(same))
+               for k in ENH_STATS}
+    enh = {'Stand-in enhancement %d' % (i + 1): dict({k: est.get(k, 0.0) / 6.0 for k in ENH_STATS}, enabled=True)
+           for i in range(6)}
+    known = lambda k: k.split('.')[0] in STAT_KEYS
+    skills = {}
+    own = {k: v for k, v in (r.get('own') or {}).items() if known(k)}
+    if own:
+        skills['Reference skills'] = own
+    for i, f in enumerate(r.get('fleet') or []):
+        stat, v, classes, cond = (list(f) + [None, None])[:4]
+        conds = []
+        if stat == 'opening_shield':            # fleet damage taken -v for the first 12 s
+            stat, v = 'dmg_taken', -float(v)
+            conds.append('time<12')
+        m = re.match(r'^(\d+)(FF|DD|CL|BB|DN)$', cond or '')
+        if m:                                   # "2DN": the fleet starts with at least 2 dreadnoughts
+            conds.append('count:%s>=%s' % (m.group(2), m.group(1)))
+        elif cond:
+            continue                            # a condition effects.json can't say: left out
+        if known(stat):
+            e = {'target': 'fleet:' + classes if classes and classes != 'all' else 'fleet', stat: v}
+            if conds:
+                e['condition'] = ','.join(conds)
+            skills['Reference fleet skill %d' % (i + 1)] = e
+    if r.get('strike'):
+        t, dmg, every = r['strike'][:3]
+        skills['Reference subweapon'] = {'strike.' + t: float(dmg), 'strike_every.' + t: float(every)}
+    flag = {k: v for k, v in (r.get('flagship') or {}).items() if known(k)}
+    return {'class': cls, 'rarity': 'legendary', 'slots': {}, 'enhancements': enh, 'skills': skills,
+            'flagship_skill': {'Reference flagship skill': dict(flag, target='fleet')} if flag else {},
+            '_stand_in': 'data/reference_ships.json'}
+
+
 def rebuild(data, sh, name, tm, stars_low=3):
-    """(Ship, Assembly, stars) of one loadout ship as the fight has it."""
-    raw = copy.deepcopy(tm.get(sh['hull']) or {'class': sh['class'], 'rarity': 'legendary', 'slots': {}})
+    """(Ship, Assembly, stars) of one loadout ship as the fight has it. A hull ships.json doesn't have: stand_in()."""
+    raw = copy.deepcopy(tm.get(sh['hull']) or stand_in(data, sh['hull'], sh['class'], tm)
+                        or {'class': sh['class'], 'rarity': 'legendary', 'slots': {}})
     raw.update(name=name, hull=sh['hull'], level=sh['level'], fleet=None)
     raw.pop('chips', None)                                # ours: its chips aren't on the screen
     raw['class'] = sh.get('class') or raw['class']

@@ -466,6 +466,13 @@
     "wr": [3172, 2420, 3174],
     "guns": [[3, "beam", "L"], [2, "beam", "M"], [1, "beam", "S"]],
     "_note": "every item a Lv20 score-125 one: Auriga QA → Chirico QA ×2, Caelum AE → Kassák PE, Callisto AMS → Teak AMS, Cassiopeia ALS → White Birch ALS, Ganymede AKS → Bondar AKS, Gemini GRG → Pollock GRG ×2, Iapetus GRG → Tatlin GRG ×3, Nereid QA → Schlemmer QA ×2, Phoebe GRG → Rouault GRG (screen stats plus what the items add, at base multipliers)"
+   },
+   "stand_in_enhancements": {
+    "hp_pct": 1.25,
+    "shd_pct": 1.2,
+    "armor_pct": 1.19,
+    "attack": 0.75,
+    "_note": "Estimated Dec 10 for nsa.py's replays (duel.stand_in), where an opponent fields this hull and ships.json has no row for it: what its six enhancements add, from this reference screen against the hull at Lv80 as the Dec 10 loadout (llicariusil) shows it, its items taken off and the reference items put on (catalog stats), less the base, class and level-breakthrough multipliers; research not counted (Max's attack would go below 0 with it). Rough: item stats and the screens' rounding make it +-0.1 or so."
    }
   },
   {
@@ -555,6 +562,13 @@
     "wr": [1080, 1080, 804],
     "guns": [[1, "kin", "L"], [3, "kin", "M"], [1, "kin", "S"]],
     "_note": "every item a Lv20 score-125 one: Dorado FC → Cedar FC (screen stats plus what the items add, at base multipliers)"
+   },
+   "stand_in_enhancements": {
+    "hp_pct": 1.8,
+    "shd_pct": 1.2,
+    "armor_pct": 1.31,
+    "attack": 2.25,
+    "_note": "Estimated Dec 10 for nsa.py's replays (duel.stand_in), where an opponent fields this hull and ships.json has no row for it: what its six enhancements add, from this reference screen against the hull at Lv80 as the Dec 10 loadout (llicariusil) shows it, its items taken off and the reference items put on (catalog stats), less the base, class and level-breakthrough multipliers; research not counted (Max's attack would go below 0 with it). Rough: item stats and the screens' rounding make it +-0.1 or so."
    }
   },
   {
