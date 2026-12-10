@@ -754,7 +754,12 @@ kept in .nsa_shot/ beside it) and writes data/fights/loadouts/<report>.json for 
 (`--report` names another). The report's Smart Analysis lists sort the ship screens into its fleets and give the rows,
 so the order of the fleets and the fleet screens' own names don't matter (players name their fleets "[1]" or "**").
 A ship seen in several frames one after the other (a video: between two visits to the fleet screen) is one ship, its
-values from the frame read best and what that one lacks from the others.
+values from the frame read best and what that one lacks from the others. A sparring event (Collaborative Simulation)
+shows the opponent's fleets as a card ("[USSx]llicariusll", its strength, "Server: 311", a "Sparring" button) beside
+the fleet's rows, with the fleet picked in a dropdown: that counts as its fleet screen, the player read from the tagged
+name on the card. A ship screen still fading in over the fleet screen or that view (its text has "Server:", "In
+Progress" or "Collaborative Simulation") is left out: read as a ship of its own, half of each and without its stats,
+41 such frames made 13 phantom ships of 56 on Dec 10 (43 without them, as the report counts).
 Items are told by their icons against data/icons.json, the icons of the loadouts checked by hand and the ones
 numbered since; a legendary without a name gets a number as on icon_sheets/1_legendary.png (L123 on, look-alikes of one
 section and size one number, the library keeping them so the next import knows them) and is drawn on

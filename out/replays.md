@@ -76,3 +76,12 @@ Loss 2.999.
 
 Loss 0.571.
 
+## 2026-12-10_llicariusil
+
+| | Result | End | Their strength destroyed | Fleet 1 | Fleet 2 | Fleet 3 | Fleet 4 | Fleet 5 |
+| :- | :- | :- | :- | :- | :- | :- | :- | :- |
+| Real | defeat | 150 s | 52% | 14.27M, 150 s | 1.72M, 75 s | 1.44M, 102 s | 0.61M, 81 s | 0.34M, 36 s |
+| Model | victory | 148 s | 100% | 16.81M, 148 s+ (+18%) | 3.32M, 148 s+ (+93%) | 1.35M, 110 s (-7%) | 0.81M, 84 s (+33%) | 0.41M, 48 s (+21%) |
+
+Loss 2.194.
+

@@ -32,7 +32,7 @@ def kind(r):
         return 'analysis'
     if 'Smart Analysis' in t and 'Data Display' in t:
         return 'summary'
-    if 'Battle Report' in t:
+    if 'Battle Report' in t and 'received' in t:   # an entry, not the sparring screen's "Battle Report" button
         return 'log'
     return None
 

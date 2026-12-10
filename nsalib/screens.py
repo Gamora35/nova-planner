@@ -79,11 +79,13 @@ def text(r):
 
 
 def kind(r):
-    """What a screenshot shows: 'ship' (a ship's own screen), 'fleet' (a player's fleet screen) or None."""
+    """What a screenshot shows: 'ship' (a ship's own screen), 'fleet' (a player's fleet screen, or a sparring event's
+    view of one: its card with "Server:", the "Sparring" button and the fleet's rows) or None."""
     if 'ship' in r:
         return 'ship'
     t = text(r)
-    if 'Tap on the ship hull' in t or ('Challenge' in t and 'Flagship' in t):
+    if 'Tap on the ship hull' in t or ('Challenge' in t and 'Flagship' in t) or \
+            ('Server:' in t and 'Flagship' in t and 'Sparring' in t):
         return 'fleet'
     return None
 
@@ -267,7 +269,10 @@ def fleet_screen(r):
         m = re.search(r'Server:\s*(\d+)', l[4])
         if m:
             out['server'] = int(m.group(1))
-            name = [x for x in lines if x[2] <= l[0] + 4 and l[0] - x[0] < 90 and abs((x[1] + x[3]) / 2 - (l[1] + l[3]) / 2) < 200]
+            near = lambda x, dy: x[2] <= l[0] + 4 and l[0] - x[0] < dy and abs((x[1] + x[3]) / 2 - (l[1] + l[3]) / 2) < 200
+            # a sparring's card: "[USSx]llicariusll", then its strength ("27,82M"), then "Server: 311"
+            tagged = [x for x in lines if near(x, 260) and re.match(r'^\s*[\[(][^\])]{1,8}[\])]\s*\S', x[4])]
+            name = tagged or [x for x in lines if near(x, 90)]
             if name:
                 out['player'] = max(name, key=lambda x: x[0])[4].strip()
     head = [l for l in lines if 430 < l[0] < 520 and l[1] > 1600]
@@ -593,6 +598,11 @@ FIELDS = ('hull', 'row', 'level', 'stars', 'class', 'power', 'leadership', 'DPS'
           'SLS', 'res_kin', 'res_beam', 'res_mis', 'components', 'items', 'weapons', 'hidden_weapons', 'skills', 'img')
 
 
+# a ship screen with these on it is still fading in over the fleet screen or a sparring's view: half of each, read as
+# a ship of its own with no stats (Dec 10: 41 of 236 frames made 13 phantom ships); its own frames follow
+THROUGH = re.compile(r'Collaborative Simulation|Remaining attempts|In Progress|Server:\s*\d')
+
+
 def loadout(readings, data, lib, rep=None, templates=None):
     """One opponent's loadout from its fleet screens and ship screens (in file order). With the fight report, its
     opponent_detail sorts the ship screens into its fleets (each fleet's screens one after the other, in any order of
@@ -622,6 +632,9 @@ def loadout(readings, data, lib, rep=None, templates=None):
             players.append(fs['player'])
             starts.append((len(ships), fs['fleet'], img))
         elif k == 'ship':
+            if THROUGH.search(text(r)):         # the fleet or sparring screen showing through: a ship screen fading in
+                others.append(img)
+                continue
             if r['w'] / r['h'] > 1.02 * ASPECT:
                 problems.append((img, 'a %dx%d screen: wider than the iPad\'s (%.2f:1), a layout the reading isn\'t '
                                       'measured on: left out (a taller window, as the Mac\'s 4:3, is fine)' % (r['w'], r['h'], ASPECT)))
