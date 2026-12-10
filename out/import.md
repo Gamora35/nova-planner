@@ -1,43 +1,28 @@
 # Screenshots imported
 
-By `python nsa.py import-fight photos/capture-2026-12-10-1146`. Each problem names the screenshot to look at; fix the loadout file by hand, then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.
+By `python nsa.py import-fight photos/capture-2026-12-10-1203`. Each problem names the screenshot to look at; fix the loadout file by hand, then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.
 
-## The fight report against (USSx)llicariusil
+## [USSX]llicariusil (0001-0439)
 
-Written to data/fights/2026-12-10_llicariusil.json.
+43 ships: fleet 1 8, fleet 2 9, fleet 3 8, fleet 4 9, fleet 5 9. Written to data/fights/loadouts/2026-12-10_llicariusil.json.
 
-To check:
+Legendary icons without a name: L136, on icon_sheets/new_2026-12-10_llicariusil.png. Name them in icon_sheets/LegendaryItems ("L123 = Russolo GC"), then `python3 nsa.py name-icons` writes the names into the loadouts and data/icons.json.
 
-- the result (victory or defeat): no result screen read
-- Fleet 1: its life not read from Smart Analysis
-- Fleet 5: its life not read from Smart Analysis
-- Fleet 1, Argo (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Undead Zeus (Flagship): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Argo (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Pyxis (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Hunter (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Dzta'madr (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Crescent (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Kthaw'keth (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Mechanical (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 2, Nebula (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 3, Kthaw'keth (Main): no damage read from Smart Analysis (Damage Dealt)
-- Fleet 5, Vida (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Chthonians (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Nebula (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Dogoda (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Dygra (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Vida (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Koliada (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Puck (Flagship) #2: no damage read from Smart Analysis (Damage Dealt)
-- Fleet 5, Puck (Flagship) #2: no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Tigris (Front) #2: no damage read from Smart Analysis (Damage Dealt)
-- Fleet 5, Tigris (Front) #2: no life read from Smart Analysis (Time of Survival)
-- our side: the result screen's lists have 44 ships of the 45 it counts (a list not opened, or cut at the bottom)
-- the opponent: the result screen's lists have 42 ships of the 43 it counts (a list not opened, or cut at the bottom)
-- the round log spans 145 s, the longest survival is 102 s: the log may be cut short
+To check on the images:
 
-## ? (0001-0155)
-
-No ship screens: nothing written.
+- 0054: hull 'Fury Zelos' is not a known hull
+- 0079: weapons slot 3: legendary L136, not named yet (name it in icon_sheets/LegendaryItems)
+- 0079: units slot 2: the level (20) read once or two ways ('', 'LV:20')
+- 0079: units slot 5: the level (20) read once or two ways ('620', 'LV:20')
+- 0079: weapons slot 3: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0170: units slot 2: the level (1) read once or two ways ('LV.', 'Lv.1')
+- 0182: units slot 1: the level (1) read once or two ways ('1', 'LV. 1')
+- 0201: units slot 1: the level (1) read once or two ways ('LV.', 'Lv.1')
+- 0218: units slot 1: the level (1) read once or two ways ('1', 'LV 1')
+- 0218: units slot 3: the level (1) read once or two ways ('LV.', 'Lv.1')
+- 0299: armor slot 3: the level (1) read once or two ways ('LVA1', 'LV.11')
+- 0353: armor slot 3: the level (11) read once or two ways ('TLiAT', 'LV.11')
+- 0362: weapons slot 4: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0002: 154 screens neither a fleet, ship nor report screen, left out (0002, 0007, 0008, 0009, 0011, 0012, 0017, 0018 ...)
+- 0135: Posvist: not in the report's fleet 5 list (cut off at its end?): row Rear, the list's last, guessed
 
