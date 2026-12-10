@@ -349,7 +349,7 @@ def pos_index(p):
 STAT_KEYS = {'attack', 'damage', 'final_damage', 'acu', 'evd', 'evd_pct', 'hp_pct', 'shd_pct', 'armor_pct', 'res_pct', 'armor_pen',
              'res_pen', 'shield_pen', 'dmg_taken', 'dmg_taken_hp', 'dmg_taken_shd', 'dmg_taken_from', 'volley', 'extra_hits', 'mega_cannon',
              'damage_vs', 'damage_to_shield', 'damage_hp_shielded', 'strike', 'strike_per_level', 'strike_every', 'evd_pct_per_level',
-             'no_attack', 'armor_per_res'}
+             'no_attack', 'armor_per_res', 'true_dmg'}
 
 
 class Effect:
@@ -515,6 +515,7 @@ RESEARCH_STATS = {
     'damage taken %': ('dmg_taken', 0.01), 'HP damage taken %': ('dmg_taken_hp', 0.01),
     'shield damage taken %': ('dmg_taken_shd', 0.01), 'evasion %': ('evd_pct', 0.01),
     'armor penetration %': ('armor_pen', 0.01), 'resistance penetration %': ('res_pen', 0.01),
+    'real damage %': ('true_dmg', 0.01), 'true damage %': ('true_dmg', 0.01),
     'leadership': ('leadership', 1),
 }
 _RESEARCH_LOWER = {k.lower(): v for k, v in RESEARCH_STATS.items()}

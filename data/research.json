@@ -85,16 +85,17 @@
  "Talents": {
   "Frigate Mastery": {"attack %": 0, "applies_to": "class:FF", "_per level": "7%"},
   "Destroyer Mastery": {"attack %": 14, "applies_to": "class:DD", "_per level": "7%"},
-  "Cruiser Mastery": {"attack %": 7, "applies_to": "class:CL", "_per level": "7%"},
+  "Cruiser Mastery": {"attack %": 14, "applies_to": "class:CL", "_per level": "7%"},
   "Protective Energy": {"shield %": 80, "_per level": "20%"},
-  "Steely Defense": {"armor %": 0, "_per level": "3%"},
+  "Steely Defense": {"armor %": 12, "_per level": "3%"},
   "Fire! Power!": {"attack %": 3, "_per level": "3%"},
-  "Strategic Parry": {"evasion": 300, "_per level": "150"},
-  "Trajectory Prediction": {"accuracy": 0, "_per level": "150"},
-  "Kinetic Resistance Expertise": {"kinetic resistance %": 6, "_per level": "6%"},
-  "Beam Resistance Expertise": {"beam resistance %": 12, "_per level": "6%"},
+  "Strategic Parry": {"evasion": 600, "_per level": "150"},
+  "Trajectory Prediction": {"accuracy": 600, "_per level": "150"},
+  "Kinetic Resistance Expertise": {"kinetic resistance %": 0, "_per level": "6%"},
+  "Beam Resistance Expertise": {"beam resistance %": 0, "_per level": "6%"},
   "Missile Resistance Expertise": {"missile resistance %": 0, "_per level": "6%"},
-  "Unique talent": {"Beam Enhancement": {"laser damage %": 10}}
+  "Unique talent": {"Beam Enhancement": {"laser damage %": 10},
+                    "Deepened Wound": {"real damage %": 0.5}}
  },
  "Titles": {
   "United Guardian": {"resistance %": 1, "equipped bonus": {"shield %": 20}, "equipped": false},

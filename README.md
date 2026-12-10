@@ -608,6 +608,7 @@ works the same as `laser` (`beam attack %`).
 | `damage taken from BB %` | fight          | Damage taken from battleships (FF, DD, CL, BB, DN)                     |
 | `evasion %`              | fight          | Evasion in percent                                                     |
 | `armor penetration %`    | fight          | Armor penetration (resistance penetration % the same)                  |
+| `real damage %`          | fight          | True damage: this share of each hit ignores all reduction (0.5)        |
 | `leadership`             | admirals       | Added to every admiral's leadership cap                                |
 
 **effects.json**, the bonuses in a fight that are neither a ship's, an admiral's, nor research, talents or manuals. Ship skills are in ships.json and admiral skills in admirals.json; the stat, target and condition names below
@@ -617,7 +618,7 @@ are the same there.
 | kind | free text: skill, flagship, admiral, research, talent |
 | condition | empty, or comma-separated: `flagship` (only while the owner is the flagship), `count:DD==3`, `count:FF>=2` (ships of a class at the start; living ones with `passives_whole_fight` false), `has:CL` (the fleet starts with a cruiser), `ships>=9` (the fleet starts with 9 ships), `shield_up` (while the receiving ship's shield holds), `time<12` (the fight's first 12 s; `time>=12` after them) |
 | target | `self`, `fleet`, `fleet:DD` (or `fleet:DD/CL`), `self+fleet:FF`, `all` |
-| stat | `attack`, `attack.beam/kin/mis`, `damage`, `damage.beam/kin/mis`, `damage.L/M/S` (weapon size), `damage_vs.FF/DD/CL/BB/DN`, `damage_vs.unshielded`, `damage_to_shield`, `damage_hp_shielded.mis`, `final_damage`, `acu`, `evd`, `evd_pct`, `hp_pct`, `shd_pct`, `armor_pct`, `res_pct`, `armor_pen` (or `.beam` …), `res_pen.beam` …, `shield_pen.mis` … (added to the gun's own shield penetration: 0.35 = +35 points, at most 100%), `dmg_taken`, `dmg_taken_hp`, `dmg_taken_shd`, `dmg_taken_from.CL` …, `volley` (extra strikes: share of each gun's attack per second), `extra_hits.beam` … (extra strikes as a share of the gun's hits), `mega_cannon` (damage per second per kinetic resistance), `armor_per_res.beam` (.kin, .mis: armor in combat per point of the ship's own resistance of that type in combat; Pacificator's Reflective Armor, 0.2, enhanced 0.5), `no_attack` (the ship doesn't fire) |
+| stat | `attack`, `attack.beam/kin/mis`, `damage`, `damage.beam/kin/mis`, `damage.L/M/S` (weapon size), `damage_vs.FF/DD/CL/BB/DN`, `damage_vs.unshielded`, `damage_to_shield`, `damage_hp_shielded.mis`, `final_damage`, `acu`, `evd`, `evd_pct`, `hp_pct`, `shd_pct`, `armor_pct`, `res_pct`, `armor_pen` (or `.beam` …), `res_pen.beam` …, `shield_pen.mis` … (added to the gun's own shield penetration: 0.35 = +35 points, at most 100%), `dmg_taken`, `dmg_taken_hp`, `dmg_taken_shd`, `dmg_taken_from.CL` …, `volley` (extra strikes: share of each gun's attack per second), `extra_hits.beam` … (extra strikes as a share of the gun's hits), `mega_cannon` (damage per second per kinetic resistance), `armor_per_res.beam` (.kin, .mis: armor in combat per point of the ship's own resistance of that type in combat; Pacificator's Reflective Armor, 0.2, enhanced 0.5), `no_attack` (the ship doesn't fire), `true_dmg` (true damage: the share of its hits that ignores all reduction, 0.005 = 0.5%) |
 | value | fractions for percentages (0.28 for +28%), negative for less damage taken |
 | screen | `true` if the in-fleet ship screen includes it (as an admiral's `fleet_bonus` is) |
 
@@ -834,12 +835,18 @@ spreads evenly over the other side's living fleets (the game picks one at random
 to them with `--fit` (data/duel.json; calibrate rewrites calibration.json, so they are kept apart): each side's fire
 factor (their research and admirals against ours). The armor and resistance formulas (the wiki's Armor and Resistance
 page: armor/(900 + armor) and resistance/(500 + resistance) of hull damage, resistance/(900 + resistance) of shield
-damage), the hit chance (30% at equal accuracy and evasion) and true damage are the game's and stay fixed. True
-damage (the game's FAQ): 1% of every hit ignores all reduction, so a ship takes damage x 1% + damage x 99% x (1 - its
-total damage reduction); it hits the best-armored tanks hardest (Crescent, about 95% reduction, takes some 20% more).
-Fitted until Dec 4 without it, armor went to 3,995 and resistance to 173, at their bounds, and the planner took armor
-for worthless; with it, the game's values fit the 8 reports better than that (loss 10.52 against 11.39; 10.48 since Dec 5,
-with every opponent legendary named), and armor left free lands on 919. out/replays.md puts each report next to its replay. calibrate's opponent models (predict)
+damage) and the hit chance (30% at equal accuracy and evasion) are the game's and stay fixed. True damage is a
+shooter's own stat, from two unique talents (0.5% each) and some items: that share of each hit ignores all reduction,
+so a target takes damage x t + damage x (1 - t) x (1 - its total damage reduction) (the game's FAQ works it with t = 1%);
+it hits the best-armored tanks hardest. Ours is research.json's `real damage %` (Deepened Wound, Dec 10: 0.5%; none in
+the reports so far, which keep the research of their day). The opponents' is fitted (`true_theirs`, Dec 10: 1.23%, about
+both unique talents) and stands in for theirs in the planner's fights and the toughness, not our research's. From Dec 5
+to 10 every ship had 1% (a misreading of the FAQ's example); our hits' share of it was making up for something else:
+taken out, the loss went from 10.53 to 12.07 (6 of 8 results still right), and the Nov 28 fights against GT9904 and
+momoyu run 36-50 s too long.
+Fitted until Dec 4 without true damage, armor went to 3,995 and resistance to 173, at their bounds, and the planner took
+armor for worthless; with 1% for every ship, the game's values fit the 8 reports better than that (loss 10.52 against
+11.39; 10.48 since Dec 5, with every opponent legendary named), and armor left free landed on 919. out/replays.md puts each report next to its replay. calibrate's opponent models (predict)
 don't have true damage yet. The row split of incoming fire is
 not fitted: it is settings.json `enemy.row_share`, the admiral screens' "Formation Attack to Enemies" (the attacker's
 formation decides it: 71/15/11/3 for most admirals, others in archive/All_Admirals_stats.txt, e.g. Ann 64/24/10/2).

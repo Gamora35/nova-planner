@@ -540,7 +540,9 @@ def cmd_replay(args):
                      'with a loadout. k_ours, k_theirs: each side\'s fire against what its ships show (the opponent\'s '
                      'research and admirals against ours); front, main, rear: the split of a fleet\'s incoming fire by row '
                      '(the flagship the rest); armor_k, res_hull_k: the constants of armor/(k + armor) and '
-                     'resistance/(k + resistance) against hull damage; hit_base: the hit chance at accuracy = evasion.',
+                     'resistance/(k + resistance) against hull damage; hit_base: the hit chance at accuracy = evasion; true_dmg: '
+                     'true damage every ship has (0: it comes from talents and items, ours in research.json); true_theirs: '
+                     'the opponents\' true damage share.',
             'fitted': time.strftime('%Y-%m-%d %H:%M'), 'reports': [r['name'] for r in reps], 'loss': round(L, 4),
             'rules': {k: round(v, 4) for k, v in rules.items()}})
         print('Loss %.3f; kept in data/duel.json.' % L)

@@ -32,13 +32,16 @@ LIMIT = 900.0                    # a replay stops here at the latest: fights run
 # where fit starts: the game mechanics tab's rules, fire as the loadouts give it, the admiral screens' row split
 RULES = {'k_ours': 1.0, 'k_theirs': 1.0, 'front': 0.71, 'main': 0.15, 'rear': 0.11, 'armor_k': 900.0,
          'res_hull_k': 500.0, 'res_shd_k': 900.0, 'hit_base': 0.30, 'hit_up': 10000.0, 'hit_low': 5000.0,
-         'true_dmg': 0.01}
+         'true_dmg': 0.0, 'true_theirs': 0.01}
 # the game's own rules, never fitted: armor/(900 + armor) and resistance/(500 + resistance) of hull damage,
 # resistance/(900 + resistance) of shield damage (the wiki's Armor and Resistance page), and the hit chance of the System
 # Detail's Weapon Accuracy Formula. Fitted (Dec 2), armor went to 3,995 and resistance to 173, at their bounds: the fit
 # used them to make up for something else, and the planner took armor for worthless. Held at the game's values the 8
-# reports fit as well (Dec 4: loss 11.75 against 11.39). true_dmg: the share of every hit that no reduction touches
-# (the game's FAQ, "True Damage mechanism": taken = damage x 1% + damage x 99% x (1 - total damage reduction)).
+# reports fit as well (Dec 4: loss 11.75 against 11.39). True damage (the game's FAQ, "True Damage mechanism", worked
+# with a shooter's 1%: taken = damage x 1% + damage x 99% x (1 - total damage reduction)) is a shooter's own stat, from
+# two unique talents (0.5% each) and some items, not a base every ship has: true_dmg, the base, is 0 (Dec 5-10 it was
+# 1% for every ship, a misreading of that example). Ours is research.json's ("real damage %": Deepened Wound, Dec 10);
+# the opponents' (true_theirs) is fitted, as their research is unknown.
 GAME = {k: RULES[k] for k in ('armor_k', 'res_hull_k', 'res_shd_k', 'hit_base', 'hit_up', 'hit_low', 'true_dmg')}
 
 
@@ -95,8 +98,8 @@ def threat_of(guns, reports):
 def toughness(th, hp, shd, armor, res, evd, r, k_hull=1.0, k_shd=1.0):
     """The opponents' fire (th: threat_of, at its mix of types, accuracies and shield penetration) it takes, before
     any reduction, to destroy a ship: what the fight's rules (pair()) let through of it to the shield and the hull,
-    its shield first. k_hull, k_shd: damage taken multipliers."""
-    t = r.get('true_dmg', 0.0)
+    its shield first. k_hull, k_shd: damage taken multipliers. th['true']: the shooters' own true damage share."""
+    t = min(1.0, r.get('true_dmg', 0.0) + th.get('true', 0.0))
     shield = hull_up = hull_down = 0.0
     for w, ti, acu, sp in th['guns']:
         h = w * hit_chance(acu, evd, r)
@@ -244,7 +247,8 @@ def their_fleets(data, doc, tag, stars_low=3):
             power[name] = float(sh['power'])
             info.append((name, sh['hull'], st))
         built.append((int(f), line))
-    eff = parse_effects(rows, set(ships)) + [e for e in data.effects if e.owner_kind == 'all']   # research's, as ours
+    # research's, as ours; not our true damage (Deepened Wound): theirs is the fitted true_theirs (pair)
+    eff = parse_effects(rows, set(ships)) + [e for e in data.effects if e.owner_kind == 'all' and e.stat != 'true_dmg']
     adm = {}
     for f, _ in built:
         if f in data.admirals:                               # our admiral of that fleet number stands in for theirs
@@ -336,7 +340,7 @@ class Side:
             R0 = a.RES[0] + a.RESb[0] * x.get('res_pct', 0.0)
             sure.append((mc * R0 * F, 0.325, pen('armor_pen', 'kin'), 0.0, 0.0, dmg + x.get('damage.kin', 0.0), 0))
         return (guns, sure, s.cls[i], {c: x.get('damage_vs.' + c, 0.0) for c in CLS}, x.get('damage_vs.unshielded', 0.0),
-                x.get('damage_to_shield', 0.0))
+                x.get('damage_to_shield', 0.0), x.get('true_dmg', 0.0))
 
 
 def pair(A, B, r):
@@ -345,7 +349,8 @@ def pair(A, B, r):
     sa, sb = A.sim, B.sim
     ak, rk, sk = r['armor_k'], r['res_hull_k'], r['res_shd_k']
     b, up, low = r['hit_base'], r['hit_up'], r['hit_low']
-    t = r.get('true_dmg', 0.0)                # true damage: this share of a hit ignores every reduction
+    # true damage: this share of a hit ignores every reduction: the base, the opponents' fitted share, the shooter's own
+    t0 = r.get('true_dmg', 0.0) + (r.get('true_theirs', 0.0) if sa.fleet > 100 else 0.0)
     shooters = [(i, A.off[i]) for i in range(len(sa.names)) if sa.alive[i] and A.off[i]]
     rates = [None] * len(sb.names)
     dealt = [0.0] * len(sa.names)
@@ -356,7 +361,8 @@ def pair(A, B, r):
         wj, up_j = B.w[j], sb.shield[j]
         mit = {}                              # (armor pen, resistance pen, type) -> (hull factor, shield factor)
         Sj = H1j = H2j = 0.0
-        for i, (guns, sure, ci, vs, vu, dts) in shooters:
+        for i, (guns, sure, ci, vs, vu, dts, td) in shooters:
+            t = min(1.0, t0 + td)
             kf = 1 + frm.get(ci, 0.0)
             kh = max(0.05, kh0 * kf) * wj * (1 - t)       # the reduced share; t * wj is the true damage's
             ks = max(0.05, ks0 * kf) * wj * (1 - t)
@@ -520,7 +526,7 @@ class Duel:
 
 
 # ------------------------------------------------------------------------------------------------ the reports, and the fit
-FIT = [('k_ours', 0.5, 3.0), ('k_theirs', 0.5, 5.0)]     # the row split and GAME are fixed: rules_of
+FIT = [('k_ours', 0.5, 3.0), ('k_theirs', 0.5, 5.0), ('true_theirs', 0.0, 0.03)]   # the row split and GAME: rules_of
 
 
 def with_loadout(data):
@@ -585,7 +591,7 @@ def _loss(task):
 
 
 # the simplex stops in the nearest dip: fit starts from the rules kept, from these, and keeps the best
-STARTS = [{'k_ours': 1.3, 'k_theirs': 1.5}]
+STARTS = [{'k_ours': 1.3, 'k_theirs': 1.5, 'true_theirs': 0.01}]
 
 
 def fit(data, names=None, log=print, workers=None, iters=700):
@@ -603,7 +609,8 @@ def fit(data, names=None, log=print, workers=None, iters=700):
             x, L = nelder_mead(lambda x: sum(pool.map(_loss, [(n, rules(x)) for n in names])),
                                [_to(st[k], lo, hi) for k, lo, hi in FIT], step=0.5, iters=iters, tol=1e-5,
                                log=lambda s: log('%s (%.0f s)' % (s, time.time() - t0)))
-            log('from k %.2f/%.2f: loss %.3f' % (st['k_ours'], st['k_theirs'], L))
+            log('from k %.2f/%.2f, their true damage %.2f%%: loss %.3f' % (st['k_ours'], st['k_theirs'],
+                                                                           100 * st.get('true_theirs', 0.0), L))
             if L < best[1]:
                 best = (rules(x), L)
     finally:
@@ -730,6 +737,7 @@ class Planner:
                         for w, ti, acu, sp in gl:
                             guns.append((fw[g] / tot * sw * w / gs / len(self.opps), ti, acu, sp))
             self._threat = threat_of(guns, len(self.opps))
+            self._threat['true'] = self.r.get('true_theirs', 0.0)     # their true damage share, as pair() has it
             self._threat['real_kills'] = sum(1 for r in reps.values() if all(
                 isinstance(v, dict) and v.get('kills') is not None for v in (r.get('opponent_detail') or {}).values())
                 and r.get('opponent_detail'))
