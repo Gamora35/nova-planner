@@ -860,7 +860,11 @@ theirs in the planner's fights and the toughness, not our research's. From Dec 5
 of the FAQ's example); our hits' share of it was making up for something else: taken out, the loss on the 8 reports went
 from 10.53 to 12.07 (6 of 8 results still right; their true damage fitted 1.23%). Refitted on 9 (Dec 10, with
 llicariusil and the stand-in hulls): k_ours 1.42, k_theirs 1.80, their true damage 0.67%, loss 11.37, 7 of 9 results
-right (GT9904 of Nov 28 and Kisl still the other way).
+right (GT9904 of Nov 28 and Kisl still the other way). On 10 (Dec 10, with Finan): k_ours 1.45, k_theirs 1.94, their
+true damage 0.04%, loss 14.36, 7 of 10 right: Finan stays a model victory (159 s; real: defeat at 150 s, 62%). Both
+sparring fights of Dec 10 came in below the model (our damage 16% and 19% under it, the most of the 10; against Finan
+mostly the Argo in Main: model 5.7M, real 3.6M), and Finan's replay turns at 10% less of our fire, so no one fire
+factor fits it with the others.
 Fitted until Dec 4 without true damage, armor went to 3,995 and resistance to 173, at their bounds, and the planner took
 armor for worthless; with 1% for every ship, the game's values fit the 8 reports better than that (loss 10.52 against
 11.39; 10.48 since Dec 5, with every opponent legendary named), and armor left free landed on 919. out/replays.md puts each report next to its replay. calibrate's opponent models (predict)
