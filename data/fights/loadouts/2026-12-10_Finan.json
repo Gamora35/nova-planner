@@ -96,7 +96,7 @@
     "components": {"engine": [10], "weapons": [15, 15, 15, 15, 15], "armor": [20, 20, 20], "units": [15, 15, 15, 15]},
     "items": {
      "engine": ["Feininger PE"],
-     "weapons": ["Tatlin GRG", "legendary L137", "Pollock GRG", "Pollock GRG", "Rouault GRG"],
+     "weapons": ["Tatlin GRG", "Castor GRG", "Pollock GRG", "Pollock GRG", "Rouault GRG"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA"],
      "units": ["Spruce ALS", "Cycad AKS", "Beech AKS", "Jambul GDS"]
     },
