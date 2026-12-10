@@ -87,9 +87,11 @@ def _size(head):
 
 
 def tiles(r):
-    """A frame's tiles in full view (the name, and room for the size and level above it): [{'col', 'y', 'name',
-    'heads': [size-and-level line as read], 'counts': [count as read]}], from the whole-screen reading. read_boxes adds
-    the enlarged readings."""
+    """A frame's tiles (their names in view): [{'col', 'y', 'name', 'heads': [size-and-level line as read], 'counts':
+    [count as read], 'cut'}], from the whole-screen reading. read_boxes adds the enlarged readings. 'cut': the tile's top
+    is out of view, so its size and level aren't read (a cut "Lv: 10" reads as 1): track() gives it the level the
+    same tile shows in the frames around it, and its count is one more reading (Dec 9: Karna GDS 10's level showed in
+    one frame only, which read its 6 as a 9, while three frames below it showed the 6)."""
     lines = [l for l in r.get('lines', []) if GRID[0] <= _mid(l)[1] <= GRID[1] and GRID[2] <= l[0] and l[2] <= GRID[3]]
     out = []
     for l in lines:
@@ -98,14 +100,15 @@ def tiles(r):
         if not re.search(r'[A-Za-z]{3}', t) or re.search(r'L[vV]\s*[.:]|L[vV]\b', t):
             continue                                        # counts, and the size-and-level lines
         col = min(range(4), key=lambda c: abs(COLS[c] - x))
-        if abs(COLS[col] - x) > HALF or y - HEAD_DY - 22 < GRID[2]:
-            continue                                        # not a tile's name, or the tile's top is out of view
-        head = sorted((h for h in lines if abs(_mid(h)[0] - (y - HEAD_DY)) <= 25 and COLS[col] - 150 <= h[1] <= COLS[col] + 60),
+        if abs(COLS[col] - x) > HALF:
+            continue                                        # not a tile's name
+        cut = y - HEAD_DY - 22 < GRID[2]                    # the tile's top is out of view
+        head = [] if cut else sorted((h for h in lines if abs(_mid(h)[0] - (y - HEAD_DY)) <= 25 and COLS[col] - 150 <= h[1] <= COLS[col] + 60),
                       key=lambda h: h[1])
         cnt = [h for h in lines if abs(_mid(h)[0] - (y - COUNT_DY)) <= 22 and COLS[col] + 50 <= _mid(h)[1] <= COLS[col] + 150
                and re.fullmatch(r'\d{1,5}', h[4].strip())]
         out.append({'col': col, 'y': y, 'name': t, 'heads': [' '.join(h[4].strip() for h in head)] if head else [],
-                    'counts': [int(cnt[0][4].strip())] if cnt else []})
+                    'counts': [int(cnt[0][4].strip())] if cnt else [], 'cut': cut})
     return out
 
 
@@ -174,6 +177,8 @@ def read_boxes(frames, workers=8, log=print):
     for f, ts in frames:
         for t in ts:
             for what, k, mode in BOX_READS:
+                if what == 'head' and t.get('cut'):
+                    continue
                 jobs.append((t, what, '\t'.join(str(v) for v in (f,) + _box(t, what) + (k, mode))))
     got = _boxes([j[2] for j in jobs], workers, log)
     for t, what, spec in jobs:
@@ -216,10 +221,12 @@ def _vote(vals):
 
 
 def settle(t):
-    """A tile's size, level and count, each the one its readings agree on most."""
+    """A tile's size, level and count, each the one its readings agree on most; a count read both as 6 and as 9 is a 6:
+    the 6 reads as a 9, whole or enlarged, and in every such tile so far the screen showed 6 (Eridanus AM 1, Karna GDS
+    10 and Janus PE 1 on Dec 9, Janus PE 1 on Dec 6, Uroda SG 10 on Dec 3; Dec 9 took 9 for the first two)."""
     t['size'] = _vote(_size(h) for h in t['heads'])
     t['level'] = _vote(screens._lv(h) for h in t['heads'])
-    t['count'] = _vote(t['counts'])
+    t['count'] = 6 if 6 in t['counts'] and 9 in t['counts'] else _vote(t['counts'])
     return t
 
 
@@ -486,6 +493,56 @@ def _words(fx):
     return ', '.join(out)
 
 
+TRACK_DY = 30           # a tile in the next frame sits where the scroll between the two frames puts it, within this
+
+
+def track(frames):
+    """Each tile followed from frame to frame: the same item in the same column, where the scroll between two frames of
+    one tab puts it (the shift most of their shared tiles agree on, at least two of them). Its level becomes what
+    its readings in all those frames agree on most, so a level misread in one frame is outvoted by the frames around it
+    (Dec 9: "Lv: 1" read as 11 once each for Karna GDS, Lada GDS and Kostroma SG, three ghosts), and a tile whose
+    level isn't in view (cut) gets it. Counts stay each frame's own, voted over the frames as before: pooled along a
+    tile, two frames reading Janus PE 1's 6 as a 9 (Dec 6) would outvote the one that read it right. `frames`:
+    [(file, section, tiles)] in order, each tile settled and with its 'key'. Returns notes on the readings overruled."""
+    parent = {}
+
+    def root(i):
+        while parent.setdefault(i, i) != i:
+            i = parent[i]
+        return i
+    byid = {}
+    for (f1, s1, a), (f2, s2, b) in zip(frames, frames[1:]):
+        if s1 != s2:
+            continue
+        pairs = [(t, u) for t in a for u in b if t.get('key') and t['key'] == u.get('key') and t['col'] == u['col']]
+        shifts = [u['y'] - t['y'] for t, u in pairs]
+        if not shifts:
+            continue
+        dy = max(shifts, key=lambda v: sum(abs(x - v) <= TRACK_DY / 2 for x in shifts))
+        if sum(abs(x - dy) <= TRACK_DY / 2 for x in shifts) < 2:
+            continue                                        # one shared tile: no sure scroll
+        for t, u in pairs:
+            if abs(u['y'] - t['y'] - dy) <= TRACK_DY:
+                byid[id(t)], byid[id(u)] = (f1, t), (f2, u)
+                parent[root(id(t))] = root(id(u))
+    groups = defaultdict(list)
+    for i, ft in byid.items():
+        groups[root(i)].append(ft)
+    notes = []
+    for g in groups.values():
+        lv = _vote(screens._lv(h) for _, t in g for h in t['heads'])
+        if lv is None:
+            continue
+        off = sorted(f for f, t in g if t['level'] is not None and t['level'] != lv)
+        if off:
+            notes.append('%s: level %s in frame %s, %s in the same tile in frames %s: took %s' % (
+                g[0][1]['key'], '/'.join(sorted({str(t['level']) for f, t in g if f in off})), _span(off), lv,
+                _span(sorted(f for f, t in g if t['level'] == lv)), lv))
+        for _, t in g:
+            t['level'] = lv
+    return notes
+
+
 def _span(files):
     """'0004-0009, 0012': the frames' numbers, runs joined."""
     ns = [_short(f) for f in files]
@@ -563,6 +620,7 @@ def read_spares(readings, catalog, growth, source, log=print):
     counts = defaultdict(list)              # (section, key, level) -> the counts read, one per frame showing it
     unknown = defaultdict(lambda: {'frames': set(), 'counts': []})   # (section, name, size, level): not in the catalog
     panels = {}                             # a panel's title -> (section, its reading, frame)
+    tiled = []                              # (frame, section, its tiles settled, each with its catalog key or None)
     for f, r, tt, ts in framed:
         ts = [settle(t) for t in ts]
         votes = Counter()
@@ -578,9 +636,14 @@ def read_spares(readings, catalog, growth, source, log=print):
         seen.add(sec)
         if tt and _title_section(tt, codes) in (sec, None):
             panels[tt] = (sec, panel(r), f)
+        for t in ts:
+            t['key'] = fit(t, fams[sec])
+        tiled.append((f, sec, ts))
+    notes += track(tiled)
+    for f, sec, ts in tiled:
         per = defaultdict(list)
         for t in ts:
-            k = fit(t, fams[sec])
+            k = t['key']
             if not k:
                 name = t['name'].rstrip('.… ')
                 if t['level'] and t['size'] and len(name) >= 4 and re.fullmatch(r"[A-Za-z' .-]+", name):

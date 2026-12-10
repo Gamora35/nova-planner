@@ -786,7 +786,15 @@ list shows each kind of item once, as a tile: its size and level, how many, its 
 tile, so a tile seen in any frame is the whole count of that item at that level, and where the list was scrolled
 doesn't matter. Each tile's count is read again enlarged four times and its level line twice (tools/boxes): the
 reading most of them agree on wins, then the one most frames agree on. A lone digit reads badly, a 6 as a 9, so the
-count is read together with the name under it. A frame's tab is the one its tiles' names belong to in
+count is read together with the name under it; still, the 6 reads as a 9 often, whole or enlarged, so a count read both
+ways is a 6 (in every such tile so far the screen showed 6: Dec 9 took 9 for Eridanus AM 1 and Karna GDS 10). Each tile
+is also followed from frame to frame (the same item in the same column, where the scroll puts it, the shift most of the
+two frames' shared tiles agree on), and its level is the one its readings in all those frames agree on: on Dec 9 a
+"Lv: 1" read as 11 in a single frame gave three ghosts (Karna GDS 11 x2, Lada GDS 11 x2, Kostroma SG 11). A tile whose
+top is scrolled out of view still counts once followed: it gets its level from the frames around it (a cut "Lv: 10"
+reads as 1, so its own isn't read), and its count is one more reading. The filter panel fading in over the list can
+hide a name (Dec 9: "Resistance" over Lelia, read "Relia ance", so Lelia NA 1 was dropped): close it before scrolling
+on, or check what import-spares says went missing. A frame's tab is the one its tiles' names belong to in
 item_catalog.json, with the size letter telling families of two tabs apart (Coma AE, M, and Coma QA, S). The hull and
 industrial tabs are skipped, and so are rares, which the spare list doesn't keep. Size-W weapon arrays (Itakka KA)
 fit no slot the planner knows: skipped, and named. A wafer's tile ("Republic B...") doesn't tell it apart, so tap
