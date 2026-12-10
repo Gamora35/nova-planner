@@ -753,8 +753,15 @@ macOS Vision (tools/shot.swift, built on first use; about 3 s a ship screen, eac
 kept in .nsa_shot/ beside it) and writes data/fights/loadouts/<report>.json for the newest report against that player
 (`--report` names another). The report's Smart Analysis lists sort the ship screens into its fleets and give the rows,
 so the order of the fleets and the fleet screens' own names don't matter (players name their fleets "[1]" or "**").
-A ship seen in several frames one after the other (a video: between two visits to the fleet screen) is one ship, its
-values from the frame read best and what that one lacks from the others. A sparring event (Collaborative Simulation)
+Where the fleet screens between the ships read a fleet number each, the ships are cut where it changes and each run
+goes to the report's fleet it shares most hulls with; that cut is kept when it matches at least as many of the
+report's ships as the hulls alone. A list the report cut off at its end then no longer caps its fleet (Finan, Dec 10:
+the report listed its Fleet 4 as Caelum alone, and 5 of its 9 ships went to Fleets 1 and 2 or were left out). A ship
+the list lacks gets the row its hull, or else its class, has most in the loadouts so far, from the list's last row
+on (the list runs Flagship, Front, Main, Rear), and is listed to check. A ship seen in several frames one after the
+other (a video: between two visits to the fleet screen) is one ship, its values from the frame read best and what
+that one lacks from the others; frames of one hull and power, where the report lists fewer of it, are merged even
+when the level is read two ways ("Lv.1 | Koliada" read as 11, GT9904 Dec 2). A sparring event (Collaborative Simulation)
 shows the opponent's fleets as a card ("[USSx]llicariusll", its strength, "Server: 311", a "Sparring" button) beside
 the fleet's rows, with the fleet picked in a dropdown: that counts as its fleet screen, the player read from the tagged
 name on the card. A ship screen still fading in over the fleet screen or that view (its text has "Server:", "In

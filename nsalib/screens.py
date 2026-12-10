@@ -5,7 +5,8 @@ screen its star badges and item slots. Each file's reading is kept next to it in
 once. This module turns the readings into data: the opponent's loadout (data/fights/loadouts/) from its fleet screens
 and ship screens. Items are told apart by their icons, against data/icons.json: icons of known items, learnt from
 the loadouts checked by hand (learn_icons)."""
-import concurrent.futures, json, os, re, subprocess
+import concurrent.futures, itertools, json, os, re, subprocess
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, 'tools', 'shot')
@@ -606,8 +607,11 @@ THROUGH = re.compile(r'Collaborative Simulation|Remaining attempts|In Progress|S
 def loadout(readings, data, lib, rep=None, templates=None):
     """One opponent's loadout from its fleet screens and ship screens (in file order). With the fight report, its
     opponent_detail sorts the ship screens into its fleets (each fleet's screens one after the other, in any order of
-    the fleets: matched by their hulls) and gives the ships' rows; without it each fleet screen starts a fleet.
-    (doc, problems): problems lists what to check on the images, as (image, what)."""
+    the fleets: cut where the fleet screens before them change fleet (_screen_split), else matched by their hulls
+    (_segments)) and gives the ships' rows; without it each fleet screen starts a fleet. A ship the report's list
+    lacks (cut off at its end) gets the row its hull, else its class, has most in the loadouts so far, of the rows
+    the list hasn't passed yet (_usual_row). (doc, problems): problems lists what to check on the images, as
+    (image, what)."""
     hulls = set(s.hull for s in data.ships.values())
     for lo in data.loadouts.values():
         hulls |= set(sh['hull'] for ships in lo['fleets'].values() for sh in ships)
@@ -617,10 +621,12 @@ def loadout(readings, data, lib, rep=None, templates=None):
     from .fightreport import kind as report_kind
     ships, starts, problems, players, others = [], [], [], [], []
     run, last = [], None                        # the ship frames since the last other screen
+    labels, cur = [], [None]                    # each ship's fleet, as the last fleet screen before it reads it
     def end_run():
         for sh, flags in _one_ship(run):
             problems.extend((sh['img'], x) for x in flags)
             ships.append(sh)
+            labels.append(cur[0])
         run.clear()
     for f in sorted(readings):
         r, img = readings[f], os.path.splitext(os.path.basename(f))[0]
@@ -631,6 +637,8 @@ def loadout(readings, data, lib, rep=None, templates=None):
             fs = fleet_screen(r)
             players.append(fs['player'])
             starts.append((len(ships), fs['fleet'], img))
+            if fs['fleet'] is not None and 1 <= fs['fleet'] <= 9:     # "68", "75": other numbers read there
+                cur[0] = fs['fleet']
         elif k == 'ship':
             if THROUGH.search(text(r)):         # the fleet or sparring screen showing through: a ship screen fading in
                 others.append(img)
@@ -657,7 +665,14 @@ def loadout(readings, data, lib, rep=None, templates=None):
             len(others), ', '.join(others[:8]) + (' ...' if len(others) > 8 else ''))))
     det = report_fleets(rep) if rep else {}
     if det:
-        blocks = _segments([sh['hull'] for sh in ships], det)
+        hl = [sh['hull'] for sh in ships]
+        blocks = _segments(hl, det)
+        # the fleet screens' cut, where it matches as many of the report's ships: a list the report cut off (Finan,
+        # Dec 10: its Fleet 4 as Caelum alone) doesn't cap that fleet's screens at its length (+3), so they don't
+        # spill into the fleets next to it
+        by_screens = _screen_split(hl, labels, det)
+        if by_screens and _split_overlap(hl, by_screens, det) >= _split_overlap(hl, blocks, det):
+            blocks = by_screens
         used = set(i for _, a, b in blocks for i in range(a, b))
         problems += [(sh['img'], 'matches none of the report\'s fleets: left out') for i, sh in enumerate(ships) if i not in used]
     else:
@@ -671,7 +686,7 @@ def loadout(readings, data, lib, rep=None, templates=None):
         for k, (f, a, b) in enumerate(blocks):
             run = _merge_repeats(ships[a:b], [e[0] for e in det[f]], problems)
             ships[a:b] = run + [None] * (b - a - len(run))       # keep the indices; the Nones are dropped below
-    fleets = {}
+    fleets, usual = {}, _usual_rows(data)
     for f, a, b in blocks:
         sa = [list(e) + [False] for e in det.get(f, [])]
         run = [x for x in ships[a:b] if x is not None]
@@ -687,6 +702,10 @@ def loadout(readings, data, lib, rep=None, templates=None):
                 sh['row'] = sa[-1][1]           # the one ship the report's list lacks (cut at its bottom): its last row
                 problems.append((sh['img'], '%s: not in the report\'s fleet %s list (cut off at its end?): row %s, '
                                             'the list\'s last, guessed' % (sh['hull'], f, sh['row'])))
+            elif det and sa and all(x[2] for x in sa):
+                sh['row'] = _usual_row(usual, sh, sa[-1][1])   # more than one the list lacks: where its hull usually is
+                problems.append((sh['img'], '%s: not in the report\'s fleet %s list (cut off at its end?): row %s, '
+                                            'guessed (where its hull or class is most in the loadouts)' % (sh['hull'], f, sh['row'])))
             else:
                 sh['row'] = None
                 problems.append((sh['img'], '%s: no row (%s)' % (sh['hull'], 'not in the report\'s fleet %s' % f if det else 'no report')))
@@ -794,14 +813,18 @@ def _one_ship(run):
 
 def _merge_repeats(run, listed, problems):
     """A fleet's ship screens with one ship's repeated frames (its stats list scrolled the other way) made one, where
-    the report lists fewer ships of that hull than there are frames: the frames of one hull, level and power, one
-    after the other, merged (what one doesn't show, the other does). Twins of one build stay apart while the report
-    lists them both."""
+    the report lists fewer ships of that hull than there are frames: the frames of one hull and power, one after the
+    other, merged (what one doesn't show, the other does; a level read two ways, as "Lv.1 | Koliada" for 11, keeps the
+    first and is listed). Twins of one build stay apart while the report lists them both."""
     out = []
     for sh in run:
         prev = out[-1] if out else None
-        if prev and all(prev.get(k) == sh.get(k) for k in ('hull', 'level', 'power')) and \
+        if prev and all(prev.get(k) == sh.get(k) for k in ('hull', 'power')) and prev.get('power') is not None and \
                 sum(1 for x in out if x['hull'] == sh['hull']) >= listed.count(sh['hull']):
+            if None not in (prev.get('level'), sh.get('level')) and prev['level'] != sh['level']:
+                problems.append((prev['img'], '%s: the level read %s here and %s on %s (its frames merged, power %s on '
+                                              'both): %s kept' % (prev['hull'], prev['level'], sh['level'], sh['img'],
+                                                                 prev['power'], prev['level'])))
             for k, v in sh.items():
                 if prev.get(k) is None and v is not None:
                     prev[k] = v
@@ -852,6 +875,72 @@ def _segments(hulls, det):
             out.append((f, i, e))
         end = (i, mask)
     return sorted(out, key=lambda x: x[1])
+
+
+def _screen_split(hulls, labels, det):
+    """The ship screens cut where the fleet screens before them change fleet, each run matched to the report's fleet
+    whose hulls it has most (a fleet screen's numbering can differ from the report's: momoyu, Nov 28), the number as
+    the tie-break: [(fleet, start, end)], or None where it can't stand alone (a fleet number not read, a fleet seen
+    twice, not one run per fleet of the report). A ship whose fleet screen reads otherwise than both its neighbours'
+    is taken for a misread."""
+    lab = list(labels)
+    for i in range(1, len(lab)):
+        if lab[i] is None:
+            lab[i] = lab[i - 1]
+    for i in range(len(lab) - 2, -1, -1):
+        if lab[i] is None:
+            lab[i] = lab[i + 1]
+    if not lab or None in lab:
+        return None
+    for i in range(1, len(lab) - 1):
+        if lab[i - 1] == lab[i + 1] != lab[i]:
+            lab[i] = lab[i - 1]
+    runs = []
+    for i, x in enumerate(lab):
+        if runs and runs[-1][0] == x:
+            runs[-1][2] = i + 1
+        else:
+            runs.append([x, i, i + 1])
+    if len(set(x for x, _, _ in runs)) != len(runs) or len(runs) != len(det):
+        return None
+    fl = {f: [e[0] for e in v] for f, v in det.items()}
+    best = max(itertools.permutations(sorted(fl)), key=lambda perm: (
+        sum(_overlap(hulls[a:b], fl[f]) for (_, a, b), f in zip(runs, perm)),
+        sum(1 for (x, _, _), f in zip(runs, perm) if str(x) == str(f))))
+    return [(f, a, b) for (_, a, b), f in zip(runs, best)]
+
+
+def _split_overlap(hulls, blocks, det):
+    """How many of the report's listed ships a cut into fleets matches."""
+    return sum(_overlap(hulls[a:b], [e[0] for e in det[f]]) for f, a, b in blocks)
+
+
+ROWS = ('Flagship', 'Front', 'Main', 'Rear')        # the order of a Smart Analysis list
+
+
+def _usual_rows(data):
+    """The rows the hulls and classes have in the loadouts so far: {('hull' | 'class', name): Counter}."""
+    out = {}
+    for lo in data.loadouts.values():
+        for lst in lo['fleets'].values():
+            for sh in lst:
+                row = (sh.get('row') or '').capitalize()
+                if row in ROWS[1:]:
+                    for key in (('hull', sh['hull']), ('class', sh.get('class'))):
+                        out.setdefault(key, Counter())[row] += 1
+    return out
+
+
+def _usual_row(usual, sh, last):
+    """A ship the report's list lacks: the row its hull (else its class) has most, of the rows from the list's last
+    on (the list runs Flagship, Front, Main, Rear); Main where nothing is known."""
+    last = (last or 'Front').capitalize()
+    ok = [x for x in ROWS[max(1, ROWS.index(last)) if last in ROWS else 1:]]
+    for key in (('hull', sh['hull']), ('class', sh.get('class'))):
+        c = usual.get(key)
+        if c and any(c[x] for x in ok):
+            return max(ok, key=lambda x: (c[x], -ok.index(x)))
+    return 'Main' if 'Main' in ok else ok[0]
 
 
 def _overlap(a, b):
