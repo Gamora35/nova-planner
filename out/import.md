@@ -1,43 +1,267 @@
 # Screenshots imported
 
-By `python nsa.py import-fight photos/capture-2026-12-10-1146`. Each problem names the screenshot to look at; fix the loadout file by hand, then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.
+By `python nsa.py import-fight photos/capture-2026-12-10-1203`. Each problem names the screenshot to look at; fix the loadout file by hand, then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.
 
-## The fight report against (USSx)llicariusil
+## The fight report against ?
 
-Written to data/fights/2026-12-10_llicariusil.json.
+Written to data/fights/2026-12-10_opponent.json.
 
 To check:
 
 - the result (victory or defeat): no result screen read
-- Fleet 1: its life not read from Smart Analysis
-- Fleet 5: its life not read from Smart Analysis
-- Fleet 1, Argo (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Undead Zeus (Flagship): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Argo (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Pyxis (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Hunter (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Dzta'madr (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Crescent (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Kthaw'keth (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 1, Mechanical (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 2, Nebula (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 3, Kthaw'keth (Main): no damage read from Smart Analysis (Damage Dealt)
-- Fleet 5, Vida (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Chthonians (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Nebula (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Dogoda (Rear): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Dygra (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Vida (Main): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Koliada (Front): no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Puck (Flagship) #2: no damage read from Smart Analysis (Damage Dealt)
-- Fleet 5, Puck (Flagship) #2: no life read from Smart Analysis (Time of Survival)
-- Fleet 5, Tigris (Front) #2: no damage read from Smart Analysis (Damage Dealt)
-- Fleet 5, Tigris (Front) #2: no life read from Smart Analysis (Time of Survival)
-- our side: the result screen's lists have 44 ships of the 45 it counts (a list not opened, or cut at the bottom)
-- the opponent: the result screen's lists have 42 ships of the 43 it counts (a list not opened, or cut at the bottom)
-- the round log spans 145 s, the longest survival is 102 s: the log may be cut short
+- Smart Analysis, View More, Fleet Data: no "Damage Dealt" list read (the fleets' and ships' damage)
+- Smart Analysis, View More, Fleet Data: no "Time of Survival" list read (the fleets' and ships' life)
+- our strength: not read from the result screen
+- the opponent's strength: not read from the result screen
+- the opponent's strength lost: not read from the result screen
 
-## ? (0001-0155)
+## ? (0001-0439)
 
-No ship screens: nothing written.
+57 ships: fleet 1 57. Written to data/fights/loadouts/2026-12-10_opponent.json.
+
+Legendary icons without a name: L136, L137, L138, L139, L140, L141, L142, L143, L144, L145, L146, L147, L148, L149, L150, on icon_sheets/new_2026-12-10_opponent.png. Name them in icon_sheets/LegendaryItems ("L123 = Russolo GC"), then `python3 nsa.py name-icons` writes the names into the loadouts and data/icons.json.
+
+To check on the images:
+
+- 0012: the class: 'O 6d12:56:36 In PCruisers'
+- 0012: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0012: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0012: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0012: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0012: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0012: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0012: no FTL
+- 0012: no SLS
+- 0012: no Resist Kinetic
+- 0012: no Resist Beam
+- 0012: engine slot 1: legendary L136, not named yet (name it in icon_sheets/LegendaryItems)
+- 0012: weapons slot 1: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0012: weapons slot 2: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0012: weapons slot 3: legendary L138, not named yet (name it in icon_sheets/LegendaryItems)
+- 0012: weapons slot 1, 2, 3, 4, 5, 6: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0054: hull 'Fury Zelos' is not a known hull
+- 0068: the class: 'In PDreadnought 12:55:43'
+- 0068: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0068: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0068: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0068: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0068: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0068: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0068: no FTL
+- 0068: no SLS
+- 0068: no Resist Kinetic
+- 0068: no Resist Beam
+- 0068: engine slot 1: legendary L139, not named yet (name it in icon_sheets/LegendaryItems)
+- 0068: weapons slot 4: legendary L140, not named yet (name it in icon_sheets/LegendaryItems)
+- 0068: weapons slot 5: legendary L140, not named yet (name it in icon_sheets/LegendaryItems)
+- 0068: weapons slot 4, 5, 6: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0078: the class: 'In PBattleship 6d12:55:33'
+- 0078: ACU: ['4,16k27']
+- 0078: HP: ['253Kerve']
+- 0078: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0078: engine slot 1: legendary L141, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: weapons slot 2: legendary L142, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: weapons slot 3: legendary L142, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: weapons slot 5: legendary L143, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: weapons slot 6: legendary L144, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: units slot 1: legendary L145, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: units slot 2: legendary L146, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: units slot 3: legendary L146, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: units slot 4: legendary L147, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: units slot 5: legendary L147, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: units slot 6: legendary L147, not named yet (name it in icon_sheets/LegendaryItems)
+- 0078: weapons slot 2, 3: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0078: weapons slot 5: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0078: weapons slot 6: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0079: weapons slot 3: legendary L148, not named yet (name it in icon_sheets/LegendaryItems)
+- 0079: units slot 2: the level (20) read once or two ways ('', 'LV:20')
+- 0079: units slot 5: the level (20) read once or two ways ('620', 'LV:20')
+- 0079: weapons slot 3: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0115: the class: 'In PDestroyer 6d12:54:55'
+- 0115: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0115: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0115: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0115: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0115: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0115: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0115: no FTL
+- 0115: no SLS
+- 0115: no Resist Kinetic
+- 0115: no Resist Beam
+- 0134: the class: 'O6d12:54:37 ,PCruisers In'
+- 0134: ACU: ['2,56K27']
+- 0134: HP: ['41,27Kerve']
+- 0134: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0169: the class: 'O6d12:54:09 In PCruisers'
+- 0169: ACU: ['3,41k27']
+- 0169: HP: ['58,36Kerve']
+- 0169: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0169: engine slot 1: legendary L149, not named yet (name it in icon_sheets/LegendaryItems)
+- 0169: units slot 2: legendary L146, not named yet (name it in icon_sheets/LegendaryItems)
+- 0169: units slot 3: legendary L147, not named yet (name it in icon_sheets/LegendaryItems)
+- 0170: units slot 2: the level (1) read once or two ways ('LV.', 'Lv.1')
+- 0182: units slot 1: the level (1) read once or two ways ('1', 'LV. 1')
+- 0201: units slot 1: the level (1) read once or two ways ('LV.', 'Lv.1')
+- 0209: the class: 'In PDestroyer 6d12:53:27'
+- 0209: ACU: ['1,73k27']
+- 0209: HP: ['81,99Kerve']
+- 0209: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0209: no FTL
+- 0209: engine slot 1: legendary L136, not named yet (name it in icon_sheets/LegendaryItems)
+- 0218: units slot 1: the level (1) read once or two ways ('1', 'LV 1')
+- 0218: units slot 3: the level (1) read once or two ways ('LV.', 'Lv.1')
+- 0238: the class: 'In PDreadnought 12:53:01'
+- 0238: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0238: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0238: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0238: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0238: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0238: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0238: no FTL
+- 0238: no SLS
+- 0238: no Resist Kinetic
+- 0238: no Resist Beam
+- 0238: engine slot 1: legendary L139, not named yet (name it in icon_sheets/LegendaryItems)
+- 0238: weapons slot 1: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0238: weapons slot 2: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0238: weapons slot 1, 2: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0238: weapons slot 3: the type (kin) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0238: weapons slot 4: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0238: weapons slot 5: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0248: the class: 'In PBattleship 6d12:52:52'
+- 0248: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0248: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0248: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0248: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0248: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0248: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0248: no FTL
+- 0248: no SLS
+- 0248: no Resist Kinetic
+- 0248: no Resist Beam
+- 0248: engine slot 1: legendary L139, not named yet (name it in icon_sheets/LegendaryItems)
+- 0248: weapons slot 1: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0248: weapons slot 2: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0248: weapons slot 1, 2: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0248: weapons slot 3, 4: the type (kin) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0248: weapons slot 5: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0257: the class: 'In PBattleship 6d12:52:44'
+- 0257: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0257: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0257: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0257: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0257: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0257: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0257: no FTL
+- 0257: no SLS
+- 0257: no Resist Kinetic
+- 0257: no Resist Beam
+- 0257: engine slot 1: legendary L139, not named yet (name it in icon_sheets/LegendaryItems)
+- 0257: weapons slot 1: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0257: weapons slot 2: legendary L137, not named yet (name it in icon_sheets/LegendaryItems)
+- 0257: weapons slot 1, 2: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0257: weapons slot 3, 4: the type (kin) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0257: weapons slot 5: the type (kin) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0276: DPS: ['[4,17K*']
+- 0276: ACU: ['2,33K27']
+- 0276: HP: ['99,07Kerve']
+- 0276: engine slot 1: legendary L150, not named yet (name it in icon_sheets/LegendaryItems)
+- 0299: armor slot 3: the level (1) read once or two ways ('LVA1', 'LV.11')
+- 0353: armor slot 3: the level (11) read once or two ways ('TLiAT', 'LV.11')
+- 0361: the class: 'In PDestroyer 6d12:51:05'
+- 0361: ACU: ['2,24k27']
+- 0361: HP: ['72,67Kerve']
+- 0361: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0361: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0361: engine slot 1: legendary L149, not named yet (name it in icon_sheets/LegendaryItems)
+- 0362: weapons slot 4: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0390: the class: 'O6d12:50:42 In PCruisers'
+- 0390: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0390: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0390: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0390: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0390: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0390: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0390: no FTL
+- 0390: no SLS
+- 0390: no Resist Kinetic
+- 0390: no Resist Beam
+- 0390: engine slot 1: legendary L136, not named yet (name it in icon_sheets/LegendaryItems)
+- 0390: weapons slot 1, 2, 3, 4: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0402: the class: 'In PBattleship 6d12:50:32'
+- 0402: no DPS (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0402: no ACU (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0402: no HP (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0402: no SHD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0402: no Armor (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0402: no EVD (the stats list scrolled down? on the Mac it shows 9 of its 11 rows: keep it at the top)
+- 0402: no FTL
+- 0402: no SLS
+- 0402: no Resist Kinetic
+- 0402: no Resist Beam
+- 0402: engine slot 1: legendary L139, not named yet (name it in icon_sheets/LegendaryItems)
+- 0402: weapons slot 1, 6: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0402: weapons slot 2: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0402: weapons slot 3: the type (mis) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0402: weapons slot 4: the type (beam) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0402: weapons slot 5: the type (kin) by the icons it looks like and the accuracy (an icon not known yet, or like known ones of two types)
+- 0007: 100 screens neither a fleet, ship nor report screen, left out (0007, 0017, 0019, 0020, 0027, 0028, 0037, 0040 ...)
+- 0003: fleet number 1 from the fleet screen (no report: check it)
+- 0003: Dzta'madr: no row (no report)
+- 0012: Yz: no row (no report)
+- 0013: Yz: no row (no report)
+- 0023: Athena: no row (no report)
+- 0032: Athena: no row (no report)
+- 0041: Athena: no row (no report)
+- 0054: Fury Zelos: no row (no report)
+- 0068: Max: no row (no report)
+- 0069: Max: no row (no report)
+- 0078: Antu'valu: no row (no report)
+- 0079: Antu'valu: no row (no report)
+- 0089: Desolate Nesoi: no row (no report)
+- 0097: Posvist: no row (no report)
+- 0107: Desolate Nesoi: no row (no report)
+- 0115: Caelum: no row (no report)
+- 0116: Caelum: no row (no report)
+- 0125: Posvist: no row (no report)
+- 0134: Posvist: no row (no report)
+- 0135: Posvist: no row (no report)
+- 0144: Vida: no row (no report)
+- 0158: Vida: no row (no report)
+- 0169: Vida: no row (no report)
+- 0170: Vida: no row (no report)
+- 0182: Posvist: no row (no report)
+- 0191: Ophion: no row (no report)
+- 0201: Posvist: no row (no report)
+- 0209: Pyxis: no row (no report)
+- 0210: Pyxis: no row (no report)
+- 0218: Kthaw'keth: no row (no report)
+- 0229: Gloon: no row (no report)
+- 0238: Kaunuzoth: no row (no report)
+- 0239: Kaunuzoth: no row (no report)
+- 0248: Lam: no row (no report)
+- 0249: Lam: no row (no report)
+- 0257: Dygra: no row (no report)
+- 0258: Dygra: no row (no report)
+- 0269: Caelum: no row (no report)
+- 0276: Caelum: no row (no report)
+- 0277: Caelum: no row (no report)
+- 0289: Shadow Nox: no row (no report)
+- 0299: Musca Borealis: no row (no report)
+- 0308: Sceptrum: no row (no report)
+- 0316: Tigris: no row (no report)
+- 0326: Hunter: no row (no report)
+- 0340: Tigris: no row (no report)
+- 0353: Mechanical: no row (no report)
+- 0361: Ophion: no row (no report)
+- 0362: Ophion: no row (no report)
+- 0372: Pyxis: no row (no report)
+- 0381: Kthaw'keth: no row (no report)
+- 0390: Kthaw'keth: no row (no report)
+- 0392: Kthaw'keth: no row (no report)
+- 0402: Pacificator: no row (no report)
+- 0405: Pacificator: no row (no report)
+- 0414: Lam: no row (no report)
+- 0423: Dygra: no row (no report)
+- 0433: Lura: no row (no report)
 
