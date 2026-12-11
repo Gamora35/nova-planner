@@ -17,8 +17,9 @@ game does), and within a fleet over its rows by `row_share`, shared by a row's l
 breaking, a ship dying, a timed skill ending. The rules the game mechanics tab gives (hit chance, armor and resistance)
 have constants calibrate can't see in a report, and the opponent's research and admirals are its own: `fit` sets
 those and each side's fire factor to the reports with a loadout (data/duel.json; calibrate writes calibration.json
-anew each time, so they are kept apart). The row split is not fitted: settings.json enemy.row_share (rules_of)."""
-import copy, math, os, random, re, statistics, time
+anew each time, so they are kept apart). The row split is not fitted: settings.json enemy.row_share (rules_of), and
+for an opponent fleet whose admiral its formation tells (admirals_of, data/formations.json) that admiral's split."""
+import copy, itertools, math, os, random, re, statistics, time
 from collections import Counter
 from .data import Ship, skill_rows, parse_effects, read_json, DataError, fleet_first, fleet_weights, top_change, SHIFT_TOL, STAT_KEYS
 from .model import Assembly, FleetSim, multipliers, reflective, row_fire, SUB_SP, TIME_EPS, LRU
@@ -328,7 +329,130 @@ def their_fleets(data, doc, tag, stars_low=3):
             adm[100 + f] = {'row_levels': {}, 'row_bonus_per_level': {}}
     view = View(data, ships, eff, adm)
     sims = {100 + f: FleetSim(view, 100 + f, line, {'targets': [{}]}, {}) for f, line in built}
+    rep = next((x for x in getattr(data, 'fights', None) or [] if x.get('name') == tag), None)
+    for f, (who, split, _) in admirals_of(data, doc, rep).items():
+        if split is not None and 100 + f in sims:
+            sims[100 + f].split, sims[100 + f].admiral = split, who
     return sims, power, info
+
+
+# ------------------------------------------------------------------------------------------------ their admirals
+ROWS4 = ('Front', 'Main', 'Rear', 'Flagship')
+
+
+def formations(data):
+    """data/formations.json's admirals: {name: {'split': [front, main, rear, flagship] in %, 'slots': {row: [classes]}
+    or None}}; {} without the file."""
+    path = os.path.join(getattr(data, 'folder', '') or '', 'formations.json')
+    return (read_json(path).get('admirals') or {}) if os.path.exists(path) else {}
+
+
+def _row_fit(classes, slots):
+    """The fewest of a row's ships off their slot's recommended classes, the row's ships in any of its slots; None
+    when the row holds more ships than the formation has slots there."""
+    if len(classes) > len(slots):
+        return None
+    best = None
+    for pos in itertools.permutations(range(len(slots)), len(classes)):
+        m = sum(1 for c, p in zip(classes, pos) if slots[p] != 'any' and c not in slots[p].split('/'))
+        best = m if best is None or m < best else best
+    return best
+
+
+def opponent_pool(data, rep):
+    """The opponent's admirals as the report's battle screen shows them (rep's opponent_admirals, import-fight reads
+    the portraits), a "?P3" by its name once data/portraits.json has one; None without them."""
+    got = (rep or {}).get('opponent_admirals')
+    if not got:
+        return None
+    path = os.path.join(getattr(data, 'folder', '') or '', 'portraits.json')
+    named = {p.get('id'): p.get('admiral') for p in read_json(path).get('portraits') or []} if os.path.exists(path) else {}
+    return [(named.get(n[1:]) or n) if str(n).startswith('?P') else n for n in got]
+
+
+def admirals_of(data, doc, rep=None):
+    """{fleet: (admiral, its split {row: share} or None, [(misfits, admiral) of every one that fits])} for an
+    opponent's loadout: which admiral leads each fleet. A formation (data/formations.json) fits a fleet when each row
+    holds no more ships than the formation has slots there; among those, the one with the fewest ships off a
+    recommended class. A player leads each fleet with another admiral, so the fleets are told together, and where the
+    report has the battle screen's portraits (opponent_pool) only those admirals count: then a fleet the result screen
+    lists only in part (its other ships' rows guessed at import) takes any of them, and so does an admiral without a
+    formation known (Zephy Serra, Serena, Ragna, a portrait not named yet), with the rules' split (settings.json
+    enemy.row_share). Where several admirals fit equally (Jane, Ivan Krupski and Jonathan Power are all 3 front,
+    2 main, 3 rear), the fleet's split is theirs averaged and its admiral reads "A / B". Without portraits, a fleet
+    listed in part or that fits no formation keeps the rules' split (None); so do portraits no seating fits (misread)."""
+    allF = formations(data)
+    F = {n: a for n, a in allF.items() if a.get('slots')}
+    if not F:
+        return {}
+    listed = {}
+    for f, v in ((rep or {}).get('opponent_detail') or {}).items():
+        if isinstance(v, dict) and v.get('ships') is not None:
+            listed[int(f)] = len([x for x in str(v['ships']).split(',') if x.strip()])
+    share = ((getattr(data, 'settings', None) or {}).get('enemy') or {}).get('row_share') or {}
+    default = [100.0 * share.get(r, 0.0) for r in ROWS4] if share else [71.0, 15.0, 11.0, 3.0]
+    split_of = lambda n: (allF.get(n) or {}).get('split') or default
+    fleet_rows = {}
+    for f, lst in doc['fleets'].items():
+        if not lst:
+            continue
+        rows = {r: [] for r in ROWS4}
+        for sh in lst:
+            row = 'Flagship' if str(sh.get('row', '')).lower().startswith('flag') else str(sh.get('row', '')).capitalize()
+            if row in rows:
+                rows[row].append(sh.get('class') or '?')
+        fleet_rows[int(f)] = (rows, int(f) in listed and listed[int(f)] < len(lst))
+
+    def fit(name, rows):
+        tot = 0
+        for r in ROWS4:
+            m = _row_fit(rows[r], F[name]['slots'].get(r) or [])
+            if m is None:
+                return None
+            tot += m
+        return tot
+
+    def candidates(pool):                       # {fleet: [(misfits, admiral, or its place in pool)]}
+        cands = {}
+        for f, (rows, cut) in fleet_rows.items():
+            if pool is None:
+                out = [] if cut else [(m, n) for n in F for m in [fit(n, rows)] if m is not None]
+            else:
+                out = [(0 if (cut or n not in F) else fit(n, rows), k) for k, n in enumerate(pool)]
+                out = [x for x in out if x[0] is not None]
+            if out:
+                cands[f] = sorted(out)
+        return cands
+
+    pool = opponent_pool(data, rep)
+    for use, distinct in ([(pool, True)] if pool else []) + [(None, True), (None, False)]:
+        cands = candidates(use)                 # each fleet its own admiral; else each its best alone
+        fleets = sorted(cands)
+        best, picks = None, {f: set() for f in fleets}
+        for combo in itertools.product(*[cands[f] for f in fleets]):
+            keys = [x for _, x in combo]
+            if distinct and len(set(keys)) < len(keys):
+                continue
+            tot = sum(m for m, _ in combo)
+            if best is None or tot < best:
+                best, picks = tot, {f: set() for f in fleets}
+            if tot == best:
+                for f, (_, x) in zip(fleets, combo):
+                    picks[f].add(x)
+        if best is not None or not fleets:
+            break
+    name = (lambda x: use[x]) if use else (lambda x: x)
+    out = {}
+    for f in fleets:
+        names = sorted(set(name(x) for x in picks[f]))
+        fits = [(m, name(x)) for m, x in cands[f]]
+        if not names:
+            out[f] = (None, None, fits)
+            continue
+        sp = [sum(split_of(n)[i] for n in names) / len(names) for i in range(4)]
+        tot = sum(sp) or 1.0
+        out[f] = (' / '.join(names), {r: sp[i] / tot for i, r in enumerate(ROWS4)}, fits)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the fight
@@ -354,17 +478,34 @@ class Side:
             for i in range(n):
                 if s.alive[i]:
                     by_row.setdefault(s.rows[i], []).append(i)
-            w = [0.0] * n
-            eff = row_fire(rows, by_row, (s.data.settings.get('enemy') or {}).get('empty_row_fire', 'spread'))
-            for r, idx in by_row.items():
-                for i in idx:
-                    w[i] = eff[r] / len(idx) * s.focus[i]
-            tw = sum(w) or 1.0
-            got = ([x / tw for x in w], [self._defence(i, x) if x else None for i, x in enumerate(sums)],
-                   [self._attack(i, x) if x else None for i, x in enumerate(sums)])
+            got = (self._weights(rows, by_row), [self._defence(i, x) if x else None for i, x in enumerate(sums)],
+                   [self._attack(i, x) if x else None for i, x in enumerate(sums)], by_row, {})
             if self.memo is not None:
                 self.memo[(self.tok, key)] = got
-        self.w, self.dfn, self.off = got
+        self.w, self.dfn, self.off, self.by_row, self.wx = got
+
+    def _weights(self, rows, by_row):
+        """Each living ship's share of the fire on this fleet: the shooter's row split (rows) over the occupied rows,
+        a row's share over its ships, times each ship's focus."""
+        s = self.sim
+        w = [0.0] * len(s.names)
+        eff = row_fire(rows, by_row, (s.data.settings.get('enemy') or {}).get('empty_row_fire', 'spread'))
+        for r, idx in by_row.items():
+            for i in idx:
+                w[i] = eff[r] / len(idx) * s.focus[i]
+        tw = sum(w) or 1.0
+        return [x / tw for x in w]
+
+    def weights(self, split):
+        """The ships' shares of the fire of a shooter whose admiral splits it as `split` (FleetSim.split, from its
+        formation: admirals_of); None: the rules' split (the duel's rows)."""
+        if split is None:
+            return self.w
+        k = tuple(split[r] for r in ROWS4)
+        w = self.wx.get(k)
+        if w is None:
+            w = self.wx[k] = self._weights(split, self.by_row)
+        return w
 
     def _defence(self, i, x):
         a = self.sim.asm[i]
@@ -412,8 +553,9 @@ class Side:
 
 
 def pair(A, B, r):
-    """Fleet A's whole fire on fleet B per second, each target's share of the fire (B.w) in it: ([(shield, hull while
-    shielded, hull unshielded)] per ship of B (None: not hit), [what each ship of A deals, at B's shields now])."""
+    """Fleet A's whole fire on fleet B per second, each target's share of the fire (B.weights of A's split: its
+    admiral's, admirals_of) in it: ([(shield, hull while shielded, hull unshielded)] per ship of B (None: not hit),
+    [what each ship of A deals, at B's shields now])."""
     sa, sb = A.sim, B.sim
     ak, rk, sk = r['armor_k'], r['res_hull_k'], r['res_shd_k']
     b, up, low = r['hit_base'], r['hit_up'], r['hit_low']
@@ -422,11 +564,12 @@ def pair(A, B, r):
     shooters = [(i, A.off[i]) for i in range(len(sa.names)) if sa.alive[i] and A.off[i]]
     rates = [None] * len(sb.names)
     dealt = [0.0] * len(sa.names)
+    Bw = B.weights(getattr(sa, 'split', None))
     for j in range(len(sb.names)):
-        if not sb.alive[j] or B.w[j] <= 0:
+        if not sb.alive[j] or Bw[j] <= 0:
             continue
         armor, R, evd, kh0, ks0, frm, cj = B.dfn[j]
-        wj, up_j = B.w[j], sb.shield[j]
+        wj, up_j = Bw[j], sb.shield[j]
         mit = {}                              # (armor pen, resistance pen, type) -> (hull factor, shield factor)
         Sj = H1j = H2j = 0.0
         for i, (guns, sure, ci, vs, vu, dts, td) in shooters:

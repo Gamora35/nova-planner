@@ -1539,9 +1539,9 @@
   "energy": -65.0,
   "gun": "mis",
   "max_level": 30,
-  "per_level": {"atk": 7428.0},
-  "fixed": {"cd": 7.0, "acu": 4800.0, "sp": 0.5},
-  "_note": "the wiki gives one value per stat; taken as level 1 (0.86x the level-1 value its rate suggests)",
+  "per_level": {"atk": 8598.0},
+  "fixed": {"cd": 7.0, "acu": 4800.0, "sp": 0.6},
+  "_note": "level 1 from its Lv10 tooltip on an opponent's Shadow Nox (DKING, Dec 10): ATK 16,16K (8598 x 1.8794 = 16159), CD 7 s, ACU 4,8K, SP 60%, energy -65, score 190; the wiki's one value (7428, taken as level 1 before, with SP 50%) was 0.86x it",
   "source": "Arms race reward"
  },
  "Fregatidae AM": {

@@ -1212,5 +1212,6 @@
     "Defender of the Stars": {"armor %": 1, "equipped bonus": {"damage taken %": -5}, "equipped": false}
    }
   }
- }
+ },
+ "opponent_admirals": ["Mary", "Elena", "Morpheus", "Ivan Krupski", "Sophia Ednak"]
 }

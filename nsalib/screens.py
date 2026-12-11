@@ -131,6 +131,8 @@ SECTIONS = ('engine', 'weapons', 'armor', 'units')
 
 
 def _lv(t):
+    t = re.sub(r'(?<=[vV.:\s])[\]\[IiLl](?=[\dOo](?![\dOo]))', '1', t or '')   # "Lv:]1", "LV.I5", "LV.LO": 11, 15, 10
+    t = re.sub(r'(?<=\d)[Oo]', '0', t)         # "LV.1O": 10 (Backstabber, Dec 10: kept as 1 against "LV.10")
     m = re.search(r'[vVyY][^0-9A-Za-z]{0,2}[A]?\s*(\d{1,2})(?!\d)', t or '') or re.match(r'^\s*1([12]\d|30)(?!\d)', t or '') \
         or re.search(r'(?<!\d)(\d{1,2})\s*L[vV]', t or '') \
         or re.match(r'^\s*[.:](\d{1,2})\s*$', t or '')                    # "110": the L read as a 1; ":10 LV": turned round
@@ -148,6 +150,8 @@ def _level(x):
     a, b = _lv(x.get('lvb')), _lv(x.get('lv'))
     if a is None:
         return b, False
+    if b is not None and b != a and str(b).startswith(str(a)):  # the band's last digit cut off: "Lv.1" for "LV.10"
+        return b, False                         # (Dec 10: DKING's Dygra, Backstabber's Honor, both 10 on the image)
     return a, b in (None, a) or not (_clean(x.get('lv')) or not _clean(x.get('lvb')))
 
 
@@ -509,7 +513,8 @@ def items_of(sh, lib, catalog, flags, tm=None, unnamed=None):
             size = size or slot                 # an item can be smaller than its slot: the letter read comes first
             if unnamed is not None and name.startswith('legendary') and name not in catalog:
                 unnamed.append({'section': sec, 'index': len(its), 'slot': x['slot'], 'size': size, 'sig': x['sig'],
-                                'item': name, 'cx': x['cx'], 'cy': x['cy']})
+                                'item': name, 'cx': x['cx'], 'cy': x['cy'], 'path': x.get('_path'), 'w': x.get('_w'),
+                                'h': x.get('_h')})
             lv.append(level)
             its.append(name)
             if sec == 'weapons':
@@ -623,7 +628,14 @@ def loadout(readings, data, lib, rep=None, templates=None):
     run, last = [], None                        # the ship frames since the last other screen
     labels, cur = [], [None]                    # each ship's fleet, as the last fleet screen before it reads it
     def end_run():
-        for sh, flags in _one_ship(run):
+        for sh, flags in _one_ship(run):        # its items again, from its frames' slots as most of them read them
+            flags = [x for x in flags if not ITEM_FLAG.match(x)]
+            un = []
+            comps, items, weapons, hidden = items_of(sh, lib, data.catalog, flags, templates.get(sh['hull']), un)
+            sh.update(components=comps, items=items, weapons=weapons, _unnamed=un)
+            if hidden:
+                sh['hidden_weapons'] = hidden
+            del sh['slots']
             problems.extend((sh['img'], x) for x in flags)
             ships.append(sh)
             labels.append(cur[0])
@@ -649,13 +661,10 @@ def loadout(readings, data, lib, rep=None, templates=None):
                 continue
             sh = ship_screen(r, hulls)
             flags = sh.pop('flags')
-            un = []
-            comps, items, weapons, hidden = items_of(sh, lib, data.catalog, flags, templates.get(sh['hull']), un)
-            sh.update(components=comps, items=items, weapons=weapons, img=img,
-                      _unnamed=[dict(u, path=f, w=r['w'], h=r['h']) for u in un])
-            if hidden:
-                sh['hidden_weapons'] = hidden
-            del sh['slots']
+            for x in (x for xs in sh['slots'].values() for x in xs):
+                x.update(_path=f, _w=r['w'], _h=r['h'])      # the frame a slot was read on (an icon's sheet)
+            sh['img'] = img
+            items_of(sh, lib, data.catalog, flags, templates.get(sh['hull']))   # its flags: which frame reads best
             run.append((sh, flags))
         elif report_kind(r) is None:
             others.append(img)
@@ -807,7 +816,39 @@ def _one_ship(run):
         flags = [x for x in flags if not (x.startswith('no ') and sh.get(_stat_key(x)) is not None)]
         if len(frames) > 1:
             sh['img'] = best[0]['img']
+            if sh.get('slots'):
+                sh['slots'] = _vote_slots([f[0].get('slots') or {} for f in frames], sh['slots'])
         out.append((sh, flags))
+    return out
+
+
+ITEM_FLAG = re.compile(r'^(engine|weapons|armor|units) slot')   # items_of's flags
+
+
+def _vote_slots(frames, base):
+    """A ship's item slots (base: its best frame's) as most of its frames read them: a video holds a ship screen for
+    several frames, and one frame misreads a level that the others read right (Backstabber, Dec 10: Agony Hecate's
+    first unit 'LV71' or 'Lv:]1' on three frames, 'Lv.11' on one; DKING's Kaunuzoth 'LVH' for 1). Each slot takes the
+    level most frames give, a clean one (sure) counting twice, as a frame that reads it surely has it; its icon stays
+    the best frame's (another frame's can be still fading in: a legendary not known, a weapon's type not sure)."""
+    out = {}
+    for sec, xs in base.items():
+        new = []
+        for x in xs:
+            votes = {}
+            for sl in frames:
+                for s in sl.get(sec, []):
+                    if s.get('slot') == x.get('slot') and 'sig' in s:
+                        lv, sure = _level(s)
+                        if lv is not None:
+                            votes.setdefault(lv, []).append((sure, s))
+            if not votes or 'sig' not in x:
+                new.append(x)
+                continue
+            lv = max(votes, key=lambda v: (sum(2 if su else 1 for su, _ in votes[v]), v == _level(x)[0]))
+            pick = next((s for su, s in votes[lv] if su), votes[lv][0][1])
+            new.append(dict(x, lvb=pick.get('lvb'), lv=pick.get('lv')))     # its icon as the best frame shows it
+        out[sec] = new
     return out
 
 
@@ -1065,3 +1106,109 @@ def draw_sheet(tiles, path):
     if r.returncode != 0:
         raise RuntimeError('tools/sheet failed: ' + r.stderr[-500:])
     return path
+
+
+# ---- the admirals' portraits on the battle screen --------------------------------------------------------------------
+
+SIG = os.path.join(ROOT, 'tools', 'sig')
+PORTRAIT_SAME = 13.0            # a portrait this near a known one (mean RGB difference, 12 x 12) is that admiral's
+
+
+def battle_frames(readings):
+    """The files of readings that show the battle screen (its "Skip Battle" button), in file order."""
+    return sorted(f for f, r in readings.items() if 'Skip Battle' in text(r))
+
+
+def _portrait_boxes(r):
+    """The enemy's admiral portraits on a battle screen, left to right: (x, y, w, h) of each face in the image's
+    pixels, as many as its "Enemy ×5" says (5 without it). The bar sits at the screen's top edge (the Mac's 4:3 window
+    has the iPad's layout scaled to its width); the box is a portrait's inside, without its frame and colour bar."""
+    w, h = r['w'], r['h']
+    sc = min(w / 2360.0, h / 1640.0)
+    ex = w - 2360 * sc
+    lab = next((l[4] for l in r.get('lines', []) if l[0] < 80 and l[1] < 600 and re.match(r'^[x×]\s*\d$', l[4])), '')
+    n = int(lab[-1]) if lab else 5             # "×5" under "Enemy"
+    return [(ex / 2 + sc * (658 + 134.1 * k), sc * 42.2, sc * 88, sc * 75) for k in range(min(n, 5))]
+
+
+class Portraits:
+    """data/portraits.json: the admirals' portraits as the battle screen's enemy bar shows them, each {"admiral",
+    "sig", "seen"}: "admiral" the name in data/formations.json (null for one not named yet: its "id", P3, is its
+    number on the sheet import-fight draws, and the reports hold it as "?P3" until it has a name here); "sig" the face
+    at 12 x 12 pixels RGB, hex; "seen" the report it's from. Only the enemy bar's: our own bar's frames are another
+    colour, and the same admiral there differs more than two admirals in the same bar."""
+
+    def __init__(self, folder):
+        self.path = os.path.join(folder, 'portraits.json')
+        try:
+            with open(self.path, encoding='utf-8') as fh:
+                self.doc = json.load(fh)
+        except (OSError, ValueError):
+            self.doc = {}
+        self.doc = dict({'_note': ' '.join(self.__doc__.split())}, **self.doc)
+        self.items = self.doc.setdefault('portraits', [])
+
+    def nearest(self, sig):
+        """(admiral or "?P3", distance) of the known portrait nearest sig, or (None, inf)."""
+        v = _vec(sig)
+        best = (None, float('inf'))
+        for p in self.items:
+            d = dist(v, _vec(p['sig']))
+            if d < best[1]:
+                best = (p.get('admiral') or '?' + p['id'], d)
+        return best
+
+    def add(self, sig, seen):
+        """A portrait not known yet, under the next number: returns "?P<n>"."""
+        n = 1 + max([int(p['id'][1:]) for p in self.items if p.get('id')] or [0])
+        self.items.append({'id': 'P%d' % n, 'admiral': None, 'sig': sig, 'seen': seen})
+        return '?P%d' % n
+
+    def name(self, admiral):
+        """A report's "?P3": its name, once data/portraits.json has one for P3; else as it is."""
+        if not str(admiral).startswith('?P'):
+            return admiral
+        return next((p['admiral'] for p in self.items if p.get('id') == admiral[1:] and p.get('admiral')), admiral)
+
+    def save(self):
+        with open(self.path, 'w', encoding='utf-8') as fh:
+            json.dump(self.doc, fh, ensure_ascii=False, indent=1)
+            fh.write('\n')
+
+
+def opponent_admirals(readings, lib, seen):
+    """The opponent's admirals, left to right on the battle screen's enemy bar (not in the order of the report's
+    fleets: DKING's Morpheus, third there, led its Fleet 4), from the frame where each portrait is brightest (they fade
+    in): ([admiral, ...] or None without a battle screen, [(file, problem)], [sheet tiles of the portraits not known]).
+    A portrait not known goes into lib as "?P<n>"."""
+    frames = battle_frames(readings)
+    if not frames:
+        return None, [], []
+    spec, keys = [], []
+    for f in frames:
+        for k, (x, y, w, h) in enumerate(_portrait_boxes(readings[f])):
+            spec.append('%s\t%.1f\t%.1f\t%.1f\t%.1f' % (f, x, y, w, h))
+            keys.append((f, k, (x, y, w, h)))
+    r = subprocess.run([tool(SIG), '12'], input='\n'.join(spec) + '\n', capture_output=True, text=True)
+    best = {}
+    for (f, k, box), sig in zip(keys, r.stdout.splitlines()):
+        if sig:
+            b = _vec(sig)
+            m = sum(b) / len(b)
+            if k not in best or m > best[k][0]:
+                best[k] = (m, sig, f, box)
+    out, probs, tiles = [], [], []
+    for k in sorted(best):
+        m, sig, f, (x, y, w, h) = best[k]
+        if m < 25:                              # black: the bar not shown yet in any frame
+            probs.append((os.path.basename(f), 'the enemy\'s admiral portrait %d is dark in every battle frame' % (k + 1)))
+            out.append('?')
+            continue
+        name, d = lib.nearest(sig)
+        if name is None or d > PORTRAIT_SAME:
+            name = lib.add(sig, seen)
+            probs.append((os.path.basename(f), 'the enemy\'s admiral portrait %d is not known yet (%s)' % (k + 1, name)))
+            tiles.append({'path': f, 'x': int(x - 9 * w / 88), 'y': int(y - 5 * h / 75), 'w': int(w * 106 / 88),
+                          'h': int(h * 101 / 75), 'caption': name})
+        out.append(name)
+    return out, probs, tiles

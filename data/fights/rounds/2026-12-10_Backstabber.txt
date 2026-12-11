@@ -1,4 +1,4 @@
-# Round log of fight report 2026-12-10_Backstabber, read by nsa.py import-fight from 0390-0431 (167 lines, 46 rounds of the 18131 s it shows).
+# Round log of fight report 2026-12-10_Backstabber, read by nsa.py import-fight from 0390-0431 (166 lines, 45 rounds of the 134 s it shows).
 # One line per fleet hit in a round: seconds from the start, game clock, side (us = our fleet received it,
 # them = the opponent's fleet received it), fleet number, damage received, of it absorbed, as the game words it:
 # "The Fleet 1 of GaMora has received 142K damage (122K absorbed)". A fleet not hit in a round has no line.
@@ -169,4 +169,3 @@
  131  23:21:46  us    2      56270      11520
  134  23:21:49  them  1     491000     191000
  134  23:21:49  us    1       9850          0
-18131  28:21:46  them  1     311000      27320

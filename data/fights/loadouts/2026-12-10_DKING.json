@@ -253,7 +253,7 @@
      "Protection Force: Reduces the damage taken by the fleet by 50% during the first 12 seconds in combat, but this ship will be unable to attack (unique)",
      "Group Ambush: Increases the fleet's Accuracy by 450 in combat, only effective when this ship is set as the Flagship"
     ],
-    "img": "0066"
+    "img": "0067"
    },
    {
     "hull": "Max",
@@ -381,7 +381,7 @@
     "res_kin": 284,
     "res_beam": 618,
     "res_mis": 618,
-    "components": {"engine": [10], "weapons": [10, 1, 10, 20, 20], "armor": [20, 20, 10], "units": [1, 10, 10]},
+    "components": {"engine": [10], "weapons": [10, 1, 10, 20, 20], "armor": [20, 20, 10], "units": [10, 10, 10]},
     "items": {
      "engine": ["Kassák PE"],
      "weapons": ["Umbriel AM", "Umbriel AM", "Cancer GC", "blue", "blue"],
@@ -449,7 +449,7 @@
     "res_kin": 470,
     "res_beam": 94,
     "res_mis": 618,
-    "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10, 10], "armor": [20, 20, 10, 20, 20], "units": [1, 20, 10, 10]},
+    "components": {"engine": [10], "weapons": [10, 10, 10, 10, 10, 10], "armor": [20, 20, 10, 20, 20], "units": [10, 20, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
      "weapons": ["Frame Leap QM", "Columba AM", "Columba AM", "Eridanus AM", "Camelopardalis AM", "Fornax AM"],
@@ -564,7 +564,7 @@
     "skills": [
      "Directed Attack: Increases fleet's Damage to enemy Cruisers and Battleships by 15%",
      "System Coordination: Increases this ship's Armor by 10% and reduces damage taken by the fleet's Cruisers HP by 8% as long as this fleet has at least 3 Cruisers left in combat (unique)",
-     "Protection Force: Reduces the damage taken by the fleet by 50% during the tirst 12 seconds in combat, but this ship will be unable to attack (unique)",
+     "Protection Force: Reduces the damage taken by the fleet by 50% during the first 12 seconds in combat, but this ship will be unable to attack (unique)",
      "Group Ambush: Increases the fleet's Accuracy by 450 in combat, only effective when this ship is set • as the Flagship"
     ],
     "img": "0137"
@@ -664,7 +664,7 @@
     "res_kin": 463,
     "res_beam": 618,
     "res_mis": 463,
-    "components": {"engine": [10], "weapons": [10, 10, 10, 10, 20], "armor": [20, 20, 20], "units": [10, 10, 1]},
+    "components": {"engine": [10], "weapons": [10, 10, 10, 10, 20], "armor": [20, 20, 20], "units": [10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
      "weapons": ["Tatlin GRG", "Umbriel AM", "Hicks AM", "Cancer GC", "Kyresh CG"],
@@ -874,7 +874,7 @@
     "res_kin": 463,
     "res_beam": 284,
     "res_mis": 618,
-    "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [20, 20, 20, 20, 20], "units": [1, 10, 10, 10]},
+    "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [20, 20, 20, 20, 20], "units": [10, 10, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
      "weapons": ["Canes Venatici GRG", "Iapetus GRG", "Corvus GC", "Eridanus AM"],
@@ -1321,7 +1321,7 @@
     "res_kin": 284,
     "res_beam": 284,
     "res_mis": 618,
-    "components": {"engine": [10], "weapons": [1, 1, 1, 1, 1], "armor": [10, 10, 10], "units": [1, 10, 10]},
+    "components": {"engine": [10], "weapons": [1, 1, 1, 1, 1], "armor": [10, 10, 10], "units": [10, 10, 10]},
     "items": {
      "engine": ["epic"],
      "weapons": ["Karevit CG", "Karevit CG", "Gemini GRG", "Gemini GRG", "Monoceros GRG"],
@@ -1435,7 +1435,7 @@
      "Calculated Interception: Increases this ship's Evasion by 840 in combat",
      "Group Ambush: Increases the fleet's Accuracy by 350 in combat, only effective when this ship is set • as the Flagship"
     ],
-    "img": "0336"
+    "img": "0337"
    },
    {
     "hull": "Krang",
@@ -1558,7 +1558,7 @@
     "res_kin": 105,
     "res_beam": 105,
     "res_mis": 105,
-    "components": {"engine": [1], "weapons": [1, 1, 1, 1], "armor": [10, 10, 1], "units": [1, 10, 1]},
+    "components": {"engine": [1], "weapons": [1, 1, 1, 1], "armor": [10, 10, 1], "units": [10, 10, 1]},
     "items": {
      "engine": ["Coma AE"],
      "weapons": ["Karevit CG", "Karevit CG", "Erisvorsh CG", "Kyresh CG"],

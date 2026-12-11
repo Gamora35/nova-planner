@@ -115,10 +115,13 @@ def _columns(frames, split, value_x=None, sort=None, orphans=None):
                 m = re.match(r'^(Fleet|Flotte|Flota|Flotta)\s*(\d+)', t) or \
                     re.match(r'^(?![•◆♦·\-–—\s])(.{1,20}?)\s+Strength Destroyed', t)     # not the totals' "• Strength ..."
                 sh = _ship(t)
+                um = None if value_x else re.match(r'^Strength Destroyed:?\s*([\d.,]+\s*[KM]?)', t)
                 if sh:
                     seq.append(('S', sh[0], sh[1], vals or sh[2]))
                 elif m and ('Strength Destroyed' in t + vals or value_x):
                     seq.append(('H', t.split('Strength')[0].strip(), vals or t))
+                elif um:                        # a fleet line with its label not read: by its value, below
+                    seq.append(('U', um.group(1), t))
             seqs.setdefault(side, []).append(seq)
     heads, lists = {}, {}
     for side, frs in seqs.items():
@@ -128,7 +131,7 @@ def _columns(frames, split, value_x=None, sort=None, orphans=None):
             hs = [it[1] for it in seq if it[0] == 'H']
             ids = []
             for h in hs:
-                k = next((i for i, n in enumerate(names) if _head_same(n, h)), None)
+                k = next((i for i, n in enumerate(names) if _fleet_same(n, h)), None)
                 if k is None:
                     names.append(h)
                     k = len(names) - 1
@@ -143,20 +146,30 @@ def _columns(frames, split, value_x=None, sort=None, orphans=None):
         for seq in frs:
             for it in seq:
                 if it[0] == 'H':
-                    vals[next(i for i, n in enumerate(names) if _head_same(n, it[1]))].append(it[2])
+                    vals[next(i for i, n in enumerate(names) if _fleet_same(n, it[1]))].append(it[2])
         if sort:
             topo = {k: i for i, k in enumerate(order)}
             order.sort(key=lambda k: (-(sort(vals[k]) or 0), topo[k]))
         rank = {k: i for i, k in enumerate(order)}
+        sdv = {k: _value(v, _destroyed) for k, v in vals.items()}
+        def known(it):                          # a fleet line without its label: the one fleet of that value, else
+            if it[0] != 'U':                    # a line of no known fleet ('X'), which still ends the fleet above
+                return it
+            ks = [k for k, v in sdv.items() if v is not None and v == _num(it[1])]
+            return ('H', names[ks[0]], it[2]) if len(ks) == 1 else ('X',)
+        frs = [[known(it) for it in seq] for seq in frs]
         parts = {}
         for seq in frs:
             cur, items, s0 = None, [], False
             def close(fleet, items, s0, e0):
-                if fleet is not None and items:
+                if fleet is not None and fleet >= 0 and items:
                     parts.setdefault(fleet, []).append(([(it[1], it[2], it[3]) for it in items], s0, e0))
             for it in seq:
-                if it[0] == 'H':
-                    k = next(i for i, n in enumerate(names) if _head_same(n, it[1]))
+                if it[0] == 'X':
+                    close(cur, items, s0, True)
+                    cur, items, s0 = -1, [], False
+                elif it[0] == 'H':
+                    k = next(i for i, n in enumerate(names) if _fleet_same(n, it[1]))
                     if cur is None and items:   # above the frame's first fleet line: the fleet before it
                         prev = [j for j in order if rank[j] == rank[k] - 1]
                         if orphans is not None:
@@ -176,6 +189,12 @@ def _columns(frames, split, value_x=None, sort=None, orphans=None):
         heads[side] = [(names[k], vals[k]) for k in order]
         lists[side] = {rank[k]: sl for k, sl in parts.items()}
     return heads, lists
+
+
+def _destroyed(text):
+    """The number in a fleet line's "Strength Destroyed: 223K", or None."""
+    m = re.search(r'Strength Destroyed:?\s*([\d.,]+\s*[KM]?)', text)
+    return _num(m.group(1)) if m else None
 
 
 def _lists(parts, sizes=None):
@@ -201,6 +220,19 @@ def _head_same(a, b):
     if (da or db) and da != db:
         return False
     return a == b or difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.85
+
+
+LABEL_NO = re.compile(r'^(\D{1,8}?)\s*(\d+)$')
+
+
+def _fleet_same(a, b):
+    """Two fleet lines of one side the same fleet: _head_same, or both a short word and the same number. A fleet
+    label in a script the OCR doesn't know comes out different from frame to frame while its number reads right
+    (DKING, Dec 10: "舰队 2" as "AЛ.BA 2", "НЛВА 2", "ÁM BA 2", "ARBA 2" ..., 14 fleets for 5)."""
+    if _head_same(a, b):
+        return True
+    ma, mb = LABEL_NO.match(a.strip()), LABEL_NO.match(b.strip())
+    return bool(ma and mb and ma.group(2) == mb.group(2))
 
 
 def _rows(lines, tol=18):
@@ -369,12 +401,23 @@ def log(frames, ours=None):
         names.setdefault(who, []).append(x)
     if ours is None or not any(_head_same(ours, n) for n in names):
         ours = min(names, key=lambda n: sum(names[n]) / len(names[n]))
-    secs = lambda c: int(c[:2]) * 3600 + int(c[3:5]) * 60 + int(c[6:8])
-    t0 = min(secs(c) for c, _, _ in got)
+    secs = lambda c: (int(c[:2]) * 3600 + int(c[3:5]) * 60 + int(c[6:8])) % 86400
+    ss = sorted(set(secs(c) for c, _, _ in got))
+    gaps = [((ss[(i + 1) % len(ss)] - s) % 86400 or 86400, i) for i, s in enumerate(ss)]
+    t0 = ss[(max(gaps)[1] + 1) % len(ss)]      # the first round: the clock after the widest gap round the day
+    ts = {c: (secs(c) - t0) % 86400 for c, _, _ in got}
+    runs = [[]]                                 # a misread clock stands apart (Backstabber, Dec 10: 23:21:46 read as
+    for t in sorted(set(ts.values())):          # 28:21:46, 18131 s into a 141 s fight): the longest run of clocks
+        if runs[-1] and t - runs[-1][-1] > 600: # no more than 10 minutes apart is the fight (a capture can skip
+            runs.append([])                     # minutes of rounds: Kisl, Dec 2, 139 s to 278 s)
+        runs[-1].append(t)
+    keep = max(runs, key=len)
+    t0 += keep[0]
     out = []
     for (c, who, f), (dmg, ab, _) in got.items():
-        t = secs(c) - t0
-        out.append((t + 86400 if t < 0 else t, c, 'us' if _head_same(ours, who) else 'them', f, dmg, ab))
+        t = (secs(c) - t0) % 86400
+        if t <= keep[-1] - keep[0]:
+            out.append((t, c, 'us' if _head_same(ours, who) else 'them', f, dmg, ab))
     return sorted(out)
 
 

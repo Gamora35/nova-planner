@@ -1,0 +1,20 @@
+{
+ "_note": "Every admiral's formation, for telling which admiral leads an opponent's fleet (duel.admirals_of). slots: per row, left to right, the classes each slot recommends ('any': the plain chevron); the game takes any ship in any slot (the recommended class only turns on the slot's perk), so a fleet's admiral shows by how many ships each row holds, and among formations alike by how many of its ships sit on a recommended class. split: the admiral list's \"Formation Attack to Enemies\" (archive/All_Admirals_stats.txt), the share of the fleet's fire on each row of the side it fights, in % (Front, Main, Rear, Flagship); a level doesn't change it. Ours (Jane to Sergeyev) as data/admirals.json has their slots; Sophia Ednak to Kalak from the admiral screens of photos/capture-2026-12-11-0044 (Dec 11, Lv1 previews). Zephy Serra, Serena and Ragna: no screen of their formation yet (slots null), so no fleet is told to be theirs.",
+ "admirals": {
+  "Jane": {"full": "War Princess Jane", "split": [71, 15, 11, 3], "slots": {"Front": ["CL/BB/DN", "any", "DD/CL/BB"], "Main": ["DD/CL/BB", "any"], "Rear": ["CL/BB/DN", "any", "DD/CL/BB"], "Flagship": ["any"]}},
+  "Elena": {"full": "Elena Skodova", "split": [71, 15, 11, 3], "slots": {"Front": ["FF/DD/CL", "any", "DD/CL/BB"], "Main": ["DD/CL/BB", "any"], "Rear": ["FF/DD/CL", "FF/DN", "DD/CL/BB"], "Flagship": ["any"]}},
+  "Morpheus": {"full": "Morpheus Fishbourne", "split": [71, 15, 11, 3], "slots": {"Front": ["FF/DD/BB", "any", "DD/CL/BB"], "Main": ["DD/CL/BB", "any", "DD/CL/BB", "DD"], "Rear": ["FF/CL/BB"], "Flagship": ["any"]}},
+  "Mary": {"full": "Mary Shelley", "split": [71, 15, 11, 3], "slots": {"Front": ["CL/BB/DN", "any", "CL/BB/DN", "BB/DN"], "Main": ["any", "CL/BB/DN"], "Rear": ["any", "any"], "Flagship": ["any"]}},
+  "Sergeyev": {"full": "Nicolas Sergeyev", "split": [71, 15, 11, 3], "slots": {"Front": ["CL/BB/DN", "any", "BB/DN"], "Main": ["DD/CL/BB", "any", "CL/BB/DN"], "Rear": ["FF/DD/BB", "CL/BB/DN"], "Flagship": ["any"]}},
+  "Sophia Ednak": {"split": [71, 15, 11, 3], "slots": {"Front": ["CL/BB/DN", "any", "any", "DD/CL/BB"], "Main": ["DD/CL/BB", "any", "BB/DN", "CL/BB/DN"], "Rear": [], "Flagship": ["any"]}, "_note": "no rear row (0011)"},
+  "Ivan Krupski": {"split": [71, 15, 10, 4], "slots": {"Front": ["CL/BB/DN", "any", "CL/DN"], "Main": ["any", "CL/BB/DN"], "Rear": ["CL/BB", "any", "DD/BB/DN"], "Flagship": ["any"]}, "_note": "0045"},
+  "Jonathan Power": {"split": [70, 13, 15, 2], "slots": {"Front": ["CL/BB/DN", "any", "DD/CL/BB"], "Main": ["BB/DN", "any"], "Rear": ["CL/BB/DN", "any", "BB/DN"], "Flagship": ["any"]}, "_note": "0077"},
+  "Sho Wu": {"split": [64, 14, 9, 13], "slots": {"Front": ["DD/BB/DN", "any", "DD/CL/BB", "DD/CL/DN"], "Main": ["any"], "Rear": ["CL/BB/DN", "any", "DD/CL/BB"], "Flagship": ["any"]}, "_note": "0095"},
+  "Philip Kindred": {"split": [71, 15, 11, 3], "slots": {"Front": ["CL/BB/DN", "any", "CL/BB/DN"], "Main": ["any", "DD/BB/DN", "CL/BB/DN"], "Rear": ["any", "FF/DD/BB"], "Flagship": ["any"]}, "_note": "0120"},
+  "Ann Dickinson": {"split": [64, 24, 10, 2], "slots": {"Front": ["DD/BB/DN", "any"], "Main": ["any", "DD/CL/DN", "CL/BB/DN"], "Rear": ["CL/BB/DN", "any", "FF/DD/BB"], "Flagship": ["any"]}, "_note": "0146"},
+  "Kalak": {"split": [60, 21, 14, 5], "slots": {"Front": ["BB/DN", "any", "CL/BB/DN"], "Main": ["CL/BB/DN", "BB/DN", "DN"], "Rear": ["BB/DN", "CL/BB/DN"], "Flagship": ["CL/BB/DN"]}, "_note": "0169"},
+  "Zephy Serra": {"split": [74, 15, 7, 4], "slots": null},
+  "Serena": {"split": [65, 13, 15, 7], "slots": null},
+  "Ragna": {"split": [66, 13, 16, 5], "slots": null}
+ }
+}

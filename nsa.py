@@ -616,11 +616,26 @@ def import_report(args, d, player, rs, short):
     """A fight report from the report screens among the readings `rs` (nsalib/fightreport.py), written to
     data/fights/ (out/import/ where data/fights/ has it already and no --replace): (report, its problems, where), or
     (None, [], None) without report screens."""
-    from nsalib import fightreport
+    from nsalib import fightreport, screens
     if not any(fightreport.kind(r) for r in rs.values()):
         return None, [], None
     folders = sorted(set(os.path.dirname(f) for f in rs))
     doc, rounds, probs = fightreport.report(rs, d, fight_date(sorted(rs)), ', '.join(short(f) for f in folders))
+    lib = screens.Portraits(args.data)          # the battle screen's portraits: the opponent's admirals
+    adm, aprobs, tiles = screens.opponent_admirals(rs, lib, doc['name'])
+    if adm:
+        doc['opponent_admirals'] = adm
+        probs = probs + aprobs
+    if tiles:
+        lib.save()
+        sheet = os.path.join(HERE, 'icon_sheets', 'new_admirals_%s.png' % doc['name'])
+        try:
+            screens.draw_sheet(tiles, sheet)
+            probs.append((None, 'admiral portraits not known yet, on %s: each one\'s name goes into data/portraits.json, '
+                                'as the "admiral" of its id (%s); the report keeps "?P1" until then' % (
+                                    short(sheet), ', '.join(t['caption'][1:] for t in tiles))))
+        except RuntimeError as e:
+            probs.append((None, 'the admirals\' sheet: %s' % e))
     path = os.path.join(args.data, 'fights', doc['name'] + '.json')
     rpath = os.path.join(args.data, 'fights', 'rounds', doc['name'] + '.txt')
     where = short(path)
@@ -688,7 +703,8 @@ def cmd_import_fight(args):
                       'then `python nsa.py import-fight <the same screenshots> --learn` keeps its item icons for next time.'
                       % step_words(), '']
     step = vcs.Step(args, step_words(), [os.path.join(args.data, 'fights'), os.path.join(args.out, 'import'),
-                                         os.path.join(args.out, 'import.md'), lib.path])
+                                         os.path.join(args.out, 'import.md'), lib.path,
+                                         os.path.join(args.data, 'portraits.json')])
     n_icons = len(lib.icons)
     today = time.strftime('%Y-%m-%d')
     short = lambda p: os.path.relpath(p) if not os.path.relpath(p).startswith('..') else p
@@ -720,7 +736,7 @@ def cmd_import_fight(args):
             path = os.path.join(folder, rep['name'] + '.json')
             where = short(path)
             if os.path.exists(path) and not args.replace:
-                path = os.path.join(args.out, 'import', rep['name'] + '.json')
+                path = os.path.join(args.out, 'import', rep['name'] + '.loadout.json')   # the report's copy is <name>.json
                 where = '%s (%s is there already: --replace writes over it)' % (short(path), where)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         write_json(path, doc)

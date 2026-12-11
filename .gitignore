@@ -12,12 +12,13 @@ icon_sheets/
 # copies the one-time scripts in archive/ keep, if one is run again (the commands keep their steps as git commits)
 *.bak
 
-# tools/ocr.swift, tools/shot.swift, tools/capture.swift, tools/sheet.swift and tools/boxes.swift compiled
+# tools/ocr.swift, tools/shot.swift, tools/capture.swift, tools/sheet.swift, tools/boxes.swift and tools/sig.swift compiled
 tools/ocr
 tools/shot
 tools/capture
 tools/sheet
 tools/boxes
+tools/sig
 
 # import-fight's readings of the screenshots, kept beside them (photos/.nsa_shot/ is inside photos/ already)
 .nsa_shot/

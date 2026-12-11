@@ -164,21 +164,21 @@
     "res_kin": 27,
     "res_beam": 840,
     "res_mis": 954,
-    "components": {"engine": [20], "weapons": [11, 13, 10, 12, 10], "armor": [10, 10, 11], "units": []},
+    "components": {"engine": [20], "weapons": [11, 13, 10, 12, 10], "armor": [10, 10, 11], "units": [11, 10, 11, 11, 12, 10]},
     "items": {
      "engine": ["Kassák PE"],
      "weapons": ["Clotho GRG", "Tatlin GRG", "Starburst GRG", "Pollock GRG", "Rouault GRG"],
      "armor": ["Huelsenbeck QA", "Chirico QA", "Chirico QA"],
-     "units": []
+     "units": ["Spruce ALS", "Teak AMS", "Delonix FC", "Naum SG", "Blue Oak SG", "Redwood AMS"]
     },
     "weapons": ["L beam", "L beam", "M beam", "M beam", "S beam"],
     "skills": [
      "Energy Amplification: Increases this ship's Laser Damage by 50,0% in combat",
      "Weakness Assault: Increases this ship's Damage by 40,0% toward enemy ships without active Shield",
      "Self-adaptive Shield: Reduces damage taken by this ship's Shield by 75% and HP by 20% in combat",
-     "•Advanced Defense: Reduces damage taken by the fleet's Shield by 12,0%, only effective when this ship is set as the Flagship"
+     "• Advanced Defense: Reduces damage taken by the fleet's Shield by 12,0%, only effective when this ship is set as the Flagship"
     ],
-    "img": "0041"
+    "img": "0040"
    },
    {
     "hull": "Athena",
@@ -277,7 +277,7 @@
     },
     "items": {
      "engine": ["Kassák PE"],
-     "weapons": ["Schmidt AM", "Pevsner AM", "legendary L140", "Severini AM", "Delvaux AM", "Delvaux AM"],
+     "weapons": ["Schmidt AM", "Pevsner AM", "Pevsner AM", "Severini AM", "Delvaux AM", "Delvaux AM"],
      "armor": ["Huelsenbeck QA", "Ginzburg QA", "Chirico QA", "White Elm QA", "White Elm QA"],
      "units": ["Dvorak SG", "Fargesia AMS", "Fargesia AMS", "Blue Oak SG", "Blue Oak SG", "Ficus ALS"]
     },
@@ -346,7 +346,7 @@
     "res_kin": 277,
     "res_beam": 277,
     "res_mis": 648,
-    "components": {"engine": [10], "weapons": [10, 13, 10, 10, 10], "armor": [1, 11, 10], "units": [1, 10, 10]},
+    "components": {"engine": [10], "weapons": [10, 13, 10, 10, 10], "armor": [10, 11, 10], "units": [10, 10, 10]},
     "items": {
      "engine": ["Feininger PE"],
      "weapons": ["Gemini GRG", "Holzer GRG", "Gemini GRG", "Gemini GRG", "Rouault GRG"],
@@ -484,7 +484,7 @@
     "res_kin": 499,
     "res_beam": 870,
     "res_mis": 889,
-    "components": {"engine": [11], "weapons": [10, 10, 10, 11], "armor": [10, 1, 10, 11, 10], "units": [1, 11, 10, 10]},
+    "components": {"engine": [11], "weapons": [10, 10, 10, 11], "armor": [10, 10, 10, 11, 10], "units": [10, 11, 10, 10]},
     "items": {
      "engine": ["Caelum AE"],
      "weapons": ["Tethys GC", "Corvus GC", "Umbriel AM", "Cancer GC"],
@@ -622,12 +622,12 @@
     "res_kin": 267,
     "res_beam": 267,
     "res_mis": 267,
-    "components": {"engine": [11], "weapons": [18, 10, 11, 10, 10], "armor": [10, 10, 10, 10], "units": [10]},
+    "components": {"engine": [11], "weapons": [18, 10, 11, 10, 10], "armor": [10, 10, 10, 10], "units": [10, 10, 1]},
     "items": {
      "engine": ["Caelum AE"],
      "weapons": ["Miranda AM", "Canes Venatici GRG", "Rothko GRG", "Gemini GRG", "Eridanus AM"],
      "armor": ["Volans QA", "Horrgus QA", "Horologium QA", "Cetus QA"],
-     "units": ["Cetus SG"]
+     "units": ["Cetus SG", "Cetus SG", "epic"]
     },
     "weapons": ["L mis", "L beam", "L beam", "M beam", "M mis"],
     "skills": [
@@ -658,7 +658,7 @@
     "res_kin": 75,
     "res_beam": 75,
     "res_mis": 446,
-    "components": {"engine": [11], "weapons": [10, 10, 11, 10, 10], "armor": [10, 1, 10], "units": [10, 10, 10]},
+    "components": {"engine": [11], "weapons": [10, 10, 11, 10, 10], "armor": [10, 10, 10], "units": [10, 10, 10]},
     "items": {
      "engine": ["Coma AE"],
      "weapons": ["Corvus GC", "Tethys GC", "Cancer GC", "Monoceros GRG", "Rhea GC"],
@@ -691,7 +691,7 @@
     "SLS": 950,
     "res_kin": 446,
     "res_beam": 75,
-    "components": {"engine": [10], "weapons": [11, 10, 14, 10, 10], "armor": [10, 1, 10], "units": [10, 10, 11]},
+    "components": {"engine": [10], "weapons": [11, 10, 14, 10, 10], "armor": [10, 10, 10], "units": [10, 10, 11]},
     "items": {
      "engine": ["Feininger PE"],
      "weapons": ["Iapetus GRG", "Iapetus GRG", "Capricornus GRG", "Delvaux AM", "Delvaux AM"],
@@ -779,7 +779,7 @@
      "Guidance System: Increases this ship's Accuracy by 1.600 in combat",
      "• Interconnected Matrix: Increases fleet's Missile Damage by 8,0% in combat, only effective when this ship is set • as the Flagship"
     ],
-    "img": "0177"
+    "img": "0176"
    },
    {
     "hull": "Tigris",
@@ -938,7 +938,7 @@
     "res_kin": 584,
     "res_beam": 812,
     "res_mis": 194,
-    "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [10, 1, 10, 11, 11], "units": [10, 11, 11, 10]},
+    "components": {"engine": [10], "weapons": [10, 10, 10, 10], "armor": [10, 10, 10, 11, 11], "units": [10, 11, 11, 10]},
     "items": {
      "engine": ["Caelum AE"],
      "weapons": ["Miranda AM", "Tethys GC", "Tethys GC", "Columba AM"],

@@ -209,7 +209,8 @@ now; `--from-plan` takes out/plan.json's, `--steps 20` stops after 20 levels.
 | out/                                     | What the commands write; the apply commands read their lists from here                                       |
 | tools/ocr.swift                          | Reads the text off screenshots (macOS): `swiftc -O tools/ocr.swift -o tools/ocr`, then `tools/ocr IMG_1392.PNG ...` |
 | tools/shot.swift                         | Reads ship and fleet screenshots for `import-fight` (built on first use): the text, the star badges, each item slot's icon, level and size |
-| tools/sheet.swift                        | Draws the numbered sheet of legendary icons without a name for `import-fight` (built on first use) |
+| tools/sheet.swift                        | Draws the numbered sheet of legendary icons (and admiral portraits) without a name for `import-fight` (built on first use) |
+| tools/sig.swift                          | Takes the opponent's admiral portraits off the battle screen as small signatures, for `import-fight` (built on first use) |
 | tools/capture.swift                      | Records the game window on the Mac and takes the screens from the video, for `capture` and `frames` (built on first use); it only looks, never clicks |
 | archive/                                 | One-time scripts that have already run on data/, and the notes the data was first built from                |
 
@@ -731,7 +732,9 @@ nsalib/screens.py): from the screens of a capture (below) it writes the fight re
 (the date from the capture folder's name): from the result screen the result, both sides' strength, strength lost
 and ships, and per opponent fleet its kills ("Strength Destroyed"), ships, rows and losses (opponent_detail); from
 Smart Analysis, View More, Fleet Data, per fleet and ship of ours its damage ("Damage Dealt") and life ("Time of
-Survival"); from the Battle Report the round log, data/fights/rounds/<same>.txt, each fleet hit of a round once. Each
+Survival"); from the Battle Report the round log, data/fights/rounds/<same>.txt, each fleet hit of a round once (its
+clocks the longest run no more than 10 minutes apart, so a misread one stays out: Backstabber, Dec 10, 23:21:46 read
+as 28:21:46, 18,131 s into a 141 s fight; a fight past midnight keeps its order). Each
 of those screens is a list that scrolls, and a frame shows a stretch of it: the stretches are put together where they
 overlap (Smart Analysis sorts its fleets by the column chosen: they go by their names there). A stretch whose fleet
 line is scrolled out of view goes to the fleet whose ships, as the other column lists them, it holds (and a fleet whose
@@ -739,7 +742,10 @@ line no frame shows gets the longest life of its ships); a frame the result scre
 it, is left out (its rows are a mix of both screens); a value one frame misreads is the one the others agree on. A
 sparring ("Sparring Completed": no "Victory" or "Lose") is lost by the side left with no ships. Dec 10 (llicariusil):
 the reader had Fleet 1's lives, whose line stayed scrolled away, and Fleet 5's, mixed with the result screen, as
-not read, and the fight 102 s long for 150; now it reads them all. The checks go to out/import.md: a ship without its damage or life, a side whose lists have fewer ships than it counts (a list cut at
+not read, and the fight 102 s long for 150; now it reads them all. A fleet line whose word the OCR can't read (Chinese
+"舰队 2" came out as "AЛ.BA 2", "НЛВА 2", "ÁM BA 2" ... from frame to frame: DKING, Dec 10, and GT9904 on Dec 2, 14
+fleets for 5) is the same fleet as another short word with the same number; one read with no word at all ("Strength
+Destroyed: 28,5K") is the fleet of that value, so the ships below it no longer go to the fleet above. The checks go to out/import.md: a ship without its damage or life, a side whose lists have fewer ships than it counts (a list cut at
 the bottom), a round log shorter than the fight. The new report gets the line-up as it is then (its setup: fought with
 it). Then the opponent's loadout (below), sorted by that report. Nov 30: a capture of 404 screens became the report
 (each fleet's ship damage adding up to its total, its longest life its own) and the 45 ships of the loadout in two
@@ -760,7 +766,10 @@ the report listed its Fleet 4 as Caelum alone, and 5 of its 9 ships went to Flee
 the list lacks gets the row its hull, or else its class, has most in the loadouts so far, from the list's last row
 on (the list runs Flagship, Front, Main, Rear), and is listed to check. A ship seen in several frames one after the
 other (a video: between two visits to the fleet screen) is one ship, its values from the frame read best and what
-that one lacks from the others; frames of one hull and power, where the report lists fewer of it, are merged even
+that one lacks from the others, and each item slot's level as most of its frames read it (a clean read counts twice;
+its icon stays the best frame's, as another frame's can be still fading in). A level reads "LV.1O", "LV.LO" or
+"Lv:]1" as 10, 10 and 11, and where the level band reads "Lv.1" and the line under it "LV.10", the band lost a digit
+(10 on the images: DKING's Dygra, Backstabber's Honor, Dec 10); frames of one hull and power, where the report lists fewer of it, are merged even
 when the level is read two ways ("Lv.1 | Koliada" read as 11, GT9904 Dec 2). A sparring event (Collaborative Simulation)
 shows the opponent's fleets as a card ("[USSx]llicariusll", its strength, "Server: 311", a "Sparring" button) beside
 the fleet's rows, with the fleet picked in a dropdown: that counts as its fleet screen, the player read from the tagged
@@ -780,7 +789,7 @@ gives the slot sizes and the 7th weapon behind the skill panel. out/import.md li
 level not read, a legendary icon not known yet ("legendary ?": name it in icon_sheets/LegendaryItems), a weapon type
 guessed, a ship the report doesn't list. Fix those in the loadout file, then `python3 nsa.py import-fight photos/
 --learn` keeps its icons for the next opponent. A loadout data/fights/loadouts/ has already isn't written over
-(the new one goes to out/import/; `--replace` writes over it). Tested on the four loadouts of Nov 28 (169 ships), each
+(the new one goes to out/import/<name>.loadout.json, beside the report's <name>.json; `--replace` writes over it). Tested on the four loadouts of Nov 28 (169 ships), each
 read with only the other three's icons: hull, level, stars, class, power, leadership, every stat, the fleet, the row
 and the hidden weapons all right; item levels 99.7-99.9%; items 96.5% (weapons) to 99.5% (armor), weapon types 97.8%,
 nearly all the misses on the check list. With all four's icons: weapon items 99.8%, types 99.3%, the rest slots I had
@@ -879,7 +888,32 @@ don't have true damage yet. The row split of incoming fire is
 not fitted: it is settings.json `enemy.row_share`, the admiral screens' "Formation Attack to Enemies" (the attacker's
 formation decides it: 71/15/11/3 for most admirals, others in archive/All_Admirals_stats.txt, e.g. Ann 64/24/10/2).
 Fitted (Dec 2) it went to 4% for the rear row, below every admiral's, and the planner then saw no worth in defence on
-rear ships. A fight runs until one side is gone (900 s at the latest): the game has no 4-minute limit (momoyu, Dec 2,
+rear ships. Since Dec 11 each opponent fleet's own admiral splits its fire (duel.admirals_of, in the replays and the
+planner alike): the sparring screens don't name it, but its formation shows it. data/formations.json holds every
+admiral's formation (slots per row, the class each slot recommends) and split; a fleet's admiral is the one whose
+formation has room for its rows (Sophia Ednak alone has no rear row, Sho Wu alone 4 front, 1 main and 3 rear, Ann
+alone 2 front), then with the fewest of its ships off a recommended class (the game takes any ship in any slot; only a
+slot's perk needs its class), each of a player's fleets with another admiral. Admirals that fit equally share their
+splits (Jane, Ivan Krupski and Jonathan Power are all 3/2/3: 71/15/11/3, 71/15/10/4, 70/13/15/2). A fleet the result
+screen lists in part keeps `row_share`; Zephy Serra, Serena and Ragna have no formation screen yet. Their skills stay
+ours of the same fleet number (their levels don't show). On the 12 reports no fleet came out Sho Wu (4/1/3: only
+CharlieBrown's Fleet 1, Oct 31, no loadout), Kalak or Ann: DKING's were Mary, Morpheus, Sophia and two of
+Elena/Jane/Krupski/Jonathan Power. The replays' loss went from 20.29 to 19.98 (Kisl 2.63 to 2.30); refitted on 12 reports
+(Dec 11 00:59): k_ours 1.445, k_theirs 1.938, loss 19.93, 9 of 12 results right.
+
+The battle screen (the fight's replay, before "Skip Battle") shows the opponent's admirals as portraits along the top,
+and import-fight reads them into the report's `opponent_admirals` (left to right; tools/sig.swift takes each face at
+12 x 12 pixels, from the frame where it's brightest, as the portraits fade in). data/portraits.json holds the faces
+known, from the enemy bar only: there the same admiral differs by at most 8 (mean RGB difference) across fights and
+two admirals by at least 18, a face within 13 is that admiral's; our own bar's frames are another colour. A face not
+known goes into data/portraits.json under an id (P1, P2, ...) with no name, onto icon_sheets/new_admirals_<report>.png,
+and into the report as "?P1"; once its "admiral" is filled in there, the reports' "?P1" reads as that name. The
+portraits are not in the report's fleet order (DKING's Morpheus, third on the bar, led its Fleet 4; the formations
+place him), so duel.admirals_of seats them: each fleet one of the portraits, one fleet each, by the formations as
+above; a fleet listed in part, or a portrait whose formation isn't known, takes any seat with `row_share`'s split.
+Read on Dec 11 from the four reports that have the screen: DKING Mary, Elena, Ivan Krupski (Fleet 3), Morpheus,
+Sophia Ednak; Finan, Backstabber and llicariusil Philip Kindred, Mary, Morpheus, Jane and Sergeyev. None had Sho Wu,
+and every split stayed 71/15/11/3 but Krupski's (71/15/10/4): the replays' loss moved by 0.007. A fight runs until one side is gone (900 s at the latest): the game has no 4-minute limit (momoyu, Dec 2,
 lasted 318 s; GuardianSix, Nov 28, ended at 240 s because our last ship fell then); 240 s stays only as the yardstick
 of a win (its value times 240 s / its length).
 
