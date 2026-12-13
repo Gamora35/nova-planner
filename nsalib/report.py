@@ -286,12 +286,14 @@ def still_listed(data, md, lines):
     tot, fl, want = {}, {}, {}
     for L in lines:
         p = dict(L, score=data.catalog[L['item']].score if L['kind'] == 'item' else None)
-        want[key(_upgrade_text(p, tot, fl))] = L['n']
+        want.setdefault(key(_upgrade_text(p, tot, fl)), []).append(L['n'])
     out = []
     for row in md.splitlines():
         m = re.match(r'\s*\d+\.\s+(.*\S)\s*$', row)
-        if m and key(m.group(1)) in want:
-            out.append((want[key(m.group(1))], m.group(1)))
+        if m and want.get(key(m.group(1))):
+            # lines that read the same (Dec 13: Athena and Puck handing two items back and forth, lines 9-12) take
+            # their numbers in order; one number for all of them listed 9 and 10 as 11 and 12
+            out.append((want[key(m.group(1))].pop(0), m.group(1)))
     return out
 
 
