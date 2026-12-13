@@ -136,3 +136,25 @@ Loss 3.111.
 
 Loss 0.720.
 
+## 2026-12-12_BudvaD31-defence
+
+| | Result | End | Their strength destroyed | Fleet 1 | Fleet 2 | Fleet 3 | Fleet 4 | Fleet 5 |
+| :- | :- | :- | :- | :- | :- | :- | :- | :- |
+| Real | victory | 276 s | 100% | 20.49M, 276 s+ | 2.28M, 123 s | 0.91M, 90 s | 0.58M, 72 s | 0.15M, 30 s |
+| Model | victory | 222 s | 100% | 18.79M, 222 s+ (-8%) | 2.80M, 100 s (+23%) | 1.05M, 67 s (+15%) | 0.57M, 47 s (-1%) | 0.30M, 31 s (+98%) |
+
+200 model runs with a random target fleet each round, as the game picks: won 176, Fleet 1 damage 17.87M-18.86M (the middle 80%).
+
+Loss 0.747.
+
+## 2026-12-12_BudvaD31
+
+| | Result | End | Their strength destroyed | Fleet 1 | Fleet 2 | Fleet 3 | Fleet 4 | Fleet 5 |
+| :- | :- | :- | :- | :- | :- | :- | :- | :- |
+| Real | defeat | 216 s | 72% | 17.14M, 216 s | 1.95M, 102 s | 0.98M, 84 s | 0.40M, 33 s | 0.40M, 42 s |
+| Model | victory | 222 s | 100% | 18.79M, 222 s+ (+10%) | 2.80M, 100 s (+44%) | 1.05M, 67 s (+7%) | 0.57M, 47 s (+43%) | 0.30M, 31 s (-24%) |
+
+200 model runs with a random target fleet each round, as the game picks: won 176, Fleet 1 damage 17.87M-18.86M (the middle 80%).
+
+Loss 0.738.
+
