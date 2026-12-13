@@ -1,72 +1,19 @@
 {
  "_note": "The list in admiral_upgrades.md, for \"python nsa.py apply-admirals\": applied marks the lines already written into data/admirals.json.",
- "made": "2026-12-13 12:20",
- "budgets": {"1": 479, "3": 313, "5": 5},
+ "made": "2026-12-13 17:19",
+ "budgets": {"1": 104, "3": 3, "5": 158},
  "lines": [
   {
    "n": 1,
-   "fleet": 1,
-   "admiral": "Jane",
-   "kind": "row",
-   "name": "Flagship",
-   "from": 19,
-   "to": 20,
-   "cost": {"memory": 80, "config": 105, "rc": 55000},
-   "gain": 0.002390134,
-   "memory_left": 399,
-   "applied": "2026-12-13 17:18"
-  },
-  {
-   "n": 2,
-   "fleet": 1,
-   "admiral": "Jane",
+   "fleet": 5,
+   "admiral": "Sergeyev",
    "kind": "skill",
-   "name": "Steady Output",
-   "from": 7,
-   "to": 8,
-   "cost": {"memory": 200, "nerve": 200, "coins": 47300},
-   "gain": 0.004727807,
-   "memory_left": 199,
-   "applied": "2026-12-13 17:18"
-  },
-  {
-   "n": 3,
-   "fleet": 1,
-   "admiral": "Jane",
-   "kind": "row",
-   "name": "Main",
-   "from": 14,
-   "to": 15,
-   "cost": {"memory": 110, "config": 160, "rc": 60000},
-   "gain": 0.001491396,
-   "memory_left": 89,
-   "applied": "2026-12-13 17:18"
-  },
-  {
-   "n": 4,
-   "fleet": 3,
-   "admiral": "Morpheus",
-   "kind": "skill",
-   "name": "Steady Output",
+   "name": "Shield Destruction",
    "from": 5,
    "to": 6,
    "cost": {"memory": 140, "nerve": 140, "coins": 22400},
-   "gain": 0.006187984,
-   "memory_left": 173,
-   "applied": "2026-12-13 17:18"
-  },
-  {
-   "n": 5,
-   "fleet": 3,
-   "admiral": "Morpheus",
-   "kind": "skill",
-   "name": "Kinetic Volley",
-   "from": 6,
-   "to": 7,
-   "cost": {"memory": 170, "nerve": 170, "coins": 32600},
-   "gain": 0.00686685,
-   "memory_left": 3,
-   "applied": "2026-12-13 17:18"
+   "gain": 0.017132821,
+   "memory_left": 18
   }
  ]
 }
