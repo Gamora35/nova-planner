@@ -339,7 +339,11 @@ class FleetSim:
         # for others stays on after its ship dies, and a class count (Tripled Firepower: 3 destroyers) is the fleet's
         # make-up at the start; only conditions that say "while" (a standing shield, the first 12 s) are re-checked.
         # settings.json passives_whole_fight false: buffs stop when their ship dies and class counts are of living ships.
+        # live_class_counts (on unless false; PvE test of Dec 12: Tripled Firepower stopped when the third destroyer
+        # died, though Kthaw'keth's death had not stopped it): a class count (count:DD==3) is of living ships even
+        # with passives_whole_fight; ships>=9 and has:CL stay the make-up at the start.
         self.keep = bool(data.settings.get('passives_whole_fight', True))
+        self.live_counts = not self.keep or bool(data.settings.get('live_class_counts', True))
         def skill_key(e):
             return (data.ships[e.owner].hull, e.note.split(':')[0].split(' (')[0].strip(), e.stat, e.target, tuple(e.conds))
         copies = {}
@@ -368,7 +372,7 @@ class FleetSim:
                 if c[0] == 'has':                                  # fleet make-up at the start
                     if init_counts.get(c[1], 0) < 1:
                         static_ok = False
-                elif c[0] == 'count' and (c[1] == '*' or self.keep):   # number of ships (of a class) at the start
+                elif c[0] == 'count' and (c[1] == '*' or not self.live_counts):   # number of ships (of a class) at the start
                     if not _cmp(init_counts.get(c[1], 0), c[2], c[3]):
                         static_ok = False
                 else:                                              # own shield, time; class counts of living ships
@@ -792,6 +796,7 @@ class Evaluator:
         # 1's damage (it destroys ships Fleet 1 would have shot at) and a tankier Fleet 3 raises it (it draws fire)
         self.own_mode = own_strength(data.settings)
         self.backdrop = None
+        self.items0 = list(data.items)      # the items as data/ has them, for the backdrop (strengths)
         self.strength_cache = LRU(100000)
 
     def clear(self):
@@ -856,13 +861,26 @@ class Evaluator:
             return self.strengths(state)
         return self.shared(state, detail)
 
+    def frozen(self):
+        """data/ as it was when this Evaluator was made, as a State: the backdrop of strengths() and each replay's
+        yardstick (duel.Planner.base)."""
+        if self.backdrop is None:
+            # its own list of items, as they were when this Evaluator was made: upgrades tries and makes conversions by
+            # replacing data.items[u] in place, which changed the backdrop with them while strength_cache kept values from
+            # before, so a fleet's value depended on what had been valued earlier (Dec 13: lines 1-251 of the upgrades
+            # list gave Fleet 1 +13.96% one line at a time, +14.38% all at once)
+            import copy
+            from .state import State
+            frozen = copy.copy(self.data)
+            frozen.items = list(self.items0)
+            self.backdrop = State(frozen)
+        return self.backdrop
+
     def strengths(self, state):
         """{fleet: its own strength}: its damage in the fight with every other fleet as data/ has it (own_value against
         the backdrop); a fleet as data/ has it scores what it does in data/'s own fight. One fight per fleet that differs
         from data/, remembered by its line-up."""
-        if self.backdrop is None:
-            from .state import State
-            self.backdrop = State(self.data)
+        self.frozen()
         fleets = sorted(self.data.admirals)
         out, bd = {}, None
         for f in fleets:

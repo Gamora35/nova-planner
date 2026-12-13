@@ -489,7 +489,8 @@ def cmd_simulate(args):
         who = 'all fleets' if len(fl) == len(d.admirals) else 'Fleets ' + ', '.join(map(str, fl))
         if ev.replay:
             print('%s (weight %.2g): %s against each of %s, ship against ship (as many of its strongest fleets): each '
-                  'fleet\'s damage, in a win times 240 s / the fight\'s length.' % (sc['name'], ev.wts[k], who, ', '.join(ev.replay.names)))
+                  'fleet\'s damage, in a win times max(1, %g x the fight\'s length now / its length), as a share of the same now: '
+                  'every opponent counts the same.' % (sc['name'], ev.wts[k], who, ', '.join(ev.replay.names), ev.replay.win))
             continue
         print('%s (weight %.2g): %s against one opponent of %.2fM strength (%.2g x yours), its fire not wearing down: '
               'each fleet\'s damage before it falls.' % (

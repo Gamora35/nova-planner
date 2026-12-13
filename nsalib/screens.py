@@ -1115,19 +1115,25 @@ PORTRAIT_SAME = 13.0            # a portrait this near a known one (mean RGB dif
 
 
 def battle_frames(readings):
-    """The files of readings that show the battle screen (its "Skip Battle" button), in file order."""
-    return sorted(f for f, r in readings.items() if 'Skip Battle' in text(r))
+    """The files of readings that show the battle screen, in file order: a fight as it starts (its "Skip Battle"
+    button) or a replay from the report list ("Enemy" with "1x Speed" or "3x Speed": BudvaD31's attack, Dec 12)."""
+    return sorted(f for f, r in readings.items()
+                  if 'Skip Battle' in text(r) or ('Enemy' in text(r) and re.search(r'\dx Speed', text(r))))
 
 
-def _portrait_boxes(r):
-    """The enemy's admiral portraits on a battle screen, left to right: (x, y, w, h) of each face in the image's
-    pixels, as many as its "Enemy ×5" says (5 without it). The bar sits at the screen's top edge (the Mac's 4:3 window
-    has the iPad's layout scaled to its width); the box is a portrait's inside, without its frame and colour bar."""
+def _enemy_count(r):
+    """The "×5" under "Enemy" on a battle screen: the enemy's fleets still fighting, or None where it isn't read."""
+    lab = next((l[4] for l in r.get('lines', []) if l[0] < 80 and l[1] < 600 and re.match(r'^[x×]\s*\d$', l[4])), '')
+    return int(lab[-1]) if lab else None
+
+
+def _portrait_boxes(r, n=5):
+    """The enemy's first n admiral portraits on a battle screen, left to right: (x, y, w, h) of each face in the
+    image's pixels. The bar sits at the screen's top edge (the Mac's 4:3 window has the iPad's layout scaled to its
+    width); the box is a portrait's inside, without its frame and colour bar."""
     w, h = r['w'], r['h']
     sc = min(w / 2360.0, h / 1640.0)
     ex = w - 2360 * sc
-    lab = next((l[4] for l in r.get('lines', []) if l[0] < 80 and l[1] < 600 and re.match(r'^[x×]\s*\d$', l[4])), '')
-    n = int(lab[-1]) if lab else 5             # "×5" under "Enemy"
     return [(ex / 2 + sc * (658 + 134.1 * k), sc * 42.2, sc * 88, sc * 75) for k in range(min(n, 5))]
 
 
@@ -1179,14 +1185,18 @@ class Portraits:
 def opponent_admirals(readings, lib, seen):
     """The opponent's admirals, left to right on the battle screen's enemy bar (not in the order of the report's
     fleets: DKING's Morpheus, third there, led its Fleet 4), from the frame where each portrait is brightest (they fade
-    in): ([admiral, ...] or None without a battle screen, [(file, problem)], [sheet tiles of the portraits not known]).
-    A portrait not known goes into lib as "?P<n>"."""
+    in), among the frames that still show all of the enemy's fleets: ([admiral, ...] or None without a battle screen,
+    [(file, problem)], [sheet tiles of the portraits not known]). A portrait not known goes into lib as "?P<n>"."""
     frames = battle_frames(readings)
     if not frames:
         return None, [], []
+    counts = {f: _enemy_count(readings[f]) for f in frames}
+    top = max([c for c in counts.values() if c] or [5])
+    if any(counts.values()):                    # a dead fleet's portrait leaves the bar (the rest move left): only the
+        frames = [f for f in frames if counts[f] == top]        # frames with every fleet's (a count not read: any)
     spec, keys = [], []
     for f in frames:
-        for k, (x, y, w, h) in enumerate(_portrait_boxes(readings[f])):
+        for k, (x, y, w, h) in enumerate(_portrait_boxes(readings[f], top)):
             spec.append('%s\t%.1f\t%.1f\t%.1f\t%.1f' % (f, x, y, w, h))
             keys.append((f, k, (x, y, w, h)))
     r = subprocess.run([tool(SIG), '12'], input='\n'.join(spec) + '\n', capture_output=True, text=True)
