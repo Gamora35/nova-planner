@@ -13,7 +13,8 @@
    "to": 6,
    "cost": {"memory": 140, "nerve": 140, "coins": 22400},
    "gain": 0.017132821,
-   "memory_left": 18
+   "memory_left": 18,
+   "applied": "2026-12-13 17:21"
   }
  ]
 }
