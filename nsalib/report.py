@@ -172,7 +172,8 @@ def plan_markdown(data, ev, search, start, end, title='Fleet plan', extra=None):
         a, b = ev.fleet_value(start, f), ev.fleet_value(end, f)
         L.append('| %d | %s | %s | %+.2f%% |' % (f, _k(a), _k(b), (b / a - 1) * 100 if a else 0))
     L += ['', ('The values are each fleet\'s damage in the replays against those opponents, ship against ship (in a fight won, '
-               'times 240 s / its length: a sooner win counts more), averaged over them and the scenarios in settings.json; '
+               'sooner counts more, in one lost more damage), each fight as a share of what the fleet does there now so every '
+               'opponent counts the same, averaged over them and the scenarios in settings.json, times its mean damage now; '
                if ev.replay else
                'The values are damage dealt before the fleet is wiped out, averaged over the opponent scenarios in settings.json; ')
               + 'only the change between columns means much.', '']

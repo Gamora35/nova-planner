@@ -28,7 +28,7 @@ TYPES = ('beam', 'kin', 'mis')
 RI = {'kin': 0, 'beam': 1, 'mis': 2}
 CLS = ('FF', 'DD', 'CL', 'BB', 'DN')
 ROUND = 3.25                     # the round logs: a round every 3 or 4 s
-CAP = 240.0                      # the yardstick of a win: its value is times CAP / the fight's length (a sooner win counts more)
+WIN = 2.0                        # settings.json replay_win: a win as soon as the fight ends now counts this many losses (Planner.fight)
 LIMIT = 900.0                    # a replay stops here at the latest: fights run on until a side is gone (momoyu, Dec 2:
                                  # 318 s; GuardianSix, Nov 28, ended at 240 s because our last ship fell then, not a limit)
 # where fit starts: the game mechanics tab's rules, fire as the loadouts give it, the admiral screens' row split
@@ -864,16 +864,20 @@ def median_doc(docs):
 
 class Planner:
     """The planner's fight with settings.json "planner_opponent": "replays": our fleets against the opponents of the
-    fight reports with a loadout, ship against ship (Duel, data/duel.json's rules), each scenario's fleets against as
-    many of each opponent's strongest fleets (Heaven's Veil: our Fleets 1-3 against its three strongest). A fleet's
-    value is its damage, averaged over the opponents; in a fight we win, times CAP / the fight's length, so a sooner
-    win counts more. A line-up is first fought against the median opponent (median_doc) alone: one that comes out
+    fight reports with a loadout (each fight, a repeat against the same line-up too), ship against ship (Duel,
+    data/duel.json's rules), each scenario's fleets against as many of each opponent's strongest fleets (Heaven's
+    Veil: our Fleets 1-3 against its three strongest, a what-if from the 5-fleet reports). Each fight is measured
+    against itself with data/ as it is (base), so every opponent counts the same: a fleet's score in it is its damage,
+    in a win times max(1, replay_win x the length of that fight now / its length), as a share of the same with data/ as
+    it is; its value is that share averaged over the opponents and scenarios, times its mean damage in them now (so the
+    numbers read as damage). In a fight we win, sooner is better; in one we lose, more damage; a win counts at least
+    as much as a loss with the same damage (fights have no time limit). A line-up is first fought against the median opponent (median_doc) alone: one that comes out
     worse there than the anchor (the state before the move, Search.value sets it) by more than settings.json
     replay_screen, at the highest-ranked fleet it changes (as fleet_first judges; else the weighted sum), isn't fought
     against the others, and its values are the anchor's times what the median says. upgrades sets no anchor: every
     line is fought against all of them."""
     def __init__(self, data, ev):
-        reps = with_loadout(data)
+        reps = with_loadout(data)               # every fight counts: BudvaD31, fought twice on Dec 12, counts twice
         if not reps:
             raise DataError('settings.json planner_opponent "replays": no fight report has a loadout '
                             '(data/fights/loadouts/); use "pool"')
@@ -883,6 +887,8 @@ class Planner:
         self.fleets = sorted(data.admirals)
         self.W = fleet_weights(data.settings, self.fleets)
         self.screen = float(data.settings.get('replay_screen', 0.0))
+        self.win = float(data.settings.get('replay_win', WIN))
+        self._base, self._scale = {}, None                  # each fight with data/ as it is: never cleared (clear())
         self.memo, self.cache = LRU(20000), LRU(40000)       # Side.refresh and pair(), across fights
         self.full, self.quick_v, self.own = LRU(100000), LRU(100000), LRU(40000)
         self.anchor_v = None
@@ -970,21 +976,71 @@ class Planner:
             v = self.tough_c[key] = ship_toughness(sim, sim.names.index(ship), self.threat, self.r)
         return v
 
+    def _duel(self, k, opp, sims_of):
+        fl = self.ev.fleets_in(k)
+        name, sims, power, order = opp
+        ours = {f: sims_of(f) for f in fl}
+        theirs = {g: sims[g] for g in order[:len(fl)]}
+        pw = {n: power[n] for g in theirs for n in theirs[g].names}
+        return ours, Duel(ours, theirs, pw, self.r, memo=self.memo, cache=self.cache, kills=False).run()
+
+    def base(self, k, opp):
+        """Scenario k's fight against opp with data/ as it is (Evaluator.frozen): its length, whether we win, each
+        fleet's score (win_factor) in it. Worked out once per Planner, never cleared: what every line-up is measured
+        against, whatever changes in between (admirals.py changes levels and clears the caches)."""
+        key = (k, opp[0])
+        b = self._base.get(key)
+        if b is None:
+            st, ev = self.ev.frozen(), self.ev
+            ours, res = self._duel(k, opp, lambda f: ev.sim(st, 0, f))
+            end = max(res['end'], 1.0)
+            sc = self.win_factor(res['won'], end, end)
+            b = self._base[key] = {'end': end, 'won': res['won'], 'damage': {f: res['ours'][f]['damage'] for f in ours},
+                                   'score': {f: max(res['ours'][f]['damage'] * sc, 1.0) for f in ours}}
+        return b
+
+    @property
+    def scale(self):
+        """{fleet: its mean damage in the fights it is in, with data/ as it is}: what its value is in, so the values
+        read as damage (only their changes count)."""
+        if self._scale is None:
+            sums = {f: [] for f in self.fleets}
+            for k in range(len(self.ev.wts)):
+                for opp in self.opps:
+                    for f, x in self.base(k, opp)['damage'].items():
+                        sums[f].append(x)
+            self._scale = {f: (sum(v) / len(v) if v else 1.0) for f, v in sums.items()}
+        return self._scale
+
+    def win_factor(self, won, end, length_now):
+        """A fight's damage counts times this: in a win max(1, replay_win x length_now / end), in a loss 1. So a sooner
+        win counts more, a win never less than a loss with the same damage (Dec 13: with a fixed 240 s yardstick, a
+        win after 240 s counted less: Feininger PE 13 -> 18 on Pyxis kept it alive 7 s longer, the Heaven's Veil replay
+        of BudvaD31, a what-if from its 5-fleet report, became a win at 302 s, x0.79, and the level-up scored -0.85%),
+        and there is no time limit to measure against (the user, Dec 13: no fight has one), so each fight is measured
+        by its own length now: with 240 s the quick wins counted up to x3 (Crownstec's Heaven's Veil replay, 79 s) and
+        the fights we lose x1, so a 1% gain against the weakest opponents was worth up to 3 times one where we lose.
+        replay_win (2): a win as soon as the fight ends now counts as two losses with the same damage; a win only
+        drops to x1 at twice its length now, so it is better sooner and worse later all the way there."""
+        return max(1.0, self.win * length_now / max(end, 1.0)) if won else 1.0
+
     def fight(self, sims_of, opps, detail=False):
-        """{fleet: value} against opps; with detail also [(scenario vs opponent, {fleet: (FleetSim, result)}, info)]."""
+        """{fleet: value} against opps; with detail also [(scenario vs opponent, {fleet: (FleetSim, result)}, info)]. Each
+        fight counts the same: a fleet's score in it (damage times win_factor) as a share of its score there with data/
+        as it is (base), averaged, times scale."""
         ev = self.ev
         tot = {f: 0.0 for f in self.fleets}
         det = []
+        S = self.scale
         for k, w in enumerate(ev.wts):
             fl = ev.fleets_in(k)
-            for name, sims, power, order in opps:
-                ours = {f: sims_of(f) for f in fl}
-                theirs = {g: sims[g] for g in order[:len(fl)]}
-                pw = {n: power[n] for g in theirs for n in theirs[g].names}
-                res = Duel(ours, theirs, pw, self.r, memo=self.memo, cache=self.cache, kills=False).run()
-                sc = CAP / max(res['end'], 1.0) if res['won'] else 1.0
+            for opp in opps:
+                name = opp[0]
+                b = self.base(k, opp)
+                ours, res = self._duel(k, opp, sims_of)
+                sc = self.win_factor(res['won'], res['end'], b['end'])
                 for f in fl:
-                    tot[f] += w * res['ours'][f]['damage'] * sc / len(opps)
+                    tot[f] += w * res['ours'][f]['damage'] * sc / b['score'][f] * S[f] / len(opps)
                 if detail:
                     det.append(('%s vs %s' % (ev.scen[k]['name'], name),
                                 {f: (ours[f], {'damage': res['ours'][f]['damage'], 'ship_damage': list(ours[f].dealt),

@@ -34,7 +34,8 @@ def skill_cap(costs, admiral_level):
 def candidates(data, f):
     adm = data.admirals[f]
     costs = data.admirals_doc['upgrade_costs']
-    top = skill_cap(costs, adm['level'])
+    top = min(skill_cap(costs, adm['level']), int(costs.get('skill_max', 10)))     # the game's highest levels (Dec 13)
+    row_top = int(costs.get('formation_max', 20))
     out = []
     for name, e in (adm.get('skills') or {}).items():
         if name.startswith('_') or not isinstance(e, dict) or e.get('level') is None:
@@ -47,6 +48,8 @@ def candidates(data, f):
             out.append(('skill', name, L, c))
     for row, lst in adm['slots'].items():
         L = int(adm['row_levels'].get(row, 0))
+        if L >= row_top:
+            continue
         c = row_cost(costs, L, len(lst))
         if c:
             out.append(('row', row, L, c))

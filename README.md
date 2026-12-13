@@ -180,7 +180,7 @@ find them), and print what they renamed; `python nsa.py rename-hulls` does the s
 of that admiral's own fleet in the fight simulation per memory pack, until the packs run out. Costs are in admirals.json
 `upgrade_costs`: a skill by its level (memory, the same number of Nerve Implant Slots, coins), a formation row per slot
 it holds (memory 5 × level − 15, Commanding Configurations 5 × level + 10, RC); a skill's level n needs the admiral at
-level 5 × (n − 1). Nerve Implant Slots, Commanding Configurations, RC and coins are shared and taken as enough unless
+level 5 × (n − 1). Skills stop at level 10 and formation rows at 20, as in the game (`skill_max`, `formation_max`). Nerve Implant Slots, Commanding Configurations, RC and coins are shared and taken as enough unless
 you give them (`--nerve 1177 --config 1430 --rc 377000 --coins 377245`). The list goes to out/admiral_upgrades.md (and
 .json), numbered across the admirals. Once you've done some lines in the game, `python nsa.py apply-admirals 1-3` (or
 `all`) writes those levels into data/admirals.json, and sets the admiral's `memory` to the packs the list says are
@@ -290,8 +290,14 @@ the search sees that a beam is worth more there than a kinetic gun without being
 
 **The fight.** With settings.json `planner_opponent` "replays" (since Nov 29) the planner's fight is the replays of
 the fight reports with a loadout, ship against ship ("Replays, ship against ship" below): a fleet's value is its damage
-against each of those opponents, averaged over them (in a fight won, times 240 s / its length, so a sooner win counts
-more), Heaven's Veil our Fleets 1-3 against each one's three strongest fleets. Against them Fleet 1 is what decides a
+against each of those opponents, each fight measured against itself as data/ has it now, so every opponent counts
+the same: in a fight we win, sooner is better, in one we lose, more damage (a fleet's damage there, in a win times
+max(1, 2 x the fight's length now / its length), as a share of the same now; averaged, then times the fleet's mean
+damage now, so the values read as damage). A win as soon as the fight ends now counts as two losses with the same
+damage (settings.json `replay_win`), and never less than one, however late. Until Dec 13 a win was measured against a
+fixed 240 s, left over from a 4-minute limit the game doesn't have: a win after 240 s counted less than a loss (a
+level-up that turned a late loss into a late win scored as a loss), and the quick wins counted up to 3 times as much
+as the fights we lose, so a 1% gain against the weakest opponents was worth up to 3 times one where we lose; Heaven's Veil our Fleets 1-3 against each one's three strongest fleets (a what-if: every report so far is from a 5-fleet PvP event, none from Heaven's Veil). Against them Fleet 1 is what decides a
 fight: in the replays a fifth more damage or toughness for Fleet 2 or 3 changed nothing in the three lost fights, the
 same for Fleet 1 took 3-5 points more of the opponents, and Fleet 1's damage and toughness together a lot more than
 either alone (they multiply: its damage per second times how long it lives). `replay_screen` (0 now) fights a move
@@ -319,10 +325,13 @@ more damage (130%: x1.3, a separate multiplier), so it has no cap (until Nov 29 
 accuracy adds 10 points: +12% damage at 85%, +20% at 50%. The
 fight runs from event to event (a shield breaking, a ship dying, and at least every 3 s as the opponent wears down).
 Skills are passives for the whole fight (Dec 2): a ship's buffs for other ships stay on after it dies (PvE tests that
-day: Argo alone hits 1.44K, with Mechanical's Forced Invasion 1.83K, and still 1.83K once Mechanical has died), and a class
-count is the fleet's make-up at the start (Tripled Firepower: three destroyers in the fleet, living or not). Only a
-condition that says "while" is re-checked at each event: Safety Sanctuary needs a standing shield, Protection Force
-the first 12 s. settings.json `passives_whole_fight` false brings back the old rule (buffs stop at their ship's death,
+day: Argo alone hits 1.44K, with Mechanical's Forced Invasion 1.83K, and still 1.83K once Mechanical has died; Dec 12:
+Tripled Firepower stayed after Kthaw'keth died). A condition is re-checked at each event: Safety Sanctuary needs a
+standing shield, Protection Force the first 12 s, and a class count is of the living ships (`live_class_counts`, on
+unless false; PvE test of Dec 12: the hit numbers fell x0.748 = 1/1.34 when the third destroyer died, so Tripled
+Firepower stops once fewer than three destroyers live, whoever gave it). `ships>=9` (the admirals' x1.5) and `has:CL`
+stay the fleet's make-up at the start until a test shows otherwise. `live_class_counts` false counts classes at the
+start (the rule of Dec 2-12); `passives_whole_fight` false brings back the old rule (buffs stop at their ship's death,
 class counts of living ships). A fleet's score is the damage it deals in that fight,
 averaged over the scenarios in settings.json. There are two, at half weight each: "standard", all five fleets, and
 "Heaven's Veil", the event where only three fleets fight (its `fleets`: [1, 2, 3]). There Fleets 1-3 alone share the
@@ -617,7 +626,7 @@ are the same there.
 
 | owner | `all` (research, talents); `fleet:N` and `ship:NAME` still work for an admiral or ship skill kept here (not for a fleet whose skills are in admirals.json) |
 | kind | free text: skill, flagship, admiral, research, talent |
-| condition | empty, or comma-separated: `flagship` (only while the owner is the flagship), `count:DD==3`, `count:FF>=2` (ships of a class at the start; living ones with `passives_whole_fight` false), `has:CL` (the fleet starts with a cruiser), `ships>=9` (the fleet starts with 9 ships), `shield_up` (while the receiving ship's shield holds), `time<12` (the fight's first 12 s; `time>=12` after them) |
+| condition | empty, or comma-separated: `flagship` (only while the owner is the flagship), `count:DD==3`, `count:FF>=2` (living ships of a class; at the start with `live_class_counts` false), `has:CL` (the fleet starts with a cruiser), `ships>=9` (the fleet starts with 9 ships), `shield_up` (while the receiving ship's shield holds), `time<12` (the fight's first 12 s; `time>=12` after them) |
 | target | `self`, `fleet`, `fleet:DD` (or `fleet:DD/CL`), `self+fleet:FF`, `all` |
 | stat | `attack`, `attack.beam/kin/mis`, `damage`, `damage.beam/kin/mis`, `damage.L/M/S` (weapon size), `damage_vs.FF/DD/CL/BB/DN`, `damage_vs.unshielded`, `damage_to_shield`, `damage_hp_shielded.mis`, `final_damage`, `acu`, `evd`, `evd_pct`, `hp_pct`, `shd_pct`, `armor_pct`, `res_pct`, `armor_pen` (or `.beam` …), `res_pen.beam` …, `shield_pen.mis` … (added to the gun's own shield penetration: 0.35 = +35 points, at most 100%), `dmg_taken`, `dmg_taken_hp`, `dmg_taken_shd`, `dmg_taken_from.CL` …, `volley` (extra strikes: share of each gun's attack per second), `extra_hits.beam` … (extra strikes as a share of the gun's hits), `mega_cannon` (damage per second per kinetic resistance), `armor_per_res.beam` (.kin, .mis: armor in combat per point of the ship's own resistance of that type in combat; Pacificator's Reflective Armor, 0.2, enhanced 0.5), `no_attack` (the ship doesn't fire), `true_dmg` (true damage: the share of its hits that ignores all reduction, 0.005 = 0.5%) |
 | value | fractions for percentages (0.28 for +28%), negative for less damage taken |
@@ -913,9 +922,15 @@ place him), so duel.admirals_of seats them: each fleet one of the portraits, one
 above; a fleet listed in part, or a portrait whose formation isn't known, takes any seat with `row_share`'s split.
 Read on Dec 11 from the four reports that have the screen: DKING Mary, Elena, Ivan Krupski (Fleet 3), Morpheus,
 Sophia Ednak; Finan, Backstabber and llicariusil Philip Kindred, Mary, Morpheus, Jane and Sergeyev. None had Sho Wu,
-and every split stayed 71/15/11/3 but Krupski's (71/15/10/4): the replays' loss moved by 0.007. A fight runs until one side is gone (900 s at the latest): the game has no 4-minute limit (momoyu, Dec 2,
-lasted 318 s; GuardianSix, Nov 28, ended at 240 s because our last ship fell then); 240 s stays only as the yardstick
-of a win (its value times 240 s / its length).
+and every split stayed 71/15/11/3 but Krupski's (71/15/10/4): the replays' loss moved by 0.007. A replay opened
+from the event's report list ("Enemy ×5", "1x Speed" or "3x Speed", no "Skip Battle") shows the same bar; a
+dead fleet's portrait leaves it and the rest move left, so only the frames with the count at its highest are read.
+The event's view of an opponent names each fleet's admiral in its fleet dropdown (BudvaD31, Dec 12: Fleet 1 Ivan,
+2 Mary, 3 Morpheus, 4 Philip, 5 Sophia), as duel.admirals_of had seated them. Two fights against one player in one
+capture are imported one at a time, by their frames (`import-fight photos/<capture>/{0001..0518}.png`); the second
+gets its own name (2026-12-12_BudvaD31-defence, `"we_attacked": false`, a copy of the loadout). A fight runs until one side is gone (900 s at the latest): the game has no 4-minute limit (momoyu, Dec 2,
+lasted 318 s; GuardianSix, Nov 28, ended at 240 s because our last ship fell then); since Dec 13 nothing is measured
+against 240 s (a win against the length of its own fight now, above).
 
 How close it gets (Nov 29, the four Nov 28 reports): before fitting, Fleet 1's damage within 2-14% of the report in
 every fight, but the fights run to the 4-minute cap; fitted (in-sample; with every ship's real stars and the
