@@ -13,7 +13,8 @@
    "to": 20,
    "cost": {"memory": 80, "config": 105, "rc": 55000},
    "gain": 0.002390134,
-   "memory_left": 399
+   "memory_left": 399,
+   "applied": "2026-12-13 17:18"
   },
   {
    "n": 2,
@@ -25,7 +26,8 @@
    "to": 8,
    "cost": {"memory": 200, "nerve": 200, "coins": 47300},
    "gain": 0.004727807,
-   "memory_left": 199
+   "memory_left": 199,
+   "applied": "2026-12-13 17:18"
   },
   {
    "n": 3,
@@ -37,7 +39,8 @@
    "to": 15,
    "cost": {"memory": 110, "config": 160, "rc": 60000},
    "gain": 0.001491396,
-   "memory_left": 89
+   "memory_left": 89,
+   "applied": "2026-12-13 17:18"
   },
   {
    "n": 4,
@@ -49,7 +52,8 @@
    "to": 6,
    "cost": {"memory": 140, "nerve": 140, "coins": 22400},
    "gain": 0.006187984,
-   "memory_left": 173
+   "memory_left": 173,
+   "applied": "2026-12-13 17:18"
   },
   {
    "n": 5,
@@ -61,7 +65,8 @@
    "to": 7,
    "cost": {"memory": 170, "nerve": 170, "coins": 32600},
    "gain": 0.00686685,
-   "memory_left": 3
+   "memory_left": 3,
+   "applied": "2026-12-13 17:18"
   }
  ]
 }

@@ -7,7 +7,7 @@
    "fleet_bonus": {"armor_pct": 0.14},
    "skills": {
     "Steady Output": {
-     "level": 7,
+     "level": 8,
      "per_level": {"damage": 0.01},
      "_note": "fleet damage +1% per level (skill screen, Nov 7: 4.0% at 4, 5.0% at 5)"
     },
@@ -36,8 +36,8 @@
     "Rear": {"attack.beam": 0.02},
     "Flagship": {"attack": 0.04}
    },
-   "row_levels": {"Rear": 13, "Flagship": 19, "Main": 14, "Front": 13},
-   "memory": 2
+   "row_levels": {"Rear": 13, "Flagship": 20, "Main": 15, "Front": 13},
+   "memory": 89
   },
   "2": {
    "admiral": "Elena",
@@ -83,7 +83,7 @@
    "fleet_bonus": {"attack": 0.08},
    "skills": {
     "Steady Output": {
-     "level": 5,
+     "level": 6,
      "per_level": {"damage": 0.01},
      "_note": "fleet damage +1% per level (skill screen, Nov 7: 4.0% at 4, 5.0% at 5)"
     },
@@ -94,7 +94,7 @@
      "_note": "fleet evasion +40 per level while the fleet has a destroyer (skill screen, Nov 7: 160 at 4, 200 at 5)"
     },
     "Kinetic Volley": {
-     "level": 6,
+     "level": 7,
      "per_level": {"damage": 0.006, "attack.kin": 0.006},
      "times_with": {"ships>=9": 1.5},
      "_note": "damage and kinetic attack +0.6% per level, x1.5 with 9 ships (skill screen, Nov 7: 3.0% at 5, 3.6% at 6)"
@@ -113,7 +113,7 @@
     "Flagship": {"acu": 40}
    },
    "row_levels": {"Rear": 9, "Flagship": 13, "Main": 8, "Front": 12},
-   "memory": 9
+   "memory": 3
   },
   "4": {
    "admiral": "Mary",
