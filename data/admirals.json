@@ -247,6 +247,9 @@
    "14": {"memory": 410, "nerve": 410, "coins": 637700}
   },
   "skill_needs_admiral_level": {"per_level": 5, "offset": -5},
+  "skill_max": 10,
+  "formation_max": 20,
+  "_max": "Highest level a skill (skill_max) and a formation row (formation_max) can reach in the game (the user, Dec 13); the cost tables run further, extrapolated.",
   "formation_per_slot": {
    "1": {"memory": 5, "config": 15, "rc": 500},
    "2": {"memory": 5, "config": 20, "rc": 750},
