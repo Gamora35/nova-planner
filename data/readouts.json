@@ -547,7 +547,7 @@
    "screen_bonus": {"armor_pct": 0.14, "attack.beam": 0.26}
   },
   {
-   "ship": "Kthaw'keth Lv70",
+   "ship": "Kthaw'keth Lv71",
    "level": 70,
    "fleet": 1,
    "position": "Rear 1",
@@ -1152,7 +1152,7 @@
    "screen_bonus": {"attack": 0.08, "attack.kin": 0.24, "evd": 240.0}
   },
   {
-   "ship": "Sceptrum Lv33",
+   "ship": "Sceptrum Lv34",
    "level": 33,
    "fleet": 3,
    "position": "Front 2",
@@ -1340,7 +1340,7 @@
    "screen_bonus": {"attack": 0.08, "attack.kin": 0.24, "evd": 240.0}
   },
   {
-   "ship": "Kthaw'keth Lv32",
+   "ship": "Kthaw'keth Lv33",
    "level": 32,
    "fleet": 3,
    "position": "Main 1",

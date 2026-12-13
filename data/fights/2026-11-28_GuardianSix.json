@@ -82,7 +82,7 @@
    "Mycenae": {"fleet": 1, "position": "Front 3", "level": 38},
    "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
-   "Kthaw'keth Lv70": {"fleet": 1, "position": "Rear 1", "level": 70},
+   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 70},
    "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 60},
    "Argo Lv80 #1": {"fleet": 1, "position": "Rear 3", "level": 80},
    "Undead Zeus": {"fleet": 1, "position": "Flagship", "level": 75},
@@ -107,7 +107,7 @@
    "Nebula Lv31": {"fleet": 4, "position": "Front 1", "level": 31},
    "Puck Lv60": {"fleet": 4, "position": "Front 2", "level": 60},
    "Dygra": {"fleet": 4, "position": "Front 3", "level": 30},
-   "Sceptrum Lv33": {"fleet": 4, "position": "Front 4", "level": 31},
+   "Sceptrum Lv34": {"fleet": 4, "position": "Front 4", "level": 31},
    "Antu'valu": {"fleet": 4, "position": "Main 1", "level": 30},
    "Lam Lv30 #1": {"fleet": 4, "position": "Main 2", "level": 30},
    "Caelum Lv30": {"fleet": 4, "position": "Rear 1", "level": 30},
@@ -118,7 +118,7 @@
    "Tigris Lv30": {"fleet": 5, "position": "Front 3", "level": 30},
    "Chthonians": {"fleet": 5, "position": "Main 1", "level": 32},
    "Nebula Lv30": {"fleet": 5, "position": "Main 2", "level": 30},
-   "Kthaw'keth Lv32": {"fleet": 5, "position": "Main 3", "level": 30},
+   "Kthaw'keth Lv33": {"fleet": 5, "position": "Main 3", "level": 30},
    "Dogoda Lv31": {"fleet": 5, "position": "Rear 1", "level": 33},
    "Lam Lv30 #2": {"fleet": 5, "position": "Rear 2", "level": 30},
    "Vida Lv30 #2": {"fleet": 5, "position": "Flagship", "level": 30}
@@ -199,7 +199,7 @@
     "Delonix FC 25 ×2",
     "Lynx FC 19"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Coma AE 10",
     "Capricornus GRG 11",
     "Clotho GRG 12",
@@ -551,7 +551,7 @@
     "Cetus SG 10",
     "Uroda SG 10 ×2"
    ],
-   "Sceptrum Lv33": [
+   "Sceptrum Lv34": [
     "Janus PE 10",
     "Chernebog CG 10 ×2",
     "Eridanus AM 10",
@@ -684,7 +684,7 @@
     "Pan AMS 10",
     "Thebe ALS 10"
    ],
-   "Kthaw'keth Lv32": [
+   "Kthaw'keth Lv33": [
     "Coma AE 10",
     "Chernebog CG 10",
     "Enceladus CG 10",
@@ -754,7 +754,7 @@
     "Shield Refill",
     "Enhance Laser Subcannon skill"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
@@ -870,7 +870,7 @@
     "Promote Shield Refill",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Sceptrum Lv33": ["Airtight Structure"],
+   "Sceptrum Lv34": ["Airtight Structure"],
    "Antu'valu": [],
    "Lam Lv30 #1": [
     "Airtight Structure",
@@ -916,7 +916,7 @@
     "Enhance Enhanced Firepower skill"
    ],
    "Nebula Lv30": ["Airtight Structure", "Beam Directionality"],
-   "Kthaw'keth Lv32": [
+   "Kthaw'keth Lv33": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",

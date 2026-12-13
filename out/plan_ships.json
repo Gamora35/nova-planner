@@ -207,7 +207,7 @@
    "check": ""
   },
   {
-   "name": "Kthaw'keth Lv70",
+   "name": "Kthaw'keth Lv71",
    "hull": "Kthaw'keth",
    "class": "CL",
    "rarity": "epic",
@@ -1092,7 +1092,7 @@
    "check": ""
   },
   {
-   "name": "Sceptrum Lv33",
+   "name": "Sceptrum Lv34",
    "hull": "Sceptrum",
    "class": "BB",
    "rarity": "legendary",
@@ -1446,7 +1446,7 @@
    "check": "spare hull at level 30, not assembled (Nov 16): hull values, skills and base copied from Caelum (enhanced); Airtight Structure, Kinetic Directionality and Enhance Calculated Interception (Nov 20) on"
   },
   {
-   "name": "Kthaw'keth Lv32",
+   "name": "Kthaw'keth Lv33",
    "hull": "Kthaw'keth",
    "class": "CL",
    "rarity": "epic",

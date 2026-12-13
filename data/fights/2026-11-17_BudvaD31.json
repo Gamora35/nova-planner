@@ -82,7 +82,7 @@
    "Shadow Nox": {"fleet": 1, "position": "Front 3", "level": 38},
    "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
-   "Kthaw'keth Lv70": {"fleet": 1, "position": "Rear 1", "level": 70},
+   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 70},
    "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 60},
    "Ophion (enhanced)": {"fleet": 1, "position": "Rear 3", "level": 75},
    "Undead Zeus": {"fleet": 1, "position": "Flagship", "level": 75},
@@ -107,13 +107,13 @@
    "Nebula Lv31": {"fleet": 4, "position": "Front 1", "level": 30},
    "Ophion Lv42": {"fleet": 4, "position": "Front 2", "level": 35},
    "Dygra": {"fleet": 4, "position": "Front 3", "level": 30},
-   "Sceptrum Lv33": {"fleet": 4, "position": "Front 4", "level": 30},
+   "Sceptrum Lv34": {"fleet": 4, "position": "Front 4", "level": 30},
    "Chthonians": {"fleet": 4, "position": "Main 1", "level": 30},
    "Lam Lv30 #1": {"fleet": 4, "position": "Main 2", "level": 30},
    "Inpesca": {"fleet": 4, "position": "Rear 1", "level": 31},
    "Posvist": {"fleet": 4, "position": "Rear 2", "level": 30},
    "Puck Lv35": {"fleet": 4, "position": "Flagship", "level": 35},
-   "Kthaw'keth Lv32": {"fleet": 5, "position": "Front 1", "level": 30},
+   "Kthaw'keth Lv33": {"fleet": 5, "position": "Front 1", "level": 30},
    "Lam Lv30 #2": {"fleet": 5, "position": "Front 2", "level": 30},
    "Kaunuzoth": {"fleet": 5, "position": "Front 3", "level": 30},
    "Dogoda Lv31": {"fleet": 5, "position": "Main 1", "level": 31},
@@ -197,7 +197,7 @@
     "Delonix FC 25 ×2",
     "Lynx FC 15"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Coma AE 10",
     "Capricornus GRG 11",
     "Clotho GRG 12",
@@ -541,7 +541,7 @@
     "Cetus SG 10",
     "Uroda SG 10 ×2"
    ],
-   "Sceptrum Lv33": [
+   "Sceptrum Lv34": [
     "Janus PE 10",
     "Eridanus AM 10",
     "Morskoy Tsar CG 10 ×3",
@@ -615,7 +615,7 @@
     "Karna GDS 10",
     "Libra FC 10"
    ],
-   "Kthaw'keth Lv32": [
+   "Kthaw'keth Lv33": [
     "Coma AE 3",
     "Ariel PM 1",
     "Chernebog CG 1",
@@ -755,7 +755,7 @@
     "Shield Refill",
     "Enhance Laser Subcannon skill"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
@@ -850,7 +850,7 @@
     "Promote Shield Refill",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Sceptrum Lv33": [],
+   "Sceptrum Lv34": [],
    "Chthonians": [
     "Airtight Structure",
     "Shield Refill",
@@ -877,7 +877,7 @@
     "Enhance Enhanced Firepower skill"
    ],
    "Puck Lv35": ["Airtight Structure", "Efficient Firepower"],
-   "Kthaw'keth Lv32": ["Appendant Armor"],
+   "Kthaw'keth Lv33": ["Appendant Armor"],
    "Lam Lv30 #2": [
     "Airtight Structure",
     "Shield Refill",

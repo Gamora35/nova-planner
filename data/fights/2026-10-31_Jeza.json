@@ -38,7 +38,7 @@
    "Musca Borealis": {"fleet": 1, "position": "Front 3", "level": 75},
    "Ophion (enhanced)": {"fleet": 1, "position": "Main 1", "level": 75},
    "Yz": {"fleet": 1, "position": "Main 2", "level": 65},
-   "Kthaw'keth Lv70": {"fleet": 1, "position": "Rear 1", "level": 60},
+   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 60},
    "Pyxis": {"fleet": 1, "position": "Rear 2", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Rear 3", "level": 80},
    "Undead Zeus": {"fleet": 1, "position": "Flagship", "level": 60},
@@ -65,7 +65,7 @@
    "Dygra": {"fleet": 4, "position": "Front 3", "level": 30},
    "Tigris Lv44": {"fleet": 4, "position": "Front 4", "level": 30},
    "Byagoona": {"fleet": 4, "position": "Main 1", "level": 30},
-   "Sceptrum Lv33": {"fleet": 4, "position": "Main 2", "level": 30},
+   "Sceptrum Lv34": {"fleet": 4, "position": "Main 2", "level": 30},
    "Ctoggha": {"fleet": 4, "position": "Rear 1", "level": 30},
    "Dogoda Lv32": {"fleet": 4, "position": "Rear 2", "level": 30},
    "Puck Lv35": {"fleet": 4, "position": "Flagship", "level": 34},
@@ -149,7 +149,7 @@
     "Thylacoleo Reactor",
     "Triangulum ALS 11"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Coma AE 15",
     "Cancer GC 13",
     "Ognebog PL 10",
@@ -498,7 +498,7 @@
     "rare medium shield",
     "rare small shield ×2"
    ],
-   "Sceptrum Lv33": [
+   "Sceptrum Lv34": [
     "Janus PE 1",
     "Eridanus AM 4",
     "Morskoy Tsar CG 5 ×2",
@@ -653,7 +653,7 @@
     "Enhance Advanced Ship Hull skill"
    ],
    "Yz": [],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
@@ -764,7 +764,7 @@
    ],
    "Tigris Lv44": ["Airtight Structure", "Missile Directionality"],
    "Byagoona": ["Shield Refill", "Promote Shield Refill"],
-   "Sceptrum Lv33": [],
+   "Sceptrum Lv34": [],
    "Ctoggha": [
     "Airtight Structure",
     "Efficient Firepower",

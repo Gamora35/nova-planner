@@ -81,7 +81,7 @@
    "Musca Borealis": {"fleet": 1, "position": "Front 3", "level": 75},
    "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
    "Mechanical": {"fleet": 1, "position": "Main 2", "level": 56},
-   "Kthaw'keth Lv70": {"fleet": 1, "position": "Rear 1", "level": 67},
+   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 67},
    "Argo Lv80 #2": {"fleet": 1, "position": "Rear 2", "level": 80},
    "Ophion (enhanced)": {"fleet": 1, "position": "Rear 3", "level": 75},
    "Undead Zeus": {"fleet": 1, "position": "Flagship", "level": 75},
@@ -106,13 +106,13 @@
    "Shadow Nox": {"fleet": 4, "position": "Front 1", "level": 33},
    "Ophion Lv42": {"fleet": 4, "position": "Front 2", "level": 35},
    "Dygra": {"fleet": 4, "position": "Front 3", "level": 30},
-   "Sceptrum Lv33": {"fleet": 4, "position": "Front 4", "level": 30},
+   "Sceptrum Lv34": {"fleet": 4, "position": "Front 4", "level": 30},
    "Apollo-Indus": {"fleet": 4, "position": "Main 1", "level": 49},
    "Lam Lv30 #1": {"fleet": 4, "position": "Main 2", "level": 30},
    "Posvist": {"fleet": 4, "position": "Rear 1", "level": 30},
    "Chthonians": {"fleet": 4, "position": "Rear 2", "level": 30},
    "Puck Lv35": {"fleet": 4, "position": "Flagship", "level": 35},
-   "Kthaw'keth Lv32": {"fleet": 5, "position": "Front 1", "level": 30},
+   "Kthaw'keth Lv33": {"fleet": 5, "position": "Front 1", "level": 30},
    "Lam Lv30 #2": {"fleet": 5, "position": "Front 2", "level": 30},
    "Kaunuzoth": {"fleet": 5, "position": "Front 3", "level": 30},
    "Dogoda Lv31": {"fleet": 5, "position": "Main 1", "level": 31},
@@ -193,7 +193,7 @@
     "Vela AMS 11",
     "Vulpecula ALS 10"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Coma AE 20",
     "Capricornus GRG 11",
     "Ognebog PL 10 ×2",
@@ -528,7 +528,7 @@
     "Cetus SG 10",
     "Uroda SG 10 ×2"
    ],
-   "Sceptrum Lv33": [
+   "Sceptrum Lv34": [
     "Janus PE 9",
     "Eridanus AM 10",
     "Morskoy Tsar CG 10 ×3",
@@ -603,7 +603,7 @@
     "Matergabia NA 7",
     "Karna GDS 10 ×2"
    ],
-   "Kthaw'keth Lv32": [
+   "Kthaw'keth Lv33": [
     "Coma AE 1",
     "Ariel PM 1",
     "Chernebog CG 1",
@@ -736,7 +736,7 @@
    ],
    "Pyxis": ["Airtight Structure", "Efficient Firepower", "Shield Refill", "Enhance Advanced Ship Hull skill"],
    "Mechanical": [],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
@@ -831,7 +831,7 @@
     "Promote Shield Refill",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Sceptrum Lv33": [],
+   "Sceptrum Lv34": [],
    "Apollo-Indus": ["Airtight Structure", "Enhance Enhanced Firepower skill", "Efficient Firepower"],
    "Lam Lv30 #1": [
     "Airtight Structure",
@@ -858,7 +858,7 @@
     "Enhance Enhanced Firepower skill"
    ],
    "Puck Lv35": ["Airtight Structure", "Efficient Firepower"],
-   "Kthaw'keth Lv32": ["Appendant Armor"],
+   "Kthaw'keth Lv33": ["Appendant Armor"],
    "Lam Lv30 #2": [
     "Airtight Structure",
     "Shield Refill",

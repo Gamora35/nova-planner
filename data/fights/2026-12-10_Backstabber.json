@@ -101,7 +101,7 @@
    "Dzta'madr": {"fleet": 1, "position": "Front 3", "level": 64},
    "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
-   "Kthaw'keth Lv70": {"fleet": 1, "position": "Rear 1", "level": 70},
+   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 70},
    "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 60},
    "Argo Lv80 #1": {"fleet": 1, "position": "Rear 3", "level": 80},
    "Undead Zeus": {"fleet": 1, "position": "Flagship", "level": 80},
@@ -115,9 +115,9 @@
    "Troy": {"fleet": 2, "position": "Rear 3", "level": 75},
    "Mycenae": {"fleet": 2, "position": "Flagship", "level": 38},
    "Tigris Lv44": {"fleet": 3, "position": "Front 1", "level": 44},
-   "Sceptrum Lv33": {"fleet": 3, "position": "Front 2", "level": 33},
+   "Sceptrum Lv34": {"fleet": 3, "position": "Front 2", "level": 33},
    "Yz": {"fleet": 3, "position": "Front 3", "level": 65},
-   "Kthaw'keth Lv32": {"fleet": 3, "position": "Main 1", "level": 32},
+   "Kthaw'keth Lv33": {"fleet": 3, "position": "Main 1", "level": 32},
    "Caelum Lv45": {"fleet": 3, "position": "Main 2", "level": 45},
    "Apollo-Indus": {"fleet": 3, "position": "Main 3", "level": 67},
    "Ophion Lv43": {"fleet": 3, "position": "Main 4", "level": 43},
@@ -221,7 +221,7 @@
     "Delonix FC 15",
     "Lynx FC 15"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Triangulum Australe AE 10",
     "Canes Venatici GRG 12",
     "Clotho GRG 12",
@@ -429,7 +429,7 @@
     "Mensa ALS 10",
     "Pisces AKS 12"
    ],
-   "Sceptrum Lv33": [
+   "Sceptrum Lv34": [
     "Caelum AE 10",
     "Republic Dreadnought Special Attack I [damage -15%]",
     "Cancer GC 10",
@@ -460,7 +460,7 @@
     "Callisto AMS 11",
     "Mensa ALS 10"
    ],
-   "Kthaw'keth Lv32": [
+   "Kthaw'keth Lv33": [
     "Coma AE 10",
     "Cancer GC 10",
     "Enceladus CG 10",
@@ -789,7 +789,7 @@
     "Shield Refill",
     "Enhance Laser Subcannon skill"
    ],
-   "Kthaw'keth Lv70": [
+   "Kthaw'keth Lv71": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
@@ -852,9 +852,9 @@
     "Appendant Armor",
     "Enhance Quantum Fire Control skill"
    ],
-   "Sceptrum Lv33": ["Airtight Structure", "Kinetic Directionality"],
+   "Sceptrum Lv34": ["Airtight Structure", "Kinetic Directionality"],
    "Yz": [],
-   "Kthaw'keth Lv32": [
+   "Kthaw'keth Lv33": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
