@@ -23,7 +23,10 @@ another Fleet 1 ship (Hunter to Pyxis to Mycenae), and no other Fleet 1 ship can
 gave Hunter's Cycad AKS 22 to Mycenae for a 15 and Kthaw'keth's White Elm QA 24 to Hunter (Hunter +1%, Kthaw'keth
 -5%); the 01:40 one gave Crescent's Damage Boost wafer to Mycenae for a Guided Shield Break, whose overload cuts
 Crescent's shield 25%, and Kthaw'keth's Mensa ALS 15 to Crescent (Kthaw'keth -0.46%). With nothing gone, moves within
-Fleet 1 are free. The Dec 9 plan gave Zeus's
+Fleet 1 are free. While an item of Fleet 1 sits outside it, no Fleet 1 ship may hold a lower level of the same item
+(f1_down, Dec 14): the better copy in its place costs Fleet 1 nothing, and the 16:51 plan gave Crescent's Chirico QA 15
+to Agony Hecate for its QA 10 (Fleet 1 -0.010%, too little to count; Crescent still tougher than at the start through a
+Ficus ALS 20). The Dec 9 plan gave Zeus's
 Horologium QA 13, Argo Lv80 #1's Hydra QA 25, Kthaw'keth Lv70's White Elm QA 24, Hunter's Cycad AKS 22 and
 Mechanical's Sculptor QA 13 to Fleet 2 for weaker ones: worth 0-0.025% each to Fleet 1 in the replays, where every
 Fleet 1 ship lives to the end, while those ships died in 5-8 of the 9 fights since Nov 28. With fleet_first (on
@@ -59,7 +62,9 @@ hill_climb() runs until no move helps (from the current fleets that takes hours;
 every REPORT_EVERY s). Workers climbing from the same fleets split the first pass between them (part). explore_worker()
 then keeps kicking the result with a few random moves and climbing again, keeping the best: that is the part that runs
 as long as you let it. prune() undoes the changes that are worth little before a plan is written, as long as no fleet
-ends up its min_gain or more below the plan in all.
+ends up its min_gain or more below the plan in all; then better_copies() puts Fleet 1's better copies back (f1_repair)
+and gives a fleet ship the spares' higher level of an item it holds lower, Fleet 1 first (no fight: same item, same
+slot).
 """
 import random, time, zlib
 from .data import fleet_first, fleet_weights, top_change, recount, SHIFT_TOL
@@ -157,6 +162,9 @@ class Search:
                     self.f1_items[n], self.f1_tough[n] = tuple(start.on[n]), v
         # (item, its first ship) of Fleet 1's items: one of them outside Fleet 1 binds every Fleet 1 ship
         self.f1_all = tuple((u, n) for n, uids in self.f1_items.items() for u in uids)
+        # (item, its first ship) of all of Fleet 1, for f1_down (no fight needed, so with or without the replays)
+        self.f1_start = tuple((u, n) for n, (f, _) in start.place.items() if f == self.fleets[0] for u in start.on[n]) \
+            if st.get('fleet1_keeps_defence', True) else ()
         self.base = {f: max(ev.fleet_value(start, f), 1e-9) for f in self.fleets}
         self.rng = rng or random.Random(1)
         self.accepted = 0
@@ -343,8 +351,88 @@ class Search:
         return True
 
     def bad(self, state, ship):
-        """ship breaks a fitting rule: rares last, tanks keep their defence, or (any ship) Fleet 1 keeps its defence."""
-        return self.rare_violation(state, ship) or self.tank_violation(state, ship) or bool(self.f1_short(state, 1))
+        """ship breaks a fitting rule: rares last, tanks keep their defence, or (any ship) Fleet 1 keeps its defence and
+        its better copies."""
+        return self.rare_violation(state, ship) or self.tank_violation(state, ship) or bool(self.f1_short(state, 1)) \
+            or bool(self.f1_down(state, 1))
+
+    def f1_down(self, state, most=None):
+        """fleet1_keeps_defence, by copies: [(Fleet 1 ship, its weaker copy, the better copy outside)] while an item of
+        Fleet 1 (by its first ship, not on its own hull gone to another fleet) sits outside Fleet 1, on a lower fleet's
+        ship, in the spares or on the bench, and a ship of Fleet 1 holds a lower level of the same item; at most `most`.
+        The better copy in the weaker one's place costs Fleet 1 nothing (same item: same slot, energy, gun type, rarity
+        and defence), so Fleet 1 never pays a lower fleet this way, however little the fight sees: the Dec 14 plan gave
+        Crescent's Chirico QA 15 to Agony Hecate for its QA 10 (Fleet 1 -0.010%, below the 0.01% that counts; Crescent
+        3.7% less tough, though still tougher than at the start through a Ficus ALS 20) for Fleet 2 +0.41%."""
+        if not self.f1_start:
+            return []
+        top = self.fleets[0]
+        best = {}                                   # item name -> (level, uid) of the best copy gone from Fleet 1
+        for u, n in self.f1_start:
+            l = state.loc[u]
+            if l == n or (state.place.get(l) or (None,))[0] == top or state.ilvl[u] is None:
+                continue
+            k = state.item(u).type.name
+            if state.ilvl[u] > best.get(k, (-1,))[0]:
+                best[k] = (state.ilvl[u], u)
+        out = []
+        if not best:
+            return out
+        for n, (f, _) in state.place.items():
+            if f != top:
+                continue
+            for v in state.on[n]:
+                b = best.get(state.item(v).type.name)
+                if b and state.ilvl[v] is not None and state.ilvl[v] < b[0]:
+                    out.append((n, v, b[1]))
+                    if most and len(out) >= most:
+                        return out
+        return out
+
+    def f1_repair(self, state):
+        """f1_down's better copies back into Fleet 1, each in the place of the weaker copy (which goes where the better
+        one was), until none is left: for a plan made before the rule (out/plan.json) and before a plan is written. The
+        better copy goes back to its first ship if that holds a lower copy (Crescent's QA 15 back to Crescent, not to
+        Mechanical), else in place of the lowest copy in Fleet 1. Returns [(ship, uid in, uid out)]."""
+        done = []
+        while True:
+            d = self.f1_down(state)
+            if not d:
+                return done
+            u = d[0][2]
+            opts = [(n, v) for n, v, w in d if w == u]
+            n, v = min([x for x in opts if x[0] == self.start.loc[u]] or opts, key=lambda x: state.ilvl[x[1]])
+            state.swap_items(u, v)
+            if self.rare_violation(state, n) or self.tank_violation(state, n) or self.f1_short(state, 1):
+                state.swap_items(u, v)              # can't happen (same item, higher level); never loop on it
+                return done
+            done.append((n, u, v))
+
+    def better_copies(self, state):
+        """Before a plan is written: f1_repair, then a fleet ship that holds a lower level of an item the spares or the
+        bench hold higher takes the higher copy, Fleet 1 first, each ship's lowest copy first. Same item, same slot: no
+        other ship or fleet changes, so no fight is needed; a swap that breaks a rule is undone. The search's late finds
+        and prune leave such gaps: the Dec 14 plan sent a Svetovid PL 11 and a Callisto AMS 11 to the spares while Fleet
+        4-5 ships took or kept a 10. Returns [(ship, uid in, uid out)]."""
+        done = self.f1_repair(state)
+        for f in self.fleets:
+            for n in sorted((n for n, p in state.place.items() if p[0] == f), key=lambda n: state.place[n]):
+                for v in sorted(state.on[n], key=lambda v: state.ilvl[v] or 0):
+                    lv = state.ilvl[v]
+                    if lv is None or state.loc[v] != n:
+                        continue
+                    name = state.item(v).type.name
+                    cand = [u for loc, uids in state.on.items() if self.spare_like(state, loc) for u in uids
+                            if state.item(u).type.name == name and (state.ilvl[u] or 0) > lv]
+                    if not cand:
+                        continue
+                    u = max(cand, key=lambda u: state.ilvl[u])
+                    state.swap_items(u, v)
+                    if self.bad(state, n):
+                        state.swap_items(u, v)
+                    else:
+                        done.append((n, u, v))
+        return done
 
     def f1_short(self, state, most=None):
         """fleet1_keeps_defence: [(ship, toughness now, at the start)] of the Fleet 1 ships (as at the start, and still
@@ -486,6 +574,22 @@ class Search:
             return wg
 
     # ---------------------------------------------------------------- hull moves
+    def bench_tries(self, state):
+        """The benched hulls worth bringing into a fleet: all of them that hold items, and of the empty copies of one
+        hull only those no other empty copy beats (as high a level, its enhancements among the other's, leadership no
+        higher): the beaten one can't do better anywhere. Dec 20 put 52 spare Lv1 copies on the bench (Nebula x7 ...);
+        this keeps them from multiplying the hull moves tried."""
+        d = self.data
+        ready = [b for b in state.bench() if d.ships[b].ready]
+        empty = [b for b in ready if not state.on.get(b)]
+        on = lambda b: {k for k, v in (d.ships[b].raw.get('enhancements') or {}).items() if isinstance(v, dict) and v.get('enabled')}
+
+        def beats(c, b):
+            sc, sb = d.ships[c], d.ships[b]
+            return (sc.hull == sb.hull and sc.level >= sb.level and on(c) >= on(b) and sc.leadership <= sb.leadership
+                    and (sc.level, len(on(c)), b) > (sb.level, len(on(b)), c))      # of equal copies the first name stays
+        return [b for b in ready if state.on.get(b) or not any(beats(c, b) for c in empty if c != b)]
+
     def hull_candidates(self, state):
         d = self.data
         cands = []
@@ -499,9 +603,7 @@ class Search:
             for p in empty:
                 for a in placed:
                     cands.append(('hmove', a, f, p))
-            for b in state.bench():
-                if not d.ships[b].ready:
-                    continue
+            for b in self.bench_tries(state):
                 for p in d.positions(f):
                     cands.append(('hin', b, f, p))
                     if p in taken:

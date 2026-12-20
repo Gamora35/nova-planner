@@ -32,7 +32,7 @@ GUN_WORDS = {'kinetic': 'kin', 'laser': 'beam', 'beam': 'beam', 'missile': 'mis'
 LABEL_WORDS = {'armor_pct': 'armor', 'shd_pct': 'shield', 'evd': 'evasion', 'evd_pct': 'evasion', 'acu': 'accuracy',
                'hp_pct': 'HP', 'res_pct': 'resistances', 'damage': 'damage', 'damage.mis': 'missile',
                'damage.beam': 'laser', 'damage.kin': 'kinetic', 'dmg_taken': 'damage taken',
-               'dmg_taken_shd': 'shield damage taken', 'dmg_taken_hp': 'hull damage taken'}
+               'dmg_taken_shd': 'shield damage taken', 'dmg_taken_hp': 'hull damage taken', 'ftl': 'FTL'}
 
 
 def _mid(l):
@@ -108,7 +108,8 @@ def tiles(r):
         cnt = [h for h in lines if abs(_mid(h)[0] - (y - COUNT_DY)) <= 22 and COLS[col] + 50 <= _mid(h)[1] <= COLS[col] + 150
                and re.fullmatch(r'\d{1,5}', h[4].strip())]
         out.append({'col': col, 'y': y, 'name': t, 'heads': [' '.join(h[4].strip() for h in head)] if head else [],
-                    'counts': [int(cnt[0][4].strip())] if cnt else [], 'cut': cut})
+                    'counts': [int(cnt[0][4].strip())] if cnt else [], 'whole': int(cnt[0][4].strip()) if cnt else None,
+                    'cut': cut})
     return out
 
 
@@ -220,13 +221,30 @@ def _vote(vals):
     return c.most_common(1)[0][0] if c else None
 
 
+def hull_tab(ts):
+    """Whether a frame's tiles (settled) are the hull tab's: hull tiles show a level without a size letter ("Lv: 30";
+    items "M Lv: 10"). The detail panel's title can't tell: after a switch to Engine it keeps the hull picked last (Dec
+    20: "Krang Dreadnought Hull" over the whole Engine tab, which was left out, while frames with an empty panel read
+    the Caelum and Posvist hulls as Caelum AE and Posvist PE)."""
+    bare = sum(1 for t in ts if t['heads'] and t['size'] is None)
+    return bare >= 2 and bare > sum(1 for t in ts if t['size'])
+
+
 def settle(t):
-    """A tile's size, level and count, each the one its readings agree on most; a count read both as 6 and as 9 is a 6:
-    the 6 reads as a 9, whole or enlarged, and in every such tile so far the screen showed 6 (Eridanus AM 1, Karna GDS
-    10 and Janus PE 1 on Dec 9, Janus PE 1 on Dec 6, Uroda SG 10 on Dec 3; Dec 9 took 9 for the first two)."""
+    """A tile's size, level and count, each the one its readings agree on most. A count of 6 or 9 is the whole-screen
+    reading's ('whole'): the enlarged ones turn a 6 into a 9 and a 9 into a 6, often all of them (Dec 20: Apus PM 1,
+    Ognebog PL 1 and Svarozhich PL 1 showed 9 and were taken as 6; Ragnalla Reactor showed 6 and two frames read
+    it only enlarged, as 9 each time); in every recording since Dec 3 the whole-screen reading of such a tile was
+    right. Without one the count is None here ('six_nine') and read_spares takes the other frames' (6 if no frame
+    has one: Dec 3-9 all such tiles were 6)."""
     t['size'] = _vote(_size(h) for h in t['heads'])
     t['level'] = _vote(screens._lv(h) for h in t['heads'])
-    t['count'] = 6 if 6 in t['counts'] and 9 in t['counts'] else _vote(t['counts'])
+    c = _vote(t['counts'])
+    if c in (6, 9) or 6 in t['counts'] and 9 in t['counts']:
+        w = t.get('whole')
+        t['count'], t['six_nine'] = (w, False) if w in (6, 9) else (None, True)
+    else:
+        t['count'], t['six_nine'] = c, False
     return t
 
 
@@ -369,6 +387,9 @@ def effect(sentence):
     m = re.search(r'extra ([\d.,]+)\s*% Shield', s, re.I)
     if m:
         return 'shd_pct', _pct(m.group(1)) / 100, 'shield'
+    m = re.search(r'(Increases|Reduces) FTL of the ship equipped with this Wafer by ([\d.,]+)\s*%', s, re.I)
+    if m:                                               # travel speed: no effect in a fight (wafers() keeps it out)
+        return 'ftl', (-1 if m.group(1).lower() == 'reduces' else 1) * _pct(m.group(2)) / 100, 'FTL'
     m = re.search(r'(Increases|Reduces) (.{2,40}?) (of|dealt by|taken by) the ship equipped with this Wafer by ([\d.,]+)\s*(%?)\s*in combat',
                   s, re.I)
     if not m:
@@ -443,8 +464,8 @@ def wafers(readings, catalog, source):
             continue
         storage = int(m.group(1))
         w = wafer_panel(r)
-        if not w:
-            continue
+        if not w or not re.match(r'(Republic|Scavenger)\b', w['title']):
+            continue                                        # a hull's or item's panel kept over the tab (Dec 20)
         g = groups[-1] if groups else None
         if g and g['title'] == w['title'] and not (g['over'] and w['over'] and g['over'][2] != w['over'][2]):
             g['frames'].append(f)
@@ -468,11 +489,13 @@ def wafers(readings, catalog, source):
                 notes.append('%s: its activation effect wasn\'t read (%r): fill it into item_catalog.json'
                              % (name, g['raw'].get(0, '').strip()))
             act = {g['act'][0]: round(g['act'][1], 4)} if g['act'] else {}
-            over = {g['over'][0]: round(g['over'][1], 4) if isinstance(g['over'][1], float) else g['over'][1]}
+            over = {} if g['over'][0] == 'ftl' else \
+                {g['over'][0]: round(g['over'][1], 4) if isinstance(g['over'][1], float) else g['over'][1]}
             new[name] = {'section': 'Wafer', 'size': 'W', 'rarity': 'wafer', 'energy': 0, 'fixed': {'evd': g['evd'] or 350},
                          'effects': act, 'overload': over,
-                         '_note': '%s; overload: %s (%s%s)' % (_words(act) or 'activation effect not read', _words(over), source,
-                                                               '' if g['evd'] else '; its EVD 350 not seen, as on every wafer')}
+                         '_note': '%s; overload: %s (%s%s)' % (
+                             _words(act) or 'activation effect not read', _words(over) or g['over'][2] + ' (not in a fight)',
+                             source, '' if g['evd'] else '; its EVD 350 not seen, as on every wafer')}
     if storage is not None and len(found) != storage:
         notes.append('Wafer Storage holds %d, %d told apart: tap each wafer once and scroll its text (two alike count once)'
                      % (storage, len(found)))
@@ -612,7 +635,7 @@ def read_spares(readings, catalog, growth, source, log=print):
             continue
         tt = title(r)
         if tt and re.search(r'\bHull\b', tt):
-            continue                                         # the hull tab: hulls aren't items
+            tt = None                                        # a hull's panel, maybe kept over an item tab: hull_tab tells
         ts = tiles(r)
         if ts:
             framed.append((f, r, tt, ts))
@@ -623,6 +646,8 @@ def read_spares(readings, catalog, growth, source, log=print):
     tiled = []                              # (frame, section, its tiles settled, each with its catalog key or None)
     for f, r, tt, ts in framed:
         ts = [settle(t) for t in ts]
+        if hull_tab(ts):
+            continue                                         # the hull tab: hulls aren't items
         votes = Counter()
         for t in ts:
             secs = {s for s in fams if fit(t, fams[s])}
@@ -640,6 +665,7 @@ def read_spares(readings, catalog, growth, source, log=print):
             t['key'] = fit(t, fams[sec])
         tiled.append((f, sec, ts))
     notes += track(tiled)
+    six_nine = set()
     for f, sec, ts in tiled:
         per = defaultdict(list)
         for t in ts:
@@ -655,6 +681,8 @@ def read_spares(readings, catalog, growth, source, log=print):
             if leveled and t['level'] is None:
                 continue                                     # the level wasn't read: another frame has it
             per[(sec, k, t['level'] if leveled else None)].append(t['count'])
+            if t.get('six_nine'):
+                six_nine.add((sec, k, t['level'] if leveled else None))
         for key, cs in per.items():
             if len(cs) > 1:
                 notes.append('%s: %d tiles of %s level %s in one frame (%s): added up' % (sec, len(cs), key[1], key[2], _short(f)))
@@ -662,6 +690,10 @@ def read_spares(readings, catalog, growth, source, log=print):
     items, guessed = {}, []
     for key, cs in counts.items():
         items[key], other, guess = _count(cs)
+        if guess and key in six_nine:
+            items[key], guess = 6, False                     # read only as 6 and 9, never whole: see settle
+            notes.append('%s %s: count read only enlarged, as 6 or 9: took 6 (check it)'
+                         % (key[1], '' if key[2] is None else key[2]))
         if other:
             notes.append('%s %s: count read %s; took %d' % (key[1], '' if key[2] is None else key[2], other, items[key]))
         if guess:

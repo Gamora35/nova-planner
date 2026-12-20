@@ -2,9 +2,10 @@
 """What you can scrap without ever missing it: spare items, and the spare hulls with what destroying each gives back.
 
 A spare epic or rare is safe to scrap when no fit can want it: an item of its kind fitted in Fleets 1-5 is at least
-as good in every stat at top level, it beats no fitted item (the test upgrades uses), and it comes after the best spares
-of its kind kept for the benched hulls (as many as the --reserve-hulls benched hulls with most of that slot take, 2
-unless you say). An item unlike every fitted one (another stat profile or gun) stays, as do wafers, reactors and
+as good in every stat at top level, it beats no fitted item (the test upgrades uses), and it comes after the spares of its
+kind kept for the benched hulls (as many as the --reserve-hulls benched hulls with most of that slot take, 2 unless you
+say: the best items at top level, and of those the least levelled copies, so the copies with levels in them are
+scrapped and their Fluid comes back). An item unlike every fitted one (another stat profile or gun) stays, as do wafers, reactors and
 blueprint items. What you get back is the Fluid and Hyperfluid its levels took plus the item's own yield (costs.json
 scrap). Spare legendaries are never on that list: each is tried in place of the fitted epics of its slot, levelled with
 what scrapping the epic gives back, and the best swap is listed.
@@ -17,8 +18,11 @@ enhancement, and with --places the most they add to the weighted score in their 
     python scrap_report.py --no-hulls   items only
     python scrap_report.py --from-plan  for the fleets of out/plan.json (after optimize, before apply-plan)
     python scrap_report.py --reserve-hulls 3   keep spares enough for 3 benched hulls
+    python scrap_report.py --keep-levelled     the reserve keeps the highest-levelled copies, not the least levelled
+    python scrap_report.py --no-legendaries --out out/renewal   items only, written to out/renewal/scrap_report.md
+    python scrap_report.py --epic-reserve      the reserve is made of epics, spare legendaries not counted toward it
 
-Writes out/scrap_report.md and prints the same.
+Writes out/scrap_report.md (or into --out) and prints the same.
 """
 import argparse, os, sys
 
@@ -35,14 +39,20 @@ def at_least(a, b):
     return all(p >= q for p, q in zip(a, b))
 
 
-def ranker(st, its, top):
-    """Sort key for items of one kind: what each gives now, then at its top level, every stat as a share of the best
-    of the kind (damage and accuracy, or HP and armor, have other scales)."""
+def ranker(st, its, top, keep_low=True):
+    """Sort key for items of one kind, the one to keep first: every stat as a share of the best of the kind (damage and
+    accuracy, or HP and armor, have other scales). keep_low: the best at top level first, and of those the least
+    levelled, so the copies with levels in them are the ones scrapped and their Fluid comes back; else what each gives
+    now first, then at top level."""
     now = {it.uid: _vec(it.type, st.ilvl[it.uid]) for it in its}
     mx = {it.uid: _vec(it.type, (it.type.max_level or top) if it.type.growth else st.ilvl[it.uid]) for it in its}
     hi = lambda v: [max(x[i] for x in v.values()) or 1 for i in range(len(next(iter(v.values()))))]
     hn, hm = hi(now), hi(mx)
-    return lambda it: (sum(a / b for a, b in zip(now[it.uid], hn)), sum(a / b for a, b in zip(mx[it.uid], hm)), -it.uid)
+    n = lambda it: sum(a / b for a, b in zip(now[it.uid], hn))
+    m = lambda it: sum(a / b for a, b in zip(mx[it.uid], hm))
+    if keep_low:
+        return lambda it: (round(m(it), 9), -n(it), -it.uid)
+    return lambda it: (n(it), m(it), -it.uid)
 
 
 def scrap_yield(d, t):
@@ -50,12 +60,14 @@ def scrap_yield(d, t):
     return d.costs.get('scrap', {}).get(t.rarity, {}).get(t.section, {}).get(t.size, [0, 0])
 
 
-def item_part(d, st, reserve_hulls):
+def item_part(d, st, reserve_hulls, keep_low=True, epic_reserve=False):
     """Spare epics and rares no fit needs. Each one: an item of its kind fitted in Fleets 1-5 is at least as good in
     every stat at top level (so levelling it gives nothing new), it beats no fitted item (upgrades' test), and it comes
     after the best spares of its kind kept for the benched hulls (as many as the reserve_hulls benched hulls with most of
-    that slot take). An item unlike every fitted one (another stat profile or gun) stays: only the fight model can say
-    whether it is worse. Legendaries stay too: see legendary_part."""
+    that slot take; keep_low: the best kinds at top level, the least levelled copies of them). An item unlike every
+    fitted one (another stat profile or gun) stays: only the fight model can say whether it is worse. Legendaries stay
+    too: see legendary_part. epic_reserve: spare legendaries don't count toward the reserve (while some of them may
+    still be scrapped). Returns (scrap rows, spares that beat a fitted item and stay for optimize)."""
     top = d.settings['rules']['max_item_level']
     fitted = [it for it in d.items if it.uid not in d.virtual and st.loc[it.uid] in st.place]
     topv = lambda it: _vec(it.type, (it.type.max_level or top) if it.type.growth else st.ilvl[it.uid])
@@ -65,24 +77,27 @@ def item_part(d, st, reserve_hulls):
         if it.uid in d.virtual or st.loc[it.uid] != 'spare' or it.type.section == 'Wafer':
             continue
         groups.setdefault((it.type.section, it.type.size, kind(it.type)), []).append(it)
-    out = []
+    out, better = [], []
     for (sec, z, k), its in groups.items():
         fits = lambda s: s.slots[sec][z] if sec != 'Weapons' or not s.weapon_types or k in s.weapon_types else 0
         keep = sum(sorted((fits(s) for s in bench), reverse=True)[:reserve_hulls])
         mine = [topv(y) for y in fitted if (y.type.section, y.type.size, kind(y.type)) == (sec, z, k)]
-        its.sort(key=ranker(st, its, top), reverse=True)
-        for i, it in enumerate(its):
+        its.sort(key=ranker(st, its, top, keep_low), reverse=True)
+        i = -1
+        for it in its:
             t, lv = it.type, st.ilvl[it.uid]
+            i += not (epic_reserve and t.rarity == 'legendary')
             if t.rarity in ('reactor', 'wafer', 'legendary') or t.blueprint or i < keep:
                 continue
             if not any(at_least(v, topv(it)) for v in mine):
                 continue
             if t.growth and any(beats(d, t, lv, y.type, st.ilvl[y.uid]) for y in fitted if y.type.growth and st.ilvl[y.uid]):
+                better.append(it)
                 continue
             c = climb_cost(d, t, 1, lv) if t.growth and lv else (0, 0)
             y = scrap_yield(d, t)
             out.append((it, (c[0] + y[0], c[1] + y[1]) if c else tuple(y), i, keep))
-    return out
+    return out, better
 
 
 def legendary_part(d, st):
@@ -173,36 +188,76 @@ def main():
                     help='the fleets of out/plan.json (or of PLAN) instead of data/')
     ap.add_argument('--places', action='store_true', help='also each spare hull\'s best place in a fleet (slow)')
     ap.add_argument('--reserve-hulls', type=int, default=2, help='benched hulls to keep a full set of spares for (default 2)')
+    ap.add_argument('--keep-levelled', action='store_true',
+                    help='the bench reserve keeps the highest-levelled copies (default: the least levelled, so the copies '
+                         'with levels in them are scrapped and their Fluid comes back)')
+    ap.add_argument('--no-legendaries', action='store_true', help='leave out the spare legendaries table (the slow part)')
+    ap.add_argument('--epic-reserve', action='store_true',
+                    help="the bench reserve is made of epics: spare legendaries don't count toward it (while you may "
+                         "still scrap some of them)")
+    ap.add_argument('--out', default=os.path.join(HERE, 'out'), help='folder for scrap_report.md (default out/)')
     a = ap.parse_args()
     d = Data(os.path.join(HERE, 'data'))
     st = State(d)
     if a.from_plan:
         load_dump(st, read_json(a.from_plan))
     L = ['# What to scrap', '']
-    items = item_part(d, st, a.reserve_hulls)
+    items, better = item_part(d, st, a.reserve_hulls, not a.keep_levelled, a.epic_reserve)
     L += ['## Spare items safe to scrap', '',
           'For each, an item of its kind fitted in Fleets 1-5 is at least as good in every stat at top level, it beats no '
-          'fitted item, and it comes after the best spares of its kind kept for the benched hulls (enough for the %d with '
-          'most of that slot). Items unlike every fitted one stay, and legendaries are in the next table. Back: the Fluid and Hyperfluid of its levels and the '
-          "item's own yield (costs.json scrap)." % a.reserve_hulls, '']
+          'fitted item, and it comes after the spares of its kind kept for the benched hulls (enough for the %d with '
+          'most of that slot: %s%s). Items unlike every fitted one stay, and legendaries are in the next table. Back: the '
+          "Fluid and Hyperfluid of its levels and the item's own yield (costs.json scrap)." % (
+              a.reserve_hulls, 'the highest-levelled copies' if a.keep_levelled else
+              'the best kinds at top level, the least levelled copies of them, so the levelled copies are scrapped',
+              '; epics only, spare legendaries not counted' if a.epic_reserve else ''), '']
     tot = [0, 0]
+    # with a plan: which are spares today, which come off ships it changes. Benching a hull puts all its items in the
+    # spares (the user strips every benched hull), so the items of a hull the plan benches are spares as soon as it is
+    # benched: only items off ships that stay in the fleets wait for the plan's item moves
+    now = State(d) if a.from_plan else None
+    benched = lambda r: now.loc[r[0].uid] != 'spare' and st.fleet_of(now.loc[r[0].uid]) is None
     for rar in ('epic', 'rare'):
         sel = [r for r in items if r[0].type.rarity == rar]
         if not sel:
             continue
-        L += ['### %s (%d)' % (rar.capitalize(), len(sel)), '', '| Item | Back: Fluid / Hyperfluid | Better spares of its kind / kept for the bench |', '|---|---|---|']
-        grp = {}
-        for it, c, n, need in sel:
-            g = grp.setdefault((it.type.section, it.type.name, st.ilvl[it.uid]), [0, c, n, need])
-            g[2] = min(g[2], n)
-            g[0] += 1
-        for (sec, nm, lv), (cnt, c, n, need) in sorted(grp.items(), key=lambda kv: (-kv[1][1][0], kv[0])):
-            L.append('| %s | %s | %d / %d |' % (item_label(nm, lv, cnt), '%s / %s' % (format(c[0] * cnt, ','), format(c[1] * cnt, ','))
-                                                if c[0] else '-', n, need))
-            tot[0] += c[0] * cnt; tot[1] += c[1] * cnt
-        L.append('')
+        parts = [('', sel)] if now is None else [
+            (', spare today or once its hull is benched (benching puts all its items in the spares)',
+             [r for r in sel if now.loc[r[0].uid] == 'spare' or benched(r)]),
+            (", once the plan's moves are made: they come off ships that stay in the fleets",
+             [r for r in sel if now.loc[r[0].uid] != 'spare' and not benched(r)])]
+        for what, part in parts:
+            if not part:
+                continue
+            L += ['### %s%s (%d)' % (rar.capitalize(), what, len(part)), '']
+            off = {}
+            for r in part if now is not None else ():
+                if now.loc[r[0].uid] != 'spare':
+                    off[now.loc[r[0].uid]] = off.get(now.loc[r[0].uid], 0) + 1
+            if off:
+                L += ['%s %s.' % ('Of these, off the hulls the plan benches:' if what.startswith(', spare') else 'Off',
+                                  ', '.join('%s (%d)' % kv for kv in sorted(off.items()))), '']
+            L += ['| Item | Back: Fluid / Hyperfluid | Spares of its kind ahead of it / kept for the bench |', '|---|---|---|']
+            grp = {}
+            for it, c, n, need in part:
+                g = grp.setdefault((it.type.section, it.type.name, st.ilvl[it.uid]), [0, c, n, need])
+                g[2] = min(g[2], n)
+                g[0] += 1
+            sub = [0, 0]
+            for (sec, nm, lv), (cnt, c, n, need) in sorted(grp.items(), key=lambda kv: (-kv[1][1][0], kv[0])):
+                L.append('| %s | %s | %d / %d |' % (item_label(nm, lv, cnt), '%s / %s' % (format(c[0] * cnt, ','), format(c[1] * cnt, ','))
+                                                    if c[0] else '-', n, need))
+                sub[0] += c[0] * cnt; sub[1] += c[1] * cnt
+            tot[0] += sub[0]; tot[1] += sub[1]
+            L += ['', 'Back: %s Fluid, %s Hyperfluid.' % (format(sub[0], ','), format(sub[1], ',')), '']
     L += ['Back in all: **%s Fluid, %s Hyperfluid**.' % (format(tot[0], ','), format(tot[1], ',')), '']
-    leg, alone = legendary_part(d, st)
+    if better:
+        grp = {}
+        for it in better:
+            grp[it.label()] = grp.get(it.label(), 0) + 1
+        L += ['Not on the list because each beats a fitted item (a swap for optimize, not scrap): %s.' % ', '.join(
+            k + (' ×%d' % n if n > 1 else '') for k, n in sorted(grp.items())), '']
+    leg, alone = ([], []) if a.no_legendaries else legendary_part(d, st)
     if leg or alone:
         L += ['## Spare legendaries: fit them in place of an epic', '',
               'Each in place of the fitted epic where it does most, levelled with what scrapping that epic gives back '
@@ -233,8 +288,8 @@ def main():
                 '%+.3f%%' % (best[0] * 100) if best[0] is not None else '-', ', '.join(twin) or '-'))
         L.append('')
     txt = '\n'.join(L)
-    os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-    write_text(os.path.join(HERE, 'out', 'scrap_report.md'), txt)
+    os.makedirs(a.out, exist_ok=True)
+    write_text(os.path.join(a.out, 'scrap_report.md'), txt)
     print(txt)
 
 

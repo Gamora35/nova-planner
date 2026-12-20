@@ -9,7 +9,10 @@ Greedy, best weighted gain first, among three kinds of step:
 - an enhancement with a universal one of its class and rarity: from stock, or made from `cost` computers of a Production
   option; what those computers would have done on their own hulls counts against it, so a conversion is chosen only
   when the universal does more;
-- a spare hull is destroyed only when its computers are used (lowest level first, then fewest enhancements). Unlock order as in enhancement_pick.py (1st, 2nd, any of
+- a spare hull is destroyed only when its computers are used (lowest level first, then fewest enhancements), and
+  never the last of its kind: with none of a hull in a fleet, its best spare copy stays (computers.json
+  keep_one_of_each, Dec 20: you keep one of each ship); a hull's own computers go to its fielded copies first and
+  are converted only once those have every enhancement (own_first, Dec 20). Unlock order as in enhancement_pick.py (1st, 2nd, any of
   3rd-5th, then the 6th; a Promote after what it promotes).
 
 Each enhancement is valued alone on its ship (with that ship's earlier picks); the total at the end is valued with all
@@ -127,8 +130,29 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
     for r in sorted(ships, key=lambda r: (r['level'], n_on(r['name']))):
         if r['name'] not in fielded and not r.get('destroyed'):
             spare.setdefault(r['hull'], []).append(r['name'])
+    if cfg.get('keep_one_of_each', True):            # one of each hull stays: with none in a fleet, the best spare copy
+        for h, lst in spare.items():
+            if not any(r['hull'] == h and r['name'] in fielded for r in ships):
+                lst.pop()
     back = lambda n: gives + per * n_on(n)          # what destroying n gives
+    own_first = cfg.get('own_first', True)
     on = {r['name']: [] for r in ships}
+
+    def reserve(cs):
+        """own_first: a hull's own computers go to its fielded copies first (Dec 20, the user: "first the Nebulas
+        already in the fleets"; by fleet order alone 7 Nebula computers had become one universal for Fleet 3 while
+        Nebula Lv30 in Fleet 5 stayed at 2 of 6). {hull: computers held back from conversions}: what its fielded
+        copies still lack, while one of them has a step worth taking now (cs); one whose next step is worth too
+        little holds nothing back, or its computers would sit unused."""
+        if not own_first:
+            return {}
+        busy = {hull_of[s] for _, _, s, _ in cs if s in fielded}
+        out = {}
+        for s in fielded:
+            if s in enh and hull_of[s] in busy:
+                out[hull_of[s]] = out.get(hull_of[s], 0) + per * sum(
+                    1 for e in enh[s].values() if not e.get('enabled') and modelled(e))
+        return out
     picks, conversions, destroyed = [], [], []
     single = {}
 
@@ -165,16 +189,18 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
         on[s].append(k)
         picks.append((v, s, k, how, {}))
 
-    def opp_list(h, cs):
+    def opp_list(h, cs, held_back=None):
         """What each computer of hull h would still do on its own hulls, cheapest first: 0 for the ones beyond what its
-        hulls still need, else the use it would no longer cover (a locked later step counts 0: its value isn't known)."""
-        n = max(0, supply(h) - keep.get(h, 0))
+        hulls still need, else the use it would no longer cover (a locked later step counts 0: its value isn't known).
+        held_back: reserve(cs), the computers own_first keeps from conversions."""
+        n = max(0, supply(h) - keep.get(h, 0) - (held_back or {}).get(h, 0))
         steps = sum(sum(1 for e in enh[s].values() if not e.get('enabled')) for s in on if hull_of[s] == h) * per
         uses = sorted([v for v, _, s, k in cs if hull_of[s] == h] + [0.0] * steps, reverse=True)[:steps]
         return [0.0] * max(0, n - steps) + sorted(uses[:min(n, steps)])
 
     while True:
         cs = [c for c in cands() if c[0] >= c[1]]
+        held_back = reserve(cs)
         best = None                                    # (net value, value, s, k, kind, detail)
 
         def consider(x):
@@ -188,7 +214,8 @@ def plan_rarity(rar, cfg, doc, val, fielded, least):
             if univ.get(c, 0) >= per:
                 consider((v, v, s, k, 'univ', None))
             for o in conv.get(c, []):
-                pool = sorted(((x, hh) for hh in o['hulls'] for x in opp_list(hh, cs)), key=lambda t: (t[0], held.get(t[1], 0) == 0))
+                pool = sorted(((x, hh) for hh in o['hulls'] for x in opp_list(hh, cs, held_back)),
+                              key=lambda t: (t[0], held.get(t[1], 0) == 0))
                 need = o['cost'] * per
                 if len(pool) < need:
                     continue
@@ -227,10 +254,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--from-plan', action='store_true', help='value against the line-up of out/plan.json instead of data/')
     ap.add_argument('--min', type=float, default=0.01, help='least gain in %% a step gives its fleet (default 0.01)')
+    ap.add_argument('--data', default=os.path.join(HERE, 'data'), help='data folder (default: data)')
+    ap.add_argument('--out', default=os.path.join(HERE, 'out'), help='output folder (default: out)')
     args = ap.parse_args()
-    src = os.path.join(HERE, 'data')
+    src, outd = args.data, args.out
     cfg = read_json(os.path.join(src, 'computers.json'))
-    plan = read_json(os.path.join(HERE, 'out', 'plan.json')) if args.from_plan else None
+    plan = read_json(os.path.join(outd, 'plan.json')) if args.from_plan else None
     val = Valuer(src, plan)
     try:
         doc = val.doc
@@ -276,13 +305,13 @@ def main():
         L += ['## All of it together', '', 'Weighted %s; %s.' % (pct(tot), ', '.join('F%d %s' % (f, pct(g[f])) for f in fl))]
     finally:
         val.close()
-    os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-    md = os.path.join(HERE, 'out', 'computer_plan.md')
+    os.makedirs(outd, exist_ok=True)
+    md = os.path.join(outd, 'computer_plan.md')
     if lines:
         L += ['', 'Once you have done some in the game, `python nsa.py apply-computers 1-2` (their numbers) or `all` writes '
               'them into data/ships.json and data/computers.json, and destroys the hulls they take.']
     write_text(md, '\n'.join(L) + '\n')
-    write_json(os.path.join(HERE, 'out', 'computer_plan.json'),
+    write_json(os.path.join(outd, 'computer_plan.json'),
                {'_note': 'The steps of computer_plan.md, for "python nsa.py apply-computers": held and universal are what '
                          'each takes from data/computers.json (a destroyed hull\'s computers counted in), destroy the spare '
                          'hulls it destroys; applied marks the ones written into data/.',

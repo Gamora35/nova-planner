@@ -1100,6 +1100,7 @@ def write_plan(d, ev, start, best, out, title='Fleet plan', filled=False):
     s = Search(d, ev, start)
     best.clear_bench()                          # a benched ship holds nothing in the game: its items go to the spares
     s.prune(best)
+    s.better_copies(best)                       # Fleet 1's better copies back, the spares' better copies in (no fight)
     os.makedirs(out, exist_ok=True)
     md = report.plan_markdown(d, ev, s, start, best, title)
     write_text(os.path.join(out, 'plan.md'), md)
@@ -1191,6 +1192,8 @@ def cmd_optimize(args):
 
         if not args.fresh:                      # go on from the plan found so far (stopped with Ctrl+C before)
             plan, why = resume_plan(d, start, args.out)
+            if plan is not None and s0.f1_repair(plan):     # made before f1_down: its better copies back into Fleet 1
+                plan.md = False
             short = s0.f1_short(plan) if plan is not None else []
             if short:
                 plan, why = None, 'out/plan.json leaves %s less tough (%+.1f%%) with items gone from Fleet 1 ' \
@@ -1541,6 +1544,12 @@ def cmd_dismantle(args):
     doc, items = read_json(sp), read_json(ip)
     placed = [r['name'] for r in doc['ships'] if r['name'] in args.ships and r.get('fleet')]
     destroy = args.cmd == 'destroy'
+    last = sorted({d.ships[n].hull for n in args.ships} - {s.hull for n, s in d.ships.items()
+                                                           if n not in args.ships and not s.destroyed}) if destroy else []
+    if last:                                 # computers.json keep_one_of_each (Dec 20): you keep one of each ship
+        print('That destroys your last %s: you keep one of each ship (computers.json keep_one_of_each).' % ', '.join(last))
+        if not confirm(args, 'it anyway (destroying the last %s)' % ', '.join(last)):
+            return
     moved = dismantle(d, doc, items, set(args.ships), destroy)
     print('%s %s; to spare: %s.' % ('Destroying' if destroy else 'Dismantling', ', '.join(args.ships), ', '.join(moved) or 'no items'))
     if not confirm(args, 'this into data/items.json and data/ships.json'):

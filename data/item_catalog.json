@@ -4998,5 +4998,55 @@
   "effects": {"damage_vs.shielded.beam": 0.15},
   "overload": {"shd_pct": -0.25},
   "_note": "laser damage +15% to ships with a shield; overload: shield -25% (photos/spares-2026-12-06-1655, Dec 6)"
+ },
+ "Republic Bedrock Wafer I [damage taken +13%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"armor_pct": 0.16},
+  "overload": {"dmg_taken": 0.13},
+  "_note": "armor +16%; overload: damage taken +13% (photos/spares-2026-12-20-1020, Dec 20)"
+ },
+ "Republic Focused Shield Break I [damage -15%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"damage_vs.shielded.beam": 0.15},
+  "overload": {"damage": -0.15},
+  "_note": "laser damage +15% to ships with a shield; overload: damage -15% (photos/spares-2026-12-20-1020, Dec 20)"
+ },
+ "Republic Resonance Wafer Shield I [shield -25%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"dmg_taken_shd": -0.13},
+  "overload": {"shd_pct": -0.25},
+  "_note": "shield damage taken -13%; overload: shield -25% (photos/spares-2026-12-20-1020, Dec 20)"
+ },
+ "Republic Focused Shield Break I [damage taken +13%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"damage_vs.shielded.beam": 0.15},
+  "overload": {"dmg_taken": 0.13},
+  "_note": "laser damage +15% to ships with a shield; overload: damage taken +13% (photos/spares-2026-12-20-1020, Dec 20)"
+ },
+ "Republic Frigate Special Attack I [FTL -15%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"damage_vs.FF": 0.24},
+  "overload": {},
+  "_note": "damage +24% to frigates; overload: FTL (not in a fight), its value cut off in the recording: -15% as on the Dreadnought one, each overload kind having had one value so far (photos/spares-2026-12-20-1020 frame 0624, Dec 20)"
  }
 }

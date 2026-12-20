@@ -36,6 +36,8 @@ python3 wafer_report.py                   # where each spare wafer does most, wh
 python3 enhancement_pick.py DD            # which enhancement a destroyer computer should unlock (--rarity legendary, --from-plan; out/enhancement_pick.md)
 python3 computer_plan.py                  # hull computers and chips of data/computers.json: what to unlock, which spare hulls to destroy, what to convert to universal (out/computer_plan.md)
 python3 scrap_report.py                   # spare items no fit needs and what scrapping them gives back; spare hulls and what destroying them gives (--from-plan, --reserve-hulls N, --places; out/scrap_report.md)
+                                          # the bench reserve keeps the least-levelled copies, so the levelled ones are scrapped and their Fluid comes back (--keep-levelled for the old way);
+                                          # --epic-reserve: spare legendaries don't count toward it; with --from-plan the list is split into spare today or off hulls the plan benches (benching empties them) and off ships that stay in the fleets; --no-legendaries, --out DIR
 ```
 
 ## Step by step: from the game into the data and back
@@ -80,7 +82,15 @@ anything still on a benched ship to the spares (import-spares drops it, as the r
 data/computers.json holds the hull computers (legendary) and battle chips (epic) you have, the universal ones in stock,
 the Production options that turn them into a universal one of a class (7 of the common hulls' or 3 of the rarer ones'
 computers; chips 7). The spare hulls are the ships of ships.json without a fleet: an unassembled hull goes there
-too, with `"fleet": null`, so there is one list to keep. Update the counts when they change.
+too, with `"fleet": null`, so there is one list to keep. Update the counts when they change: an enhancement screen's
+Requires line shows them as needed/held ("Musca Borealis Battle Computer 1/3": 3 held). One of each ship stays
+(`keep_one_of_each`, on unless false): computer_plan.py never destroys the last copy of a hull (with none in a fleet,
+the best spare copy stays), and `nsa.py destroy` asks again before it does (Dec 20: Grim Eclipse, Honor, Fury
+Zelos and Krang came in as single Lv1 hulls). A hull's own computers go to its copies in the fleets first
+(`own_first`, on unless false): they are converted into universal ones only once those copies have every
+enhancement (Dec 20: by fleet order alone it had made 7 Nebula computers into one universal for Fleet 3 while
+Nebula Lv30 stayed at 2 of 6). `python computer_plan.py --data <folder> --out <folder>` plans for another data
+folder, a what-if copy.
 
 Before it searches, `optimize` runs the pool fill on fleets it hasn't filled yet: all items count as one pool, Fleet 1
 picks first, then Fleet 2 from what is left, and so on. For each slot of a fleet's ships it judges, in the fight, the
@@ -394,7 +404,8 @@ stays as it is.
 hulls count as spares); fill an empty slot; swap two hulls' positions (flagship included, across fleets too); move a hull
 to an empty position; bring a benched hull in, shifting a ship into an empty position of its fleet to make room if that
 helps (a hull that comes in without items gets the spares that score best by their stats, as refits rank them, and
-the fight judges the move). Every move keeps slot sizes, energy, leadership caps and the classes each admiral slot
+the fight judges the move). Of the empty benched copies of one hull only the best is tried (a lower level, or fewer
+enhancements, never does better: Dec 20 brought 52 spare Lv1 copies, Nebula x7 among them). Every move keeps slot sizes, energy, leadership caps and the classes each admiral slot
 takes. With `fleet_first` (settings.json, on unless false) each fleet is valued by its own strength
 (`fleet_strength` "own", the default): its damage with the other fleets as data/ has them, so a move in Fleet 2 counts
 for Fleet 2 alone. In the shared fight a stronger Fleet 2 lowers Fleet 1's damage (it destroys ships Fleet 1 would have
@@ -440,6 +451,16 @@ Kthaw'keth Lv70 for a Lepus QA 14, Cycad AKS 22 off Hunter for a Beech AKS 13, S
 Centaurus QA 10. Each was worth 0 to 0.025% to Fleet 1 in the replays, where every Fleet 1 ship lives to the end, and
 together about 8.5% to Fleet 2. In the 9 fights since Nov 28 Kthaw'keth died in 8, Mechanical in 7, the Argos in 11 of
 18, Hunter in 6, Crescent and Pyxis in 5 (Zeus in none). optimize doesn't go on from an out/plan.json that breaks it.
+
+With the same setting, while an item of Fleet 1 sits outside it, no Fleet 1 ship may hold a lower level of the same item
+(Dec 14). The better copy in the weaker one's place costs Fleet 1 nothing (same item, same slot), so the toughness check
+alone missed it: the 16:51 plan of Dec 14 gave Crescent's Chirico QA 15 to Agony Hecate (Fleet 2) for its QA 10, Fleet 1
+-0.010% (below the 0.01% that counts) and Crescent 3.7% less tough, but still tougher than at the start through a Ficus
+ALS 20 from Pyxis; Fleet 2 got +0.41%. An out/plan.json made before the rule gets its better copies back into Fleet 1
+when optimize goes on from it. And whenever a plan is written (after the trim), a fleet ship holding a lower level of an
+item the spares or the bench hold higher takes the higher copy, Fleet 1 first: the search's late finds and the trim
+left a Svetovid PL 11 and a Callisto AMS 11 in the spares while Fleet 4-5 ships took or kept a 10. Placing spares of
+other kinds still needs the fights (the scan after a run).
 
 Tanks' toughness (`tank_toughness`, on unless false; needs the replays): how much of the opponents' fire it takes to
 destroy a ship, through its shield, armor, resistance of each type, evasion and HP, by the fight's own rules
@@ -522,10 +543,18 @@ it holds. Keep the commas and quotes; `check` names the file and entry if someth
 A ship without `base` isn't used. A spare hull (not assembled in the game) is a ship with `fleet: null`, no items in
 items.json and its enhancements as you have them: Gloon Lv30, Demeter Lv30, Lam Lv1 and Vida Lv1 copy their hull
 values, skills and base from the hull of the same type, and so do Caelum Lv30, Vida Lv30 #2, Tigris Lv30 and Ophion
-Lv43 in the fleets (Nov 29). The search can bring any spare hull into a fleet with spare items.
+Lv43 in the fleets (Nov 29), and the 52 Lv1 copies of Dec 20 (Nebula Lv1 #1-#7 ...). A hull the data has no ship of
+takes its values from its own screens: the Lv1 hull entry and level-up screen give HP, shield, armor, resistance and
+accuracy (Grim Eclipse, Honor, Fury Zelos and Krang, Dec 20); slots and leadership show on neither, so they came from
+the reference configurations (reference_ships.json) and Krang's leadership is null until seen. The search can bring
+any spare hull into a fleet with spare items.
 
 **items.json**: `ships` lists each ship's items as `"Phoebe GRG 15"`, with `" ×2"` for two; `spare` lists the rest.
 Moving an item: move its line. Levelling: change the number. Reactors and rares have no level (`"rare medium beam ×3"`).
+`spare_hulls` lists every hull in no fleet and not destroyed, one line each (`"Caelum Lv1 #1: legendary DD, Lv1, 0/6
+enhancements, leadership 54"`), legendaries first, to have them in view. It is made from ships.json: every nsa.py
+command that writes data/ writes it again when it ends (`--no-commit` too), and plan_items.json lists the plan's.
+Nothing reads it, so editing it changes nothing: change ships.json instead.
 
 **item_catalog.json**, one entry per item family: `section`, `size`, `rarity` (`blue` for rate 65, levels to 20, `epic`,
 `legendary`, `rare`, `reactor`), `score` (how good the item is, as the Item list's Score column and the wiki's rate: epic
@@ -840,8 +869,11 @@ list shows each kind of item once, as a tile: its size and level, how many, its 
 tile, so a tile seen in any frame is the whole count of that item at that level, and where the list was scrolled
 doesn't matter. Each tile's count is read again enlarged four times and its level line twice (tools/boxes): the
 reading most of them agree on wins, then the one most frames agree on. A lone digit reads badly, a 6 as a 9, so the
-count is read together with the name under it; still, the 6 reads as a 9 often, whole or enlarged, so a count read both
-ways is a 6 (in every such tile so far the screen showed 6: Dec 9 took 9 for Eridanus AM 1 and Karna GDS 10). Each tile
+count is read together with the name under it; still, the enlarged readings turn a 6 into a 9 and a 9 into a 6, often
+all of them, so a count of 6 or 9 is the whole-screen reading's, which has been right every time (Dec 20: Apus PM 1,
+Ognebog PL 1 and Svarozhich PL 1 showed 9 and the old rule, "read both ways is a 6", took 6; Dec 9 had taken 9 for
+Eridanus AM 1 and Karna GDS 10, which showed 6). A frame without one leaves it to the others; with none at all it is a
+6 (so it was in every recording up to Dec 9), and import-spares says so. Each tile
 is also followed from frame to frame (the same item in the same column, where the scroll puts it, the shift most of the
 two frames' shared tiles agree on), and its level is the one its readings in all those frames agree on: on Dec 9 a
 "Lv: 1" read as 11 in a single frame gave three ghosts (Karna GDS 11 x2, Lada GDS 11 x2, Kostroma SG 11). A tile whose
@@ -850,7 +882,11 @@ reads as 1, so its own isn't read), and its count is one more reading. The filte
 hide a name (Dec 9: "Resistance" over Lelia, read "Relia ance", so Lelia NA 1 was dropped): close it before scrolling
 on, or check what import-spares says went missing. A frame's tab is the one its tiles' names belong to in
 item_catalog.json, with the size letter telling families of two tabs apart (Coma AE, M, and Coma QA, S). The hull and
-industrial tabs are skipped, and so are rares, which the spare list doesn't keep. Size-W weapon arrays (Itakka KA)
+industrial tabs are skipped, and so are rares, which the spare list doesn't keep. Hull tiles are told by their level
+line, which has no size letter ("Lv: 30", an item's "M Lv: 10"), not by the detail panel: after a switch from Hull to
+Engine the panel keeps the last hull picked (Dec 20: the whole Engine tab was left out, while frames with an empty
+panel read the Caelum and Posvist hulls as Caelum AE and Posvist PE 30). Hulls and battle computers aren't read: add
+new spare hulls to ships.json and computers to computers.json by hand. Size-W weapon arrays (Itakka KA)
 fit no slot the planner knows: skipped, and named. A wafer's tile ("Republic B...") doesn't tell it apart, so tap
 each wafer and scroll its text to the end. Its name, activation effect and overload give its catalog name
 ("Republic Reserve Wafer Shield I [damage taken +13%]"). One the catalog doesn't have yet is added from that text, and

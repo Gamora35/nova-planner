@@ -41,7 +41,7 @@
   },
   "2": {
    "admiral": "Elena",
-   "level": 47,
+   "level": 50,
    "fleet_bonus": {"shd_pct": 0.24},
    "skills": {
     "Steady Output": {
@@ -79,7 +79,7 @@
   },
   "3": {
    "admiral": "Morpheus",
-   "level": 44,
+   "level": 48,
    "fleet_bonus": {"attack": 0.08},
    "skills": {
     "Steady Output": {
@@ -117,7 +117,7 @@
   },
   "4": {
    "admiral": "Mary",
-   "level": 40,
+   "level": 45,
    "fleet_bonus": {"evd": 500},
    "skills": {
     "Steady Output": {
@@ -155,7 +155,7 @@
   },
   "5": {
    "admiral": "Sergeyev",
-   "level": 40,
+   "level": 45,
    "fleet_bonus": {"res_pct": 0.12},
    "skills": {
     "Steady Output": {

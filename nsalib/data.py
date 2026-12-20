@@ -109,6 +109,55 @@ def write_json(path, obj):
     write_text(path, to_json(obj) + '\n')
 
 
+SPARE_HULLS_NOTE = ('spare_hulls: every hull in no fleet and not destroyed (data/ships.json), to have them in view; '
+                    'nsa.py writes it from ships.json each time a command has written data/, nothing reads it.')
+
+
+def spare_hulls(ships_doc):
+    """The hulls of a ships.json document in no fleet and not destroyed, one line each ("Caelum Lv1 #1: legendary DD,
+    Lv1, 0/6 enhancements, leadership 54"): legendaries first, then by class (DN to FF), hull, level down."""
+    rar = {'legendary': 0, 'epic': 1, 'rare': 2}
+    cls = {c: i for i, c in enumerate(('DN', 'BB', 'CL', 'DD', 'FF'))}
+    rows = []
+    for r in ships_doc.get('ships', []):
+        if r.get('fleet') or r.get('destroyed'):
+            continue
+        enh = [v for v in (r.get('enhancements') or {}).values() if isinstance(v, dict)]
+        bits = ['%s %s' % (r.get('rarity') or '?', r.get('class') or '?'), 'Lv%s' % r.get('level')]
+        if enh:
+            bits.append('%d/%d enhancements' % (sum(1 for v in enh if v.get('enabled')), len(enh)))
+        lead = r.get('leadership')
+        bits.append('leadership %s' % (format(lead, 'g') if lead is not None else 'unknown'))
+        if r.get('industrial'):
+            bits.append('industrial')
+        key = (rar.get(r.get('rarity'), 9), cls.get(r.get('class'), 9), r.get('hull') or r['name'], -(r.get('level') or 0), r['name'])
+        rows.append((key, '%s: %s' % (r['name'], ', '.join(bits))))
+    return [t for _, t in sorted(rows)]
+
+
+def with_spare_hulls(items_doc, ships_doc):
+    """items_doc with its spare_hulls list (after the spares) from ships_doc, and the note that says what it is."""
+    out = {k: v for k, v in items_doc.items() if k != "spare_hulls"}
+    note = out.get('_note', '')
+    if SPARE_HULLS_NOTE not in note:
+        out['_note'] = (note + ' ' if note else '') + SPARE_HULLS_NOTE
+    out['spare_hulls'] = spare_hulls(ships_doc)
+    return out
+
+
+def sync_spare_hulls(folder):
+    """Write items.json's spare_hulls list from ships.json again (folder: a data folder), if it changed. True if written."""
+    ip, sp = os.path.join(folder, 'items.json'), os.path.join(folder, 'ships.json')
+    if not (os.path.exists(ip) and os.path.exists(sp)):
+        return False
+    inv = read_json(ip)
+    new = with_spare_hulls(inv, read_json(sp))
+    if to_json(new) == to_json(inv):
+        return False
+    write_json(ip, new)
+    return True
+
+
 def read_rounds(path):
     """A fight's round log (data/fights/rounds/<report>.txt): [(seconds, side, fleet, damage, absorbed)], side 'us'
     for damage our fleet received and 'them' for damage the opponent's fleet received. Lines starting with # are notes."""

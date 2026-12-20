@@ -107,19 +107,19 @@
    "Crescent": {"fleet": 1, "position": "Front 1", "level": 60},
    "Hunter": {"fleet": 1, "position": "Front 2", "level": 75},
    "Dzta'madr": {"fleet": 1, "position": "Front 3", "level": 51},
-   "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
+   "Pyxis Lv80": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
    "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 70},
-   "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 60},
+   "Mechanical Lv76": {"fleet": 1, "position": "Rear 2", "level": 60},
    "Argo Lv80 #1": {"fleet": 1, "position": "Rear 3", "level": 80},
-   "Undead Zeus": {"fleet": 1, "position": "Flagship", "level": 75},
+   "Undead Zeus Lv80": {"fleet": 1, "position": "Flagship", "level": 75},
    "Nebula Lv75": {"fleet": 2, "position": "Front 1", "level": 75},
    "Sceptrum Lv37": {"fleet": 2, "position": "Front 2", "level": 37},
-   "Musca Borealis": {"fleet": 2, "position": "Front 3", "level": 75},
+   "Musca Borealis Lv75": {"fleet": 2, "position": "Front 3", "level": 75},
    "Mycenae": {"fleet": 2, "position": "Main 1", "level": 38},
    "Agony Hecate": {"fleet": 2, "position": "Main 2", "level": 72},
    "Desolate Nesoi": {"fleet": 2, "position": "Rear 1", "level": 65},
-   "Demeter Lv65": {"fleet": 2, "position": "Rear 2", "level": 65},
+   "Demeter": {"fleet": 2, "position": "Rear 2", "level": 65},
    "Troy": {"fleet": 2, "position": "Rear 3", "level": 75},
    "Pacificator": {"fleet": 2, "position": "Flagship", "level": 42},
    "Tigris Lv44": {"fleet": 3, "position": "Front 1", "level": 44},
@@ -136,15 +136,15 @@
    "Gloon Lv44": {"fleet": 4, "position": "Front 3", "level": 44},
    "Antu'valu": {"fleet": 4, "position": "Front 4", "level": 30},
    "Ophion Lv42": {"fleet": 4, "position": "Main 1", "level": 42},
-   "Dygra": {"fleet": 4, "position": "Main 2", "level": 30},
+   "Dygra Lv30": {"fleet": 4, "position": "Main 2", "level": 30},
    "Lam Lv30 #2": {"fleet": 4, "position": "Rear 1", "level": 30},
    "Athena": {"fleet": 4, "position": "Rear 2", "level": 34},
    "Caelum Lv30": {"fleet": 4, "position": "Flagship", "level": 30},
    "Vida Lv30 #2": {"fleet": 5, "position": "Front 1", "level": 30},
-   "Koliada": {"fleet": 5, "position": "Front 2", "level": 32},
+   "Koliada Lv32": {"fleet": 5, "position": "Front 2", "level": 32},
    "Tigris Lv30": {"fleet": 5, "position": "Front 3", "level": 30},
-   "Chthonians": {"fleet": 5, "position": "Main 1", "level": 32},
-   "Nebula Lv30": {"fleet": 5, "position": "Main 2", "level": 30},
+   "Chthonians Lv32": {"fleet": 5, "position": "Main 1", "level": 32},
+   "Nebula Lv30 #2": {"fleet": 5, "position": "Main 2", "level": 30},
    "Lam Lv30 #1": {"fleet": 5, "position": "Main 3", "level": 30},
    "Dogoda Lv31": {"fleet": 5, "position": "Rear 1", "level": 33},
    "Vida Lv30 #1": {"fleet": 5, "position": "Rear 2", "level": 30},
@@ -204,7 +204,7 @@
     "Beech AKS 21",
     "White Birch ALS 25"
    ],
-   "Pyxis": [
+   "Pyxis Lv80": [
     "Feininger PE 13",
     "Scavenger Bedrock Wafer I [missile -18%]",
     "Pollock GRG 12 ×3",
@@ -243,7 +243,7 @@
     "Thebe ALS 10",
     "Vela AMS 12"
    ],
-   "Mechanical": [
+   "Mechanical Lv76": [
     "Feininger PE 11",
     "Canes Venatici GRG 12",
     "Hicks AM 10",
@@ -266,7 +266,7 @@
     "Delonix FC 15 ×2",
     "Lynx FC 17"
    ],
-   "Undead Zeus": [
+   "Undead Zeus Lv80": [
     "Feininger PE 12",
     "Republic Focused Shield Break I [missile -18%]",
     "Pollock GRG 27",
@@ -310,7 +310,7 @@
     "Thebe ALS 11",
     "Vela AMS 10"
    ],
-   "Musca Borealis": [
+   "Musca Borealis Lv75": [
     "Coma AE 10",
     "Republic Guided Shield Break I [shield -25%]",
     "Gemini GRG 10",
@@ -372,7 +372,7 @@
     "Mokosh SG 10",
     "Pavo SG 12"
    ],
-   "Demeter Lv65": [
+   "Demeter": [
     "Grus AE 10",
     "Republic Destroyer Special Attack I [resistances -17%]",
     "Cancer GC 10",
@@ -617,7 +617,7 @@
     "Pavo SG 10 ×4",
     "Sagitta GDS 18"
    ],
-   "Dygra": [
+   "Dygra Lv30": [
     "Janus PE 10",
     "Enceladus CG 10",
     "Leo GC 10",
@@ -681,7 +681,7 @@
     "Pan AMS 10",
     "Pavo SG 10"
    ],
-   "Koliada": [
+   "Koliada Lv32": [
     "Coma AE 10",
     "Enceladus CG 10",
     "Leo GC 10",
@@ -707,7 +707,7 @@
     "Pavo SG 10",
     "Virgo SG 10"
    ],
-   "Chthonians": [
+   "Chthonians Lv32": [
     "Coma AE 10",
     "Columba AM 10 ×3",
     "Hyperion PL 10",
@@ -718,7 +718,7 @@
     "Pan AMS 10",
     "Uroda SG 10"
    ],
-   "Nebula Lv30": [
+   "Nebula Lv30 #2": [
     "Coma AE 10",
     "Konstanz PL 10 ×2",
     "Ognebog PL 10",
@@ -782,7 +782,7 @@
    "Crescent": ["Airtight Structure", "Efficient Firepower", "Defense Optimization"],
    "Hunter": ["Airtight Structure", "Beam Directionality", "Appendant Armor", "Standard Interference"],
    "Dzta'madr": ["Airtight Structure", "Efficient Firepower"],
-   "Pyxis": [
+   "Pyxis Lv80": [
     "Airtight Structure",
     "Efficient Firepower",
     "Shield Refill",
@@ -806,9 +806,9 @@
     "Promote Efficient Firepower",
     "Enhance Tripled Firepower skill"
    ],
-   "Mechanical": ["Airtight Structure", "Appendant Armor"],
+   "Mechanical Lv76": ["Airtight Structure", "Appendant Armor"],
    "Argo Lv80 #1": ["Airtight Structure", "Beam Directionality", "Radar Precision"],
-   "Undead Zeus": [
+   "Undead Zeus Lv80": [
     "Airtight Structure",
     "Radar Precision",
     "Enhance Speeding Strike skill",
@@ -832,7 +832,7 @@
     "Radar Precision",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Musca Borealis": [
+   "Musca Borealis Lv75": [
     "Airtight Structure",
     "Efficient Firepower",
     "Enhance Guidance System skill",
@@ -843,7 +843,7 @@
    "Mycenae": ["Airtight Structure"],
    "Agony Hecate": [],
    "Desolate Nesoi": ["Shield Refill", "Kinetic Directionality", "Radar Precision", "Capacitance Augmentation"],
-   "Demeter Lv65": [
+   "Demeter": [
     "Airtight Structure",
     "Efficient Firepower",
     "Enhance Safety Sanctuary skill",
@@ -923,7 +923,7 @@
     "Enhance Guidance System skill",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Dygra": [
+   "Dygra Lv30": [
     "Standard Interference",
     "Efficient Firepower",
     "Shield Refill",
@@ -956,7 +956,7 @@
     "Radar Disruptor",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Koliada": [
+   "Koliada Lv32": [
     "Airtight Structure",
     "Promote Airtight Structure",
     "Appendant Armor",
@@ -965,7 +965,7 @@
     "Enhance Advanced Ship Hull skill"
    ],
    "Tigris Lv30": [],
-   "Chthonians": [
+   "Chthonians Lv32": [
     "Airtight Structure",
     "Shield Refill",
     "Promote Shield Refill",
@@ -973,7 +973,7 @@
     "Promote Radar Precision",
     "Enhance Enhanced Firepower skill"
    ],
-   "Nebula Lv30": ["Airtight Structure", "Beam Directionality"],
+   "Nebula Lv30 #2": ["Airtight Structure", "Beam Directionality"],
    "Lam Lv30 #1": [
     "Airtight Structure",
     "Shield Refill",

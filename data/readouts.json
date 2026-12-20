@@ -22,7 +22,7 @@
    "shown": {"DPS": "7.93k", "ACU": "7.85k", "HP": "297k", "SHD": "567k", "Armor": "600", "EVD": "4.76k", "WR": "272/767/272"}
   },
   {
-   "ship": "Posvist",
+   "ship": "Posvist Lv30",
    "level": 30,
    "fleet": 3,
    "position": "Main 2",
@@ -42,7 +42,7 @@
    "shown": {"DPS": "8.24k", "ACU": "4.68k", "HP": "82.28k", "SHD": "170k", "Armor": "911", "EVD": "3.77k", "WR": "44/44/44"}
   },
   {
-   "ship": "Byagoona",
+   "ship": "Byagoona Lv31",
    "level": 30,
    "fleet": 4,
    "position": "Main 1",
@@ -61,7 +61,7 @@
    "shown": {"DPS": "849", "ACU": "5.16k", "HP": "44.02k", "SHD": "69.08k", "Armor": "98", "EVD": "4.24k", "WR": "122/122/122"}
   },
   {
-   "ship": "Ctoggha",
+   "ship": "Ctoggha Lv31",
    "level": 30,
    "fleet": 4,
    "position": "Rear 1",
@@ -97,7 +97,7 @@
    "shown": {"DPS": "4.65k", "ACU": "5.93k", "HP": "106k", "SHD": "70.46k", "Armor": "236", "EVD": "4.76k", "WR": "78/78/78"}
   },
   {
-   "ship": "Leshy",
+   "ship": "Leshy Lv30",
    "level": 30,
    "fleet": 5,
    "position": "Flagship",
@@ -125,7 +125,7 @@
    }
   },
   {
-   "ship": "Inpesca",
+   "ship": "Inpesca Lv31",
    "level": 30,
    "fleet": 5,
    "position": "Main 1",
@@ -190,7 +190,7 @@
    "_note": "evasion only, from you on Nov 20, with the wafers and High Energy Disruptor still at level 13 (520; research.json has 14, done Nov 21): check shows this 40 below the model until then"
   },
   {
-   "ship": "Undead Zeus",
+   "ship": "Undead Zeus Lv80",
    "level": 78,
    "fleet": 1,
    "position": "Flagship",
@@ -397,7 +397,7 @@
    "screen_bonus": {"armor_pct": 0.4, "hp_pct": 0.182}
   },
   {
-   "ship": "Pyxis",
+   "ship": "Pyxis Lv80",
    "level": 75,
    "fleet": 1,
    "position": "Main 1",
@@ -506,7 +506,7 @@
    "screen_bonus": {"armor_pct": 0.4, "hp_pct": 0.182}
   },
   {
-   "ship": "Mechanical",
+   "ship": "Mechanical Lv76",
    "level": 60,
    "fleet": 1,
    "position": "Rear 2",
@@ -639,7 +639,7 @@
    "screen_bonus": {"attack": 0.242, "shd_pct": 0.24}
   },
   {
-   "ship": "Musca Borealis",
+   "ship": "Musca Borealis Lv75",
    "level": 75,
    "fleet": 2,
    "position": "Front 3",
@@ -904,7 +904,7 @@
    "screen_bonus": {"acu": 400.0, "attack": 0.176, "shd_pct": 0.24}
   },
   {
-   "ship": "Demeter Lv65",
+   "ship": "Demeter",
    "level": 65,
    "fleet": 2,
    "position": "Rear 2",
@@ -1864,7 +1864,7 @@
    "screen_bonus": {"attack": 0.12, "res_pct": 0.12}
   },
   {
-   "ship": "Dygra",
+   "ship": "Dygra Lv30",
    "level": 30,
    "fleet": 5,
    "position": "Main 3",
@@ -2013,7 +2013,7 @@
    "screen_bonus": {"armor_pct": 0.05, "res_pct": 0.2}
   },
   {
-   "ship": "Chthonians",
+   "ship": "Chthonians Lv32",
    "level": 32,
    "fleet": 5,
    "position": "Main 1",
@@ -2058,7 +2058,7 @@
    "screen_bonus": {"attack": 0.075, "res_pct": 0.195}
   },
   {
-   "ship": "Nebula Lv30",
+   "ship": "Nebula Lv30 #2",
    "level": 30,
    "fleet": 5,
    "position": "Main 2",
@@ -2185,7 +2185,7 @@
    "screen_bonus": {"attack": 0.196, "res_pct": 0.12, "shd_pct": 0.14}
   },
   {
-   "ship": "Koliada",
+   "ship": "Koliada Lv32",
    "level": 32,
    "fleet": 5,
    "position": "Front 2",

@@ -1,7 +1,7 @@
 """Markdown reports and the data files of a plan."""
 import os, re, time
 from collections import OrderedDict
-from .data import write_json, item_label, SECTIONS, pos_row
+from .data import write_json, item_label, SECTIONS, pos_row, with_spare_hulls
 from . import upgrades as U
 
 
@@ -102,6 +102,10 @@ def open_slots(data, state):
         if empty:
             room = data.admirals[f]['leadership_cap'] - state.leadership(f)
             fit = [b for b in state.bench() if data.ships[b].ready and data.ships[b].leadership <= room]
+            n = {}
+            for b in fit:                                    # copies of one hull named once (Dec 20: Nebula Lv1 x7)
+                n.setdefault(data.ships[b].hull, []).append(b)
+            fit = [v[0] if len(v) == 1 else '%s x%d' % (h, len(v)) for h, v in n.items()]
             out.append('Fleet %d: %s open, %d leadership free%s' % (f, ', '.join(empty), room,
                        '; benched hulls that fit: ' + ', '.join(fit) if fit else ''))
     return out
@@ -256,8 +260,6 @@ def write_state_files(data, state, out_dir, prefix):
     for (loc, s, n, lv), c in sorted(cnt.items(), key=lambda x: (sec[x[0][1]], x[0][2], -(x[0][3] or 0))):
         by_loc.setdefault(loc, []).append(item_label(n, lv, c))
     ships = OrderedDict((n, by_loc[n]) for n in data.ships if by_loc.get(n))
-    write_json(os.path.join(out_dir, prefix + 'items.json'),
-               {'_note': 'Items of this plan, in the format of data/items.json.', 'ships': ships, 'spare': by_loc.get('spare', [])})
     rows = []
     for n, s in data.ships.items():
         r = OrderedDict(s.raw)
@@ -266,6 +268,9 @@ def write_state_files(data, state, out_dir, prefix):
         r['position'] = p[1] if p else None
         r['level'] = state.level[n]
         rows.append(r)
+    write_json(os.path.join(out_dir, prefix + 'items.json'), with_spare_hulls(
+               {'_note': 'Items of this plan, in the format of data/items.json.', 'ships': ships, 'spare': by_loc.get('spare', [])},
+               {'ships': rows}))
     write_json(os.path.join(out_dir, prefix + 'ships.json'),
                {'_note': 'Ships of this plan, in the format of data/ships.json (fleet, position and level as planned).', 'ships': rows})
 

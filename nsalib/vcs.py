@@ -63,8 +63,10 @@ def commit(top, paths, message):
 class Step:
     """One command's writes as one commit. Make it before the command writes anything; done() after. paths: the
     files and folders it writes (default all of data/ and out/: the commands that ask first). None of them in the
-    repository: no commits."""
+    repository: no commits. done() first writes items.json's spare_hulls list again from ships.json (with --no-commit
+    too), so it follows every hull a command moved, levelled, renamed or destroyed."""
     def __init__(self, args, words, paths=None):
+        self.data = getattr(args, 'data', None)
         self.top = None if getattr(args, 'no_commit', False) else root(args.data)
         self.words = words
         if not self.top:
@@ -77,6 +79,10 @@ class Step:
             print('(git: the changes in data/ and out/ before this step are kept as their own commit)')
 
     def done(self, summary=''):
+        if self.data:                           # items.json's view of the spare hulls, after ships.json changed
+            from .data import sync_spare_hulls
+            if sync_spare_hulls(self.data) and self.top:
+                self.paths = sorted(set(self.paths) | {r for r in [rel(self.top, os.path.join(self.data, 'items.json'))] if r})
         if self.top and commit(self.top, self.paths, PREFIX + self.words + ('\n\n' + summary if summary else '')):
             print('git: kept as the commit "%s%s" (python nsa.py undo takes it back).' % (PREFIX, self.words))
 
