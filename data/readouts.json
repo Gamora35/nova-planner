@@ -22,7 +22,7 @@
    "shown": {"DPS": "7.93k", "ACU": "7.85k", "HP": "297k", "SHD": "567k", "Armor": "600", "EVD": "4.76k", "WR": "272/767/272"}
   },
   {
-   "ship": "Posvist Lv30",
+   "ship": "Posvist",
    "level": 30,
    "fleet": 3,
    "position": "Main 2",
@@ -42,7 +42,7 @@
    "shown": {"DPS": "8.24k", "ACU": "4.68k", "HP": "82.28k", "SHD": "170k", "Armor": "911", "EVD": "3.77k", "WR": "44/44/44"}
   },
   {
-   "ship": "Byagoona Lv31",
+   "ship": "Byagoona",
    "level": 30,
    "fleet": 4,
    "position": "Main 1",
@@ -61,7 +61,7 @@
    "shown": {"DPS": "849", "ACU": "5.16k", "HP": "44.02k", "SHD": "69.08k", "Armor": "98", "EVD": "4.24k", "WR": "122/122/122"}
   },
   {
-   "ship": "Ctoggha Lv31",
+   "ship": "Ctoggha",
    "level": 30,
    "fleet": 4,
    "position": "Rear 1",
@@ -97,7 +97,7 @@
    "shown": {"DPS": "4.65k", "ACU": "5.93k", "HP": "106k", "SHD": "70.46k", "Armor": "236", "EVD": "4.76k", "WR": "78/78/78"}
   },
   {
-   "ship": "Leshy Lv30",
+   "ship": "Leshy",
    "level": 30,
    "fleet": 5,
    "position": "Flagship",
@@ -125,7 +125,7 @@
    }
   },
   {
-   "ship": "Inpesca Lv31",
+   "ship": "Inpesca",
    "level": 30,
    "fleet": 5,
    "position": "Main 1",
@@ -397,7 +397,7 @@
    "screen_bonus": {"armor_pct": 0.4, "hp_pct": 0.182}
   },
   {
-   "ship": "Pyxis Lv80",
+   "ship": "Pyxis",
    "level": 75,
    "fleet": 1,
    "position": "Main 1",
@@ -506,7 +506,7 @@
    "screen_bonus": {"armor_pct": 0.4, "hp_pct": 0.182}
   },
   {
-   "ship": "Mechanical Lv76",
+   "ship": "Mechanical",
    "level": 60,
    "fleet": 1,
    "position": "Rear 2",
@@ -1864,7 +1864,7 @@
    "screen_bonus": {"attack": 0.12, "res_pct": 0.12}
   },
   {
-   "ship": "Dygra Lv30",
+   "ship": "Dygra",
    "level": 30,
    "fleet": 5,
    "position": "Main 3",
@@ -2013,7 +2013,7 @@
    "screen_bonus": {"armor_pct": 0.05, "res_pct": 0.2}
   },
   {
-   "ship": "Chthonians Lv32",
+   "ship": "Chthonians",
    "level": 32,
    "fleet": 5,
    "position": "Main 1",
@@ -2185,7 +2185,7 @@
    "screen_bonus": {"attack": 0.196, "res_pct": 0.12, "shd_pct": 0.14}
   },
   {
-   "ship": "Koliada Lv32",
+   "ship": "Koliada",
    "level": 32,
    "fleet": 5,
    "position": "Front 2",

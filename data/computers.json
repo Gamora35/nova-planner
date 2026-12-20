@@ -7,10 +7,25 @@
  "_keep_one_of_each_note": "Dec 20, your rule: at least one of each ship stays, so computer_plan.py never destroys the last copy of a hull (with none in a fleet, the best spare copy stays) and nsa.py destroy asks twice before it does",
  "per_enhancement": 1,
  "held": {
-  "_legendary_note": "Dec 20 (photos/spares-2026-12-20-1020, each spare hull's enhancement screen, 'Requires' need/held): Musca Borealis 3, Demeter 1, Honor 1, Tigris 1, Nebula 2, Ophion 3, Caelum 1, Puck 2; none of Grim Eclipse, Lura, Sceptrum, Fury Zelos, Pyxis; Undead Zeus and Mechanical showed the universal Cruiser Battle Computer (1) instead of their own. Hulls not tapped (Argo, Troy, Hunter, Crescent, ...) as before: none",
-  "legendary": {"Caelum": 1},
-  "_epic_note": "estimated, and before Gloon (spare), Inpesca, Leshy and Byagoona were enhanced (Nov 22): destroyed hulls added, Kthaw'keth (spare) 2 own + 3 universal CL (assumed 14 Posvist + 7 Vida), Koliada 1 own + 2 universal DD (14 Chthonians); send the real counts. Dec 20 (same recording): Krang 4, Kaunuzoth none; the others not shown",
-  "epic": {"Ctoggha": 10, "Leshy": 1, "Chthonians": 2, "Dogoda": 10, "Vida": 2, "Lam": 13, "Dygra": 5, "Krang": 4}
+  "_legendary_note": "Dec 20 (photos/spares-2026-12-20-1020, each spare hull's enhancement screen, 'Requires' need/held): Musca Borealis 3, Demeter 1, Honor 1, Tigris 1, Nebula 2, Ophion 3, Caelum 1, Puck 2; none of Grim Eclipse, Lura, Sceptrum, Fury Zelos, Pyxis; Undead Zeus and Mechanical showed the universal Cruiser Battle Computer (1) instead of their own. Hulls not tapped (Argo, Troy, Hunter, Crescent, ...) as before: none. Dec 20 evening, after the renewal and the second scrap (the user): Nebula 4 held (4 more went to Nebula Lv30 #2, none to the new Nebula Lv30 #1); Caelum 1 + 4 destroyed Caelum Lv1 = 5 and 1 from Pyxis Lv1, for a universal DD (7 Caelum/Ophion/Pyxis) for Fury Zelos; the Mechanical Lv1 and Tigris Lv1 computers went into Mechanical Lv76 and Tigris Lv30",
+  "legendary": {"Caelum": 5, "Pyxis": 1},
+  "_epic_note": "estimated, and before Gloon (spare), Inpesca, Leshy and Byagoona were enhanced (Nov 22): destroyed hulls added, Kthaw'keth (spare) 2 own + 3 universal CL (assumed 14 Posvist + 7 Vida), Koliada 1 own + 2 universal DD (14 Chthonians); send the real counts. Dec 20 (same recording): Krang 4, Kaunuzoth none; the others not shown. Dec 20 evening: +1 per Lv1 epic hull destroyed (27 hulls)",
+  "epic": {
+   "Ctoggha": 13,
+   "Leshy": 2,
+   "Chthonians": 5,
+   "Dogoda": 13,
+   "Vida": 4,
+   "Lam": 16,
+   "Dygra": 7,
+   "Krang": 5,
+   "Gloon": 1,
+   "Kthaw'keth": 1,
+   "Posvist": 3,
+   "Inpesca": 1,
+   "Koliada": 2,
+   "Byagoona": 1
+  }
  },
  "universal": {"legendary": {}, "epic": {"BB": 1}},
  "conversion": {

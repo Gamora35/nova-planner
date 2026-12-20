@@ -4989,6 +4989,16 @@
   "overload": {"dmg_taken": 0.13},
   "_note": "shield +22%; overload: damage taken +13% (photos/spares-2026-12-03-1213/10fps, Dec 3)"
  },
+ "Republic Reserve Wafer Shield I [resistances -17%]": {
+  "section": "Wafer",
+  "size": "W",
+  "rarity": "wafer",
+  "energy": 0,
+  "fixed": {"evd": 350},
+  "effects": {"shd_pct": 0.14},
+  "overload": {"res_pct": -0.17},
+  "_note": "shield +14%; overload: all resistances -17% (Nebula Lv75's, photos/capture-2026-12-20-2223 frame 0661, Dec 20)"
+ },
  "Republic Focused Shield Break I [shield -25%]": {
   "section": "Wafer",
   "size": "W",

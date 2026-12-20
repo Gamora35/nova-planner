@@ -82,8 +82,8 @@
    "Ophion (enhanced)": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
    "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 67},
-   "Mechanical Lv76": {"fleet": 1, "position": "Rear 2", "level": 56},
-   "Pyxis Lv80": {"fleet": 1, "position": "Rear 3", "level": 75},
+   "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 56},
+   "Pyxis": {"fleet": 1, "position": "Rear 3", "level": 75},
    "Undead Zeus Lv80": {"fleet": 1, "position": "Flagship", "level": 75},
    "Yz": {"fleet": 2, "position": "Front 1", "level": 65},
    "Sceptrum Lv37": {"fleet": 2, "position": "Front 2", "level": 36},
@@ -97,7 +97,7 @@
    "Caelum Lv45": {"fleet": 3, "position": "Front 1", "level": 45},
    "Tigris Lv44": {"fleet": 3, "position": "Front 2", "level": 30},
    "Agony Hecate": {"fleet": 3, "position": "Front 3", "level": 32},
-   "Inpesca Lv31": {"fleet": 3, "position": "Main 1", "level": 31},
+   "Inpesca": {"fleet": 3, "position": "Main 1", "level": 31},
    "Nebula Lv31": {"fleet": 3, "position": "Main 2", "level": 30},
    "Athena": {"fleet": 3, "position": "Main 3", "level": 31},
    "Dogoda Lv32": {"fleet": 3, "position": "Main 4", "level": 30},
@@ -105,20 +105,20 @@
    "Dzta'madr": {"fleet": 3, "position": "Flagship", "level": 30},
    "Shadow Nox": {"fleet": 4, "position": "Front 1", "level": 33},
    "Ophion Lv42": {"fleet": 4, "position": "Front 2", "level": 35},
-   "Dygra Lv30": {"fleet": 4, "position": "Front 3", "level": 30},
+   "Dygra": {"fleet": 4, "position": "Front 3", "level": 30},
    "Sceptrum Lv34": {"fleet": 4, "position": "Front 4", "level": 30},
    "Apollo-Indus": {"fleet": 4, "position": "Main 1", "level": 49},
    "Lam Lv30 #1": {"fleet": 4, "position": "Main 2", "level": 30},
-   "Posvist Lv30": {"fleet": 4, "position": "Rear 1", "level": 30},
-   "Chthonians Lv32": {"fleet": 4, "position": "Rear 2", "level": 30},
+   "Posvist": {"fleet": 4, "position": "Rear 1", "level": 30},
+   "Chthonians": {"fleet": 4, "position": "Rear 2", "level": 30},
    "Puck Lv35": {"fleet": 4, "position": "Flagship", "level": 35},
    "Kthaw'keth Lv33": {"fleet": 5, "position": "Front 1", "level": 30},
    "Lam Lv30 #2": {"fleet": 5, "position": "Front 2", "level": 30},
    "Kaunuzoth": {"fleet": 5, "position": "Front 3", "level": 30},
    "Dogoda Lv31": {"fleet": 5, "position": "Main 1", "level": 31},
-   "Byagoona Lv31": {"fleet": 5, "position": "Main 2", "level": 30},
+   "Byagoona": {"fleet": 5, "position": "Main 2", "level": 30},
    "Vida Lv30 #1": {"fleet": 5, "position": "Main 3", "level": 30},
-   "Ctoggha Lv31": {"fleet": 5, "position": "Rear 1", "level": 31},
+   "Ctoggha": {"fleet": 5, "position": "Rear 1", "level": 31},
    "Gloon Lv30": {"fleet": 5, "position": "Rear 2", "level": 30},
    "Vida Lv30 #2": {"fleet": 5, "position": "Flagship", "level": 30}
   },
@@ -207,7 +207,7 @@
     "Vela AMS 11",
     "White Birch ALS 15"
    ],
-   "Mechanical Lv76": [
+   "Mechanical": [
     "Coma AE 11",
     "Capricornus GRG 10",
     "Gemini GRG 10",
@@ -220,7 +220,7 @@
     "Pan AMS 13",
     "Thebe ALS 10"
    ],
-   "Pyxis Lv80": [
+   "Pyxis": [
     "Coma AE 20",
     "Capricornus GRG 14 ×3",
     "Capricornus GRG 13",
@@ -404,7 +404,7 @@
     "Pisces AKS 10",
     "Ragnalla Reactor"
    ],
-   "Inpesca Lv31": [
+   "Inpesca": [
     "Coma AE 10",
     "Augsburg CG 10",
     "Cancer GC 10 ×2",
@@ -513,7 +513,7 @@
     "Lupus FC 5",
     "Pavo SG 10 ×4"
    ],
-   "Dygra Lv30": [
+   "Dygra": [
     "Janus PE 3",
     "Enceladus CG 9",
     "Ingolstadt CG 8",
@@ -565,7 +565,7 @@
     "Libra FC 3",
     "Uroda SG 10"
    ],
-   "Posvist Lv30": [
+   "Posvist": [
     "Coma AE 10",
     "Antaeus AM 11 ×2",
     "Columba AM 10",
@@ -577,7 +577,7 @@
     "Libra FC 10",
     "Pavo SG 11"
    ],
-   "Chthonians Lv32": [
+   "Chthonians": [
     "Coma AE 1",
     "Apus PM 5",
     "Augsburg CG 8",
@@ -651,7 +651,7 @@
     "Ragnalla Reactor",
     "Uroda SG 3"
    ],
-   "Byagoona Lv31": [
+   "Byagoona": [
     "Grus AE 1",
     "Devana PM 12",
     "Devana PM 1",
@@ -679,7 +679,7 @@
     "Mokosh SG 1",
     "Thylacoleo Reactor"
    ],
-   "Ctoggha Lv31": [
+   "Ctoggha": [
     "Grus AE 4",
     "Columba AM 5",
     "Dione CG 8",
@@ -754,8 +754,8 @@
     "Promote Efficient Firepower",
     "Enhance Tripled Firepower skill"
    ],
-   "Mechanical Lv76": [],
-   "Pyxis Lv80": ["Airtight Structure", "Efficient Firepower", "Shield Refill", "Enhance Advanced Ship Hull skill"],
+   "Mechanical": [],
+   "Pyxis": ["Airtight Structure", "Efficient Firepower", "Shield Refill", "Enhance Advanced Ship Hull skill"],
    "Undead Zeus Lv80": ["Airtight Structure", "Radar Precision"],
    "Yz": [],
    "Sceptrum Lv37": ["Airtight Structure", "Kinetic Directionality"],
@@ -790,7 +790,7 @@
    ],
    "Tigris Lv44": ["Airtight Structure", "Missile Directionality", "Shield Refill", "Appendant Armor"],
    "Agony Hecate": [],
-   "Inpesca Lv31": ["Appendant Armor", "Promote Appendant Armor", "Efficient Firepower", "Promote Efficient Firepower"],
+   "Inpesca": ["Appendant Armor", "Promote Appendant Armor", "Efficient Firepower", "Promote Efficient Firepower"],
    "Nebula Lv31": [
     "Airtight Structure",
     "Beam Directionality",
@@ -819,7 +819,7 @@
    "Dzta'madr": [],
    "Shadow Nox": [],
    "Ophion Lv42": ["Shield Refill", "Efficient Firepower", "Airtight Structure", "Radar Disruptor"],
-   "Dygra Lv30": [
+   "Dygra": [
     "Standard Interference",
     "Efficient Firepower",
     "Shield Refill",
@@ -837,7 +837,7 @@
     "Promote Beam Directionality",
     "Enhance Enhanced Firepower skill"
    ],
-   "Posvist Lv30": [
+   "Posvist": [
     "Radar Precision",
     "Missile Directionality",
     "Promote Missile Directionality",
@@ -845,7 +845,7 @@
     "Promote Appendant Armor",
     "Enhance Enhanced Firepower skill"
    ],
-   "Chthonians Lv32": [
+   "Chthonians": [
     "Airtight Structure",
     "Shield Refill",
     "Promote Shield Refill",
@@ -872,7 +872,7 @@
     "Promote Radar Disruptor",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Byagoona Lv31": ["Shield Refill", "Promote Shield Refill"],
+   "Byagoona": ["Shield Refill", "Promote Shield Refill"],
    "Vida Lv30 #1": [
     "Airtight Structure",
     "Promote Airtight Structure",
@@ -881,7 +881,7 @@
     "Radar Disruptor",
     "Enhance Advanced Ship Hull skill"
    ],
-   "Ctoggha Lv31": [
+   "Ctoggha": [
     "Airtight Structure",
     "Efficient Firepower",
     "Promote Efficient Firepower",

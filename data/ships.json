@@ -90,7 +90,13 @@
    "enhancements": {
     "Airtight Structure": {"enabled": true, "hp_pct": 0.85},
     "Beam Directionality": {"enabled": true, "attack.beam": 0.85},
-    "Enhance Calculated Interception skill": {"enabled": false, "skill": "Calculated Interception", "evd": 2000.0, "_note": "Evasion +900 → +2,000 in combat"},
+    "Enhance Calculated Interception skill": {
+     "enabled": true,
+     "skill": "Calculated Interception",
+     "evd": 2000.0,
+     "_note": "Evasion +900 → +2,000 in combat",
+     "since": "2026-12-20"
+    },
     "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-11-24"},
     "Standard Interference": {"enabled": true, "evd": 1300.0, "since": "2026-12-01"},
     "Enhance Tangible Layer skill": {"enabled": false, "skill": "Tangible Layer", "armor_pct": 1.0, "_note": "Armor +46% → +100% in combat"}
@@ -245,7 +251,7 @@
    "check": ""
   },
   {
-   "name": "Pyxis Lv80",
+   "name": "Pyxis",
    "hull": "Pyxis",
    "class": "DD",
    "rarity": "legendary",
@@ -342,7 +348,7 @@
    "class": "DD",
    "rarity": "legendary",
    "industrial": true,
-   "level": 67,
+   "level": 73,
    "fleet": 3,
    "position": "Main 3",
    "leadership": 62,
@@ -353,10 +359,11 @@
     "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 1.2, "_note": "Damage +45% → +120% in combat"},
     "Efficient Firepower": {"enabled": true, "attack": 1.0, "_note": "Attack +100%; Hulls tab, active (you, Nov 1)"},
     "Enhance Damage Link skill": {
-     "enabled": false,
+     "enabled": true,
      "skill": "Damage Link",
      "damage": 1.0,
-     "_note": "Damage +30% → +100% with 2+ destroyers in the fleet"
+     "_note": "Damage +30% → +100% with 2+ destroyers in the fleet",
+     "since": "2026-12-20"
     },
     "Shield Refill": {"enabled": true, "shd_pct": 2.5, "since": "2026-11-23"},
     "Unlock Specialized Defense skill": {
@@ -790,7 +797,7 @@
    "check": ""
   },
   {
-   "name": "Chthonians Lv32",
+   "name": "Chthonians",
    "hull": "Chthonians",
    "class": "DD",
    "rarity": "epic",
@@ -815,7 +822,7 @@
    "check": ""
   },
   {
-   "name": "Posvist Lv30",
+   "name": "Posvist",
    "hull": "Posvist",
    "class": "CL",
    "rarity": "epic",
@@ -1002,7 +1009,7 @@
    "check": ""
   },
   {
-   "name": "Mechanical Lv76",
+   "name": "Mechanical",
    "hull": "Mechanical",
    "class": "CL",
    "rarity": "legendary",
@@ -1016,7 +1023,7 @@
    "hull_wr_shown": {"level": 32, "wr": 141},
    "enhancements": {
     "Airtight Structure": {"enabled": true, "hp_pct": 0.85, "since": "2026-11-22"},
-    "Appendant Armor": {"enabled": false, "armor_pct": 1.0, "since": "2026-12-01"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-12-20"},
     "Enhance Calculated Interception skill": {"enabled": false, "skill": "Calculated Interception", "evd": 1900.0, "_note": "Evasion +845 → +1,900 in combat"},
     "Shield Refill": {"enabled": false, "shd_pct": 2.2},
     "Standard Interference": {"enabled": false, "evd": 1300.0},
@@ -1032,7 +1039,7 @@
    "check": ""
   },
   {
-   "name": "Dygra Lv30",
+   "name": "Dygra",
    "hull": "Dygra",
    "class": "BB",
    "rarity": "epic",
@@ -1114,7 +1121,7 @@
      "_note": "Accuracy +800 → +1,600 in combat",
      "since": "2026-12-20"
     },
-    "Shield Refill": {"enabled": false, "shd_pct": 1.5},
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5, "since": "2026-12-20"},
     "Radar Precision": {"enabled": true, "acu": 1200.0, "since": "2026-12-20"},
     "Enhance Advanced Ship Hull skill": {
      "enabled": false,
@@ -1129,7 +1136,7 @@
    "check": "hull resistance taken from its readout (274 shown needs about 97 at level 30); the Hulls tab shows 98, which fits the Airtight one"
   },
   {
-   "name": "Ctoggha Lv31",
+   "name": "Ctoggha",
    "hull": "Ctoggha",
    "class": "FF",
    "rarity": "epic",
@@ -1187,7 +1194,7 @@
    "check": ""
   },
   {
-   "name": "Leshy Lv30",
+   "name": "Leshy",
    "hull": "Leshy",
    "class": "FF",
    "rarity": "epic",
@@ -1231,7 +1238,7 @@
    "hull_lv1": {"hp": 27161.9, "shd": 25201.7, "armor": 235.13, "wr": 0.0111},
    "enhancements": {
     "Shield Refill": {"enabled": true, "shd_pct": 1.5, "since": "2026-12-20"},
-    "Efficient Firepower": {"enabled": false, "attack": 0.8},
+    "Efficient Firepower": {"enabled": true, "attack": 0.8, "since": "2026-12-20"},
     "Enhance Tangible Layer skill": {"enabled": false, "skill": "Tangible Layer", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
     "Adjustable Fibre": {"enabled": false, "res_pct": 1.0},
     "Airtight Structure": {"enabled": false, "hp_pct": 0.85},
@@ -1243,7 +1250,7 @@
    "check": ""
   },
   {
-   "name": "Byagoona Lv31",
+   "name": "Byagoona",
    "hull": "Byagoona",
    "class": "FF",
    "rarity": "epic",
@@ -1275,7 +1282,7 @@
    "base": {"evd": 5.0, "acu": 201.0}
   },
   {
-   "name": "Koliada Lv32",
+   "name": "Koliada",
    "hull": "Koliada",
    "class": "DD",
    "rarity": "epic",
@@ -1340,7 +1347,7 @@
    "check": ""
   },
   {
-   "name": "Inpesca Lv31",
+   "name": "Inpesca",
    "hull": "Inpesca",
    "class": "DD",
    "rarity": "epic",
@@ -1400,8 +1407,8 @@
      "since": "2026-12-20"
     },
     "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-12-20"},
-    "Shield Refill": {"enabled": false, "shd_pct": 1.5, "_note": "Shield +100%; the game shows +150% (you, Nov 1)"},
-    "Enhance Enhanced Firepower skill": {"enabled": false, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
+    "Shield Refill": {"enabled": true, "shd_pct": 1.5, "_note": "Shield +100%; the game shows +150% (you, Nov 1)"},
+    "Enhance Enhanced Firepower skill": {"enabled": true, "skill": "Enhanced Firepower", "damage": 0.55, "_note": "Damage +25% → +55% in combat"}
    },
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Tangible Layer": {"armor_pct": 0.28}},
    "flagship_skill": {"Photon Guidance": {"target": "fleet", "damage.beam": 0.08}},
@@ -1939,7 +1946,7 @@
    "hull_lv1": {"hp": 22750.8, "shd": 65309.9, "armor": 203.18, "wr": 0.0236},
    "enhancements": {
     "Airtight Structure": {"enabled": true, "hp_pct": 0.85, "since": "2026-12-20"},
-    "Missile Directionality": {"enabled": false, "attack.mis": 0.85},
+    "Missile Directionality": {"enabled": true, "attack.mis": 0.85, "since": "2026-12-20"},
     "Enhance Precise Protection skill": {"enabled": false, "skill": "Precise Protection", "armor_pct": 0.65, "_note": "Armor +28% → +65% in combat"},
     "Shield Refill": {"enabled": false, "shd_pct": 1.5},
     "Appendant Armor": {"enabled": false, "armor_pct": 1.0},
@@ -2003,7 +2010,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.05}},
    "base": {"evd": 5.0, "acu": 7.0},
-   "check": "spare hull from the black market (Nov 22), assembled, level 1, no enhancements; hull values, skills and base copied from Lam"
+   "check": "spare hull from the black market (Nov 22), assembled, level 1, no enhancements; hull values, skills and base copied from Lam",
+   "destroyed": true
   },
   {
    "name": "Vida Lv1 #2",
@@ -2036,7 +2044,8 @@
    },
    "flagship_skill": {"Rapid Response": {"target": "fleet", "evd": 350}},
    "base": {"evd": 5.0, "acu": 3.0},
-   "check": "spare hull from the black market (Nov 22), assembled, level 1, no enhancements; hull values, skills and base copied from Vida"
+   "check": "spare hull from the black market (Nov 22), assembled, level 1, no enhancements; hull values, skills and base copied from Vida",
+   "destroyed": true
   },
   {
    "name": "Lura Lv1",
@@ -2149,7 +2158,8 @@
    "skills": {"Quantum Fire Control": {"damage": 0.25}, "Precise Protection": {"armor_pct": 0.28}},
    "flagship_skill": {"Interconnected Matrix": {"target": "fleet", "damage.mis": 0.08}},
    "base": {"evd": 2.0, "acu": 115.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Tigris Lv44; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Tigris Lv44; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Undead Zeus Lv30 #2",
@@ -2264,7 +2274,8 @@
    },
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.08}},
    "base": {"evd": 0.0, "acu": -2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Mechanical; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Mechanical; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Musca Borealis Lv1",
@@ -2362,24 +2373,24 @@
    "slots": {"Engine": "1M", "Weapons": "2L 1M 2S", "Armor": "1L 2M", "Units": "1L 1M 1S"},
    "hull_lv1": {"hp": 18971.9, "shd": 17605.9, "armor": 164.13, "wr": 0.0099},
    "enhancements": {
-    "Airtight Structure": {"enabled": true, "hp_pct": 1.0, "since": "2026-12-20"},
-    "Beam Directionality": {"enabled": true, "attack.beam": 0.85, "since": "2026-12-20"},
+    "Airtight Structure": {"enabled": true, "hp_pct": 1.0, "since": "2026-12-21"},
+    "Beam Directionality": {"enabled": true, "attack.beam": 0.85, "since": "2026-12-21"},
     "Enhance Tangible Layer skill": {
-     "enabled": true,
+     "enabled": false,
      "skill": "Tangible Layer",
      "armor_pct": 0.65,
      "_note": "Armor +28% → +65% in combat",
      "since": "2026-12-20"
     },
-    "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-12-20"},
+    "Appendant Armor": {"enabled": true, "armor_pct": 1.0, "since": "2026-12-21"},
     "Shield Refill": {
      "enabled": true,
      "shd_pct": 1.5,
      "_note": "Shield +100%; the game shows +150% (you, Nov 1)",
-     "since": "2026-12-20"
+     "since": "2026-12-21"
     },
     "Enhance Enhanced Firepower skill": {
-     "enabled": true,
+     "enabled": false,
      "skill": "Enhanced Firepower",
      "damage": 0.55,
      "_note": "Damage +25% → +55% in combat",
@@ -2594,7 +2605,8 @@
    },
    "flagship_skill": {"Directed Attack": {"target": "fleet", "damage_vs.CL": 0.08, "damage_vs.BB": 0.08}},
    "base": {"evd": 480.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Pyxis; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Pyxis; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Caelum Lv1 #1",
@@ -2619,7 +2631,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 845.0}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.08}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Caelum Lv1 #2",
@@ -2644,7 +2657,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 845.0}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.08}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Caelum Lv1 #3",
@@ -2669,7 +2683,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 845.0}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.08}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Caelum Lv1 #4",
@@ -2694,7 +2709,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 845.0}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.08}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Caelum Lv45; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Demeter Lv1",
@@ -2888,7 +2904,8 @@
    "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.19}, "Guidance System": {"acu": 800}},
    "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.04}},
    "base": {"evd": 5.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dygra; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dygra; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Dygra Lv1 #2",
@@ -2918,7 +2935,8 @@
    "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.19}, "Guidance System": {"acu": 800}},
    "flagship_skill": {"Improved Structure": {"target": "fleet", "armor_pct": 0.04}},
    "base": {"evd": 5.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dygra; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dygra; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Lam Lv1 #1",
@@ -2943,7 +2961,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.05}},
    "base": {"evd": 5.0, "acu": 7.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Lam Lv30 #1; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Lam Lv30 #1; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Lam Lv1 #2",
@@ -2968,7 +2987,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.05}},
    "base": {"evd": 5.0, "acu": 7.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Lam Lv30 #1; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Lam Lv30 #1; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Gloon Lv1",
@@ -3001,7 +3021,8 @@
    },
    "flagship_skill": {"Directed Attack": {"target": "fleet", "damage_vs.DD": 0.06, "damage_vs.CL": 0.06}},
    "base": {"evd": 5.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Gloon Lv44; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Gloon Lv44; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Kthaw'keth Lv1",
@@ -3039,7 +3060,8 @@
    },
    "flagship_skill": {"Cruiser Dissection": {"target": "fleet", "damage_vs.CL": 0.06}},
    "base": {"evd": 0.0, "acu": 2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Kthaw'keth Lv71; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Kthaw'keth Lv71; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Vida Lv1 #1",
@@ -3072,7 +3094,8 @@
    },
    "flagship_skill": {"Rapid Response": {"target": "fleet", "evd": 350}},
    "base": {"evd": 5.0, "acu": 3.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Vida Lv30 #1; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Vida Lv30 #1; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Posvist Lv1 #1",
@@ -3102,7 +3125,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Visualized Trajectory": {"target": "fleet", "damage.mis": 0.06}},
    "base": {"evd": 5.0, "acu": 2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Posvist; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Posvist; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Posvist Lv1 #2",
@@ -3132,7 +3156,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Visualized Trajectory": {"target": "fleet", "damage.mis": 0.06}},
    "base": {"evd": 5.0, "acu": 2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Posvist; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Posvist; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Posvist Lv1 #3",
@@ -3162,7 +3187,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.25}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Visualized Trajectory": {"target": "fleet", "damage.mis": 0.06}},
    "base": {"evd": 5.0, "acu": 2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Posvist; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Posvist; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Inpesca Lv1",
@@ -3199,7 +3225,8 @@
    },
    "flagship_skill": {},
    "base": {"evd": 3.0, "acu": 408.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Inpesca; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Inpesca; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Koliada Lv1 #1",
@@ -3232,7 +3259,8 @@
    },
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.06}},
    "base": {"evd": 0.0, "acu": 2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Koliada; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Koliada; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Koliada Lv1 #2",
@@ -3265,7 +3293,8 @@
    },
    "flagship_skill": {"Destroyer Dissection": {"target": "fleet", "damage_vs.DD": 0.06}},
    "base": {"evd": 0.0, "acu": 2.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Koliada; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Koliada; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Dogoda Lv1 #1",
@@ -3298,7 +3327,8 @@
    },
    "flagship_skill": {"Frigate Dissection": {"target": "fleet", "damage_vs.FF": 0.06}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dogoda Lv31; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dogoda Lv31; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Dogoda Lv1 #2",
@@ -3331,7 +3361,8 @@
    },
    "flagship_skill": {"Frigate Dissection": {"target": "fleet", "damage_vs.FF": 0.06}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dogoda Lv31; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dogoda Lv31; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Dogoda Lv1 #3",
@@ -3364,7 +3395,8 @@
    },
    "flagship_skill": {"Frigate Dissection": {"target": "fleet", "damage_vs.FF": 0.06}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dogoda Lv31; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Dogoda Lv31; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Chthonians Lv1 #1",
@@ -3389,7 +3421,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Energy Counteraction": {"target": "fleet", "damage.beam": 0.06}},
    "base": {"evd": 5.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Chthonians; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Chthonians; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Chthonians Lv1 #2",
@@ -3414,7 +3447,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Energy Counteraction": {"target": "fleet", "damage.beam": 0.06}},
    "base": {"evd": 5.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Chthonians; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Chthonians; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Chthonians Lv1 #3",
@@ -3439,7 +3473,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}, "Calculated Interception": {"evd": 840}},
    "flagship_skill": {"Energy Counteraction": {"target": "fleet", "damage.beam": 0.06}},
    "base": {"evd": 5.0, "acu": 5.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Chthonians; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Chthonians; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Leshy Lv1",
@@ -3469,7 +3504,8 @@
    "skills": {"Synced Volley": {"volley": 0.0375, "_note": "extra strike with every gun every 24 s at 90%"}},
    "flagship_skill": {"Armed Nucleus": {"target": "fleet", "damage": 0.035}},
    "base": {"evd": 5.0, "acu": 112.5},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Leshy; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Leshy; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Byagoona Lv1",
@@ -3502,7 +3538,8 @@
    },
    "flagship_skill": {"Force Deflection": {"target": "fleet", "dmg_taken": -0.035}},
    "base": {"evd": 5.0, "acu": 201.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Byagoona; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Byagoona; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Ctoggha Lv1 #1",
@@ -3527,7 +3564,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.06}},
    "base": {"evd": 5.0, "acu": 7.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Ctoggha; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Ctoggha; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Ctoggha Lv1 #2",
@@ -3552,7 +3590,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.06}},
    "base": {"evd": 5.0, "acu": 7.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Ctoggha; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Ctoggha; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Ctoggha Lv1 #3",
@@ -3577,7 +3616,8 @@
    "skills": {"Enhanced Firepower": {"damage": 0.2}},
    "flagship_skill": {"Kinetic Supercharge": {"target": "fleet", "damage.kin": 0.06}},
    "base": {"evd": 5.0, "acu": 7.0},
-   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Ctoggha; no enhancements"
+   "check": "spare hull at level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and base copied from Ctoggha; no enhancements",
+   "destroyed": true
   },
   {
    "name": "Grim Eclipse",
@@ -3715,7 +3755,7 @@
    "check": "new hull, level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, ACU, skills and 5 of its 6 battle-system nodes read from its screens (the one with a crosshair icon not opened); slots from the Nov 8 reference configuration's items; leadership 110 (the user, Dec 20; 127 had been estimated): check the slots on its ship screen"
   },
   {
-   "name": "Krang Lv1 #1",
+   "name": "Krang",
    "hull": "Krang",
    "class": "DN",
    "rarity": "epic",
@@ -3792,7 +3832,8 @@
    "skills": {"Advanced Ship Hull": {"dmg_taken_hp": -0.19}, "Guidance System": {"acu": 800.0}},
    "flagship_skill": {"Engine Preload": {"_note": "fleet FTL +8%: travel speed, no effect in a fight"}},
    "base": {"evd": 5.0, "acu": 0.0},
-   "check": "new hull, level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and battle-system nodes read from its screens (no ACU or EVD there); leadership not seen, so null keeps it out of the fleets until it is known; slots not seen: Kaunuzoth's (epic dreadnought) as a stand-in"
+   "check": "new hull, level 1, not assembled (Dec 20 recording, photos/spares-2026-12-20-1020): hull values, skills and battle-system nodes read from its screens (no ACU or EVD there); leadership not seen, so null keeps it out of the fleets until it is known; slots not seen: Kaunuzoth's (epic dreadnought) as a stand-in",
+   "destroyed": true
   }
  ]
 }
