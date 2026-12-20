@@ -13,7 +13,8 @@
    "to": 6,
    "cost": {"memory": 140, "nerve": 140, "coins": 22400},
    "gain": 0.035143814,
-   "memory_left": 593
+   "memory_left": 593,
+   "applied": "2026-12-21 00:13"
   },
   {
    "n": 2,
@@ -25,7 +26,8 @@
    "to": 10,
    "cost": {"memory": 260, "nerve": 260, "coins": 99500},
    "gain": 0.008267793,
-   "memory_left": 333
+   "memory_left": 333,
+   "applied": "2026-12-21 00:13"
   },
   {
    "n": 3,
@@ -37,7 +39,8 @@
    "to": 9,
    "cost": {"memory": 230, "nerve": 230, "coins": 68600},
    "gain": 0.006646238,
-   "memory_left": 103
+   "memory_left": 103,
+   "applied": "2026-12-21 00:13"
   },
   {
    "n": 4,

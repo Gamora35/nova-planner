@@ -7,18 +7,18 @@
    "fleet_bonus": {"armor_pct": 0.14},
    "skills": {
     "Steady Output": {
-     "level": 8,
+     "level": 9,
      "per_level": {"damage": 0.01},
      "_note": "fleet damage +1% per level (skill screen, Nov 7: 4.0% at 4, 5.0% at 5)"
     },
     "Safeguard: Cruiser": {
-     "level": 5,
+     "level": 6,
      "condition": "has:CL",
      "per_level": {"armor_pct": 0.015},
      "_note": "fleet armor +1.5% per level while the fleet has a cruiser (skill screen, Nov 7: 7.5% at 5, 9.0% at 6)"
     },
     "Beam Volley": {
-     "level": 9,
+     "level": 10,
      "per_level": {"damage": 0.006, "attack.beam": 0.006},
      "times_with": {"ships>=9": 1.5},
      "_note": "damage and beam attack +0.6% per level, x1.5 with 9 ships (skill screen, Nov 7: 3.0% at 5, 3.6% at 6)"
@@ -37,7 +37,7 @@
     "Flagship": {"attack": 0.04}
    },
    "row_levels": {"Rear": 13, "Flagship": 20, "Main": 15, "Front": 13},
-   "memory": 89
+   "memory": 103
   },
   "2": {
    "admiral": "Elena",
