@@ -1663,7 +1663,13 @@
    "slots": {"Engine": "1L", "Weapons": "1L 3M 3S", "Armor": "1L 2M 2S", "Units": "1L 1M 2S"},
    "hull_lv1": {"hp": 18372.0, "shd": 102800.0, "armor": 76.0, "wr": 0.0},
    "enhancements": {
-    "Radar Disruptor": {"enabled": false, "evd": 600.0, "acu": 1600.0, "_note": "needs 1 Shadow Nox Battle Computer"},
+    "Radar Disruptor": {
+     "enabled": true,
+     "evd": 600.0,
+     "acu": 1600.0,
+     "_note": "needs 1 Shadow Nox Battle Computer",
+     "since": "2026-12-24"
+    },
     "Shield Refill": {"enabled": false, "shd_pct": 2.0},
     "Enhance Pivot Forcefield skill": {
      "enabled": false,

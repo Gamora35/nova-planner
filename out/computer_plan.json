@@ -12,7 +12,8 @@
    "gain": 3.8e-08,
    "held": {},
    "universal": {"CL": -1},
-   "destroy": []
+   "destroy": [],
+   "applied": "2026-12-24 00:27"
   }
  ]
 }
