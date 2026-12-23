@@ -611,8 +611,10 @@ class Search:
                             cands.append(('hshift', b, f, p, q))
         return cands
 
-    def _hull_apply(self, state, c):
-        """Apply a hull move; returns an undo record, or None if not allowed."""
+    def _hull_apply(self, state, c, wafers=True):
+        """Apply a hull move; returns an undo record, or None if not allowed. wafers False: a hull brought in from the
+        bench gets no wafer from the fill (upgrades --optimize: a wafer is chosen by fights, one per spare wafer; its
+        moves fill the slot after)."""
         d = self.data
         cap = lambda f: d.admirals[f]['leadership_cap']
         if c[0] == 'hswap':
@@ -660,7 +662,7 @@ class Search:
                         if v: state.place[n] = v
                     return None
             state.place[b] = (f, p)
-            filled = self._fill_from_spares(state, b) if not state.on[b] else []
+            filled = self._fill_from_spares(state, b, wafers) if not state.on[b] else []
             return ('place', old, filled, {f})
         return None
 
@@ -674,14 +676,14 @@ class Search:
             else:
                 state.place[n] = v
 
-    def _fill_from_spares(self, state, ship):
+    def _fill_from_spares(self, state, ship, wafers=True):
         """Greedy: for each free slot the spare that scores best by its stats (non-rares first; each stat as a share of
         the best item of that slot type, as refits rank them), so bringing a hull in takes one fight, not one per spare
         and slot. Wafers last and by the fight: their worth hangs on the guns, and there are few of them."""
         moved = []
         f = state.place[ship][0]
         score = self._item_scores(state)
-        slots = [tuple(k) for k in sorted(state.free_slots(ship), key=lambda k: k[0] == 'Wafer')]
+        slots = [tuple(k) for k in sorted(state.free_slots(ship), key=lambda k: k[0] == 'Wafer') if wafers or k[0] != 'Wafer']
         for i, key in enumerate(slots):
             best = None
             seen = set()

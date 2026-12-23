@@ -1298,6 +1298,18 @@ def cmd_optimize(args):
             return
 
 
+def parse_fleets(text, d):
+    """'2-5' or '2,3,5' -> [2, 3, 4, 5] (fleets data/admirals.json has)."""
+    out = set()
+    for part in text.split(','):
+        a, _, b = part.strip().partition('-')
+        out |= set(range(int(a), int(b or a) + 1))
+    bad = sorted(out - set(d.admirals))
+    if bad:
+        sys.exit('No fleet %s in data/admirals.json.' % ', '.join(map(str, bad)))
+    return sorted(out)
+
+
 def cmd_upgrades(args):
     d = load(args)
     st = State(d)
@@ -1347,8 +1359,19 @@ def cmd_upgrades(args):
     else:
         print('Planning upgrades...')
     steps = args.steps or (100000 if budget else 200)   # with a budget: until it runs out
+    fleets = parse_fleets(args.fleets, d) if args.fleets else None
+    if args.optimize:
+        print('With optimize\'s item moves (each with the levels it may buy)%s%s: this takes hours.' % (
+            '' if args.no_hull_moves else ' and hull moves (bench hulls also levelled)',
+            ' for Fleets %s' % ', '.join(map(str, fleets)) if fleets else ''))
+    workers = args.workers if args.workers is not None else max(1, (os.cpu_count() or 2) - 1)
+    lazy = args.lazy if args.lazy is not None else (18 if args.optimize else 0)
+    if workers > 1:
+        print('Valuing on %d processes%s.' % (workers, ', lazily (the %d best out-of-date candidates again after each pick, '
+              'all every %d picks)' % (lazy, args.full_every) if lazy else ''))
     picks = upgrades.plan(d, ev, st, budget or None, steps, which, log=print, ranks=ranks,
-                          spent=[L['cost'] for L in before], base=base)
+                          spent=[L['cost'] for L in before], base=base, fleets=fleets, optimize=args.optimize,
+                          workers=workers, lazy=lazy, full_every=args.full_every, hulls=not args.no_hull_moves)
     os.makedirs(args.out, exist_ok=True)
     write_text(md, report.upgrades_markdown(d, picks, budget, upgrades.hull_weights(d, ranks) if ranks else None,
                                             before, shown, args.redo_from))
@@ -1356,7 +1379,9 @@ def cmd_upgrades(args):
                    'cost': {r: v for r, v in p['cost'].items() if v}, 'fleet': p['fleet'], 'gain': round(p['gain'], 9)},
                   **({'into': p['into']} if p['kind'] == 'convert' else
                      dict({'out': p['out'], 'out_level': p['out_level']}, **({'src': p['src']} if p.get('src') else {}))
-                     if p['kind'] == 'fit' else {}), **({'package': p['package']} if p.get('package') else {}))
+                     if p['kind'] in ('fit', 'move') else
+                     {k: p[k] for k in ('move', 'places', 'was', 'filled', 'benched', 'others')} if p['kind'] == 'ship' else {}),
+                  **({'package': p['package']} if p.get('package') else {}))
              for k, p in enumerate(upgrades.merge(picks), len(before) + 1)]
     lines = before + lines
     write_json(os.path.join(args.out, 'upgrades.json'),
@@ -1379,7 +1404,12 @@ def cmd_apply_upgrades(args):
                '%s %s %s from %s for %s' % (L['ship'], L['item'], L['from'] if L['from'] == L['to'] else
                                             '%d → %d' % (L['from'], L['to']), L.get('src') or 'spare',
                                             item_label(L['out'], L['out_level'])) \
-               if L['kind'] == 'fit' else '%s hull %d → %d' % (L['ship'], L['from'], L['to'])
+               if L['kind'] == 'fit' else \
+               '%s %s from %s, for %s (move)' % (L['ship'], item_label(L['item'], L['from']) if L['from'] == L['to'] else
+                                                '%s → %d' % (item_label(L['item'], L['from']), L['to']),
+                                                L.get('src') or 'spare', upgrades.move_out(L)) \
+               if L['kind'] == 'move' else upgrades.ship_text(L) + ' (hull move)' if L['kind'] == 'ship' else \
+               '%s hull %d → %d' % (L['ship'], L['from'], L['to'])
         return '%3d. %-52s %s' % (L['n'], what, ('applied ' + L['applied']) if L.get('applied') else '')
     if not args.lines:
         print('The list from %s%s:' % (doc.get('made', '?'), ' (made from out/plan.json)' if doc.get('from_plan') else ''))
@@ -1404,6 +1434,10 @@ def cmd_apply_upgrades(args):
             ok, msg = ed.convert(L['ship'], L['item'], L['from'], L['into'], L['to'])
         elif L['kind'] == 'fit':
             ok, msg = ed.fit(L['ship'], L['item'], L['from'], L['to'], L['out'], L['out_level'])
+        elif L['kind'] == 'move':
+            ok, msg = ed.move_line(L['ship'], L['item'], L['from'], L['to'], L.get('out'), L.get('out_level'), L.get('src'))
+        elif L['kind'] == 'ship':
+            ok, msg = ed.ship_line(L)
         else:
             ok, msg = ed.hull(L['ship'], L['from'], L['to'])
         print('%3d. %s%s' % (k, msg, '' if ok else '  -> not applied'))
@@ -1769,6 +1803,18 @@ def main():
     p.add_argument('--no-ranks', action='store_true', help='ignore out/ship_ranks.json: hull level-ups by fleet gain alone')
     p.add_argument('--redo-from', type=int, metavar='N', help='keep lines before N of out/upgrades.json (as done, their '
                    'costs paid) and plan the rest again with its budget, e.g. after a rule changed')
+    p.add_argument('--optimize', action='store_true', help='also optimize\'s item moves (every slot against every item '
+                   'free to take: spares, lower fleets, the same fleet), each with the levels it may buy, judged with the '
+                   'level-ups by gain per price; takes hours')
+    p.add_argument('--no-hull-moves', action='store_true', help='with --optimize: no hull moves (by default hulls '
+                   'trade places, go to empty positions and come in from the bench, as in optimize)')
+    p.add_argument('--fleets', help='only these fleets get upgrades and moves, e.g. 2-5 (the others stay as they are)')
+    p.add_argument('--workers', type=int, help='processes that value the candidates (default: all cores but one; 1: '
+                   'one by one)')
+    p.add_argument('--lazy', type=int, metavar='N', help='after a pick, value again only the N best out-of-date '
+                   'candidates of that fleet and any new ones (default 18 with --optimize, else 0: all, the exact list)')
+    p.add_argument('--full-every', type=int, default=10, metavar='K', help='with --lazy: value all candidates again '
+                   'every K picks (default 10)')
     for nm in ('admirals-upgrade', 'admirals_upgrade'):
         p = sub.add_parser(nm, help='best skill and formation upgrades per admiral: admirals-upgrade Jane=500 Elena=200' if nm == 'admirals-upgrade' else None)
         p.add_argument('budget', nargs='*', metavar='ADMIRAL=PACKS', help='Memory Expansion Packs per admiral (default: memory in admirals.json)')

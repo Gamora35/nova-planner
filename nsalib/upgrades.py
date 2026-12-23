@@ -37,7 +37,8 @@ false turns them off.
 A fit that only moves items about (just_moves: it buys no levels, both items have the same score, and it is a trade or
 its item came off another ship earlier in the run) needs its fleet's settings.json min_gain, as a move between ships
 does in optimize; a fit that buys levels, brings a higher score or puts in a strictly better spare needs none, since it
-pays off through the levels after it. With fleet1_keeps_defence and the replays, a fit on a Fleet 1 ship must leave
+pays off through the levels after it. But levels bought back count as none (relevels): a stand-in of the same score
+that starts below the level of the item it sends to the spares needs the min_gain too (Dec 24). With fleet1_keeps_defence and the replays, a fit on a Fleet 1 ship must leave
 it at least as tough against the opponents' fire as at the start (Dec 13).
 
 Packages (settings.json upgrades.packages, on unless false): one ship's level-ups bought together. A tank's worth
@@ -262,11 +263,180 @@ def fits(data, state, prio, moved=()):
     return out, reserved
 
 
-def candidates(data, state, convert=False, prio=None, pkgs=False, moved=()):
+def fluid_cap(data, t, a):
+    """The highest level item type t reaches from level a with Fluid alone (the level after it costs Hyperfluid: 10 for
+    the tables in costs.json now)."""
+    top = min(data.settings['rules']['max_item_level'], t.max_level or data.settings['rules']['max_item_level'])
+    L = a
+    while L < top:
+        c = data.item_cost(t, L)
+        if not c or c[1] > 0:
+            break
+        L += 1
+    return L
+
+
+def moves(data, state, fleets):
+    """--optimize: the item moves optimize's pool fill tries, each with the levels it may buy. For every slot of every
+    fielded ship of `fleets` (its item, or an empty slot), every item kind free to take: the spares' highest copy, and
+    above it the highest copy on a ship of a lower fleet of `fleets` and on another ship of the same fleet (the
+    fleets above pick first and keep theirs). A spare of the fitted item's own kind is left to fits() (which also holds
+    back the levels of an item a spare will replace). Each comes as it is, levelled as far as Fluid alone takes it, to
+    the level of the item it replaces, and to the top; the budget decides which are affordable. From a ship it is a
+    swap: the item it replaces goes onto that ship (both ships' guns and energy must fit; the rules of optimize are
+    checked when it is valued). ('move', ship, u or None, a, T, cost, (v, its type, u's level, where v is))."""
+    top = data.settings['rules']['max_item_level']
+    spare_best, ship_best = {}, {}
+    for loc, uids in state.on.items():
+        if loc != 'spare' and (loc not in state.place or state.place[loc][0] not in fleets):
+            continue                       # a frozen fleet's items stay; a benched hull holds nothing
+        for v in uids:
+            it = state.item(v)
+            lv = state.ilvl[v]
+            if loc == 'spare':
+                b = spare_best.setdefault(it.key, {})
+                if it.type.name not in b or (lv or 0) > (b[it.type.name][0] or 0):
+                    b[it.type.name] = (lv, v)
+            else:
+                ship_best.setdefault(it.key, {}).setdefault(it.type.name, []).append((lv or 0, v, loc, state.place[loc][0]))
+    for kinds in ship_best.values():
+        for lst in kinds.values():
+            lst.sort(key=lambda t: -t[0])
+    out = []
+    for ship, (f, _) in state.place.items():
+        if f not in fleets or not data.ships[ship].ready:
+            continue
+        slots = [(u, state.item(u).key, state.item(u).type, state.ilvl[u]) for u in state.on[ship]]
+        slots += [(None, tuple(k), None, None) for k in set(map(tuple, state.free_slots(ship)))]
+        seen = set()
+        for u, key, y, L in slots:
+            sig = (y.name if y else None, L, key)
+            if sig in seen:
+                continue                   # the same item twice on a ship: once is enough
+            seen.add(sig)
+            offers = [(v, 'spare') for _, v in spare_best.get(key, {}).values()]
+            for name, lst in ship_best.get(key, {}).items():
+                best_spare = spare_best.get(key, {}).get(name)
+                sp = (best_spare[0] or 0) if best_spare else -1     # a ship's copy only if higher than the spares'
+                for pick in ([t for t in lst if t[3] > f and t[2] != ship][:1] + [t for t in lst if t[3] == f and t[2] != ship][:1]):
+                    if pick[0] > sp:
+                        offers.append((pick[1], pick[2]))
+            for v, src in offers:
+                xt, a = state.item(v).type, state.ilvl[v]
+                if y is not None and xt.name == y.name and (a or 0) <= (L or 0):
+                    continue                   # the same item, no higher: levelling the fitted one costs less
+                if src == 'spare' and y is not None and xt.growth and y.growth and kind(xt) == kind(y):
+                    continue                   # a spare of the fitted item's kind: fits()
+                if not data.gun_ok(ship, xt) or state.energy(ship) - (y.energy if y else 0) + xt.energy < 0:
+                    continue
+                if src != 'spare' and y is not None and (not data.gun_ok(src, y) or
+                                                          state.energy(src) - xt.energy + y.energy < 0):
+                    continue
+                if a is None or not xt.growth:
+                    out.append(('move', ship, u, a, a, {}, (v, xt, L, src)))
+                    continue
+                tp = min(top, xt.max_level or top)
+                for T in sorted({a, fluid_cap(data, xt, a), min(max(a, L or 0), tp), tp}):
+                    c = climb_cost(data, xt, a, T)
+                    if c is not None:
+                        out.append(('move', ship, u, a, T, {'fluid': c[0], 'hyperfluid': c[1]}, (v, xt, L, src)))
+    return out
+
+
+def hull_fleets(state, hc):
+    """The fleets an optimize hull move (Search.hull_candidates) changes."""
+    if hc[0] == 'hswap':
+        return {state.place[hc[1]][0], state.place[hc[2]][0]}
+    if hc[0] == 'hmove':
+        return {state.place[hc[1]][0], hc[2]}
+    return {hc[2]}
+
+
+def _hull_allowed(data, state, hc):
+    """Search._hull_apply's checks (slot classes, leadership caps, free positions) without making the move: making it
+    fills a hull from the bench, and candidates() runs every pick."""
+    cap = lambda f: data.admirals[f]['leadership_cap']
+    lead = lambda n: data.ships[n].leadership
+    if hc[0] == 'hswap':
+        a, b = hc[1], hc[2]
+        (fa, pa), (fb, pb) = state.place[a], state.place[b]
+        if not data.class_ok(fb, pb, data.ships[a].cls) or not data.class_ok(fa, pa, data.ships[b].cls):
+            return False
+        return fa == fb or (state.leadership(fa) - lead(a) + lead(b) <= cap(fa) and
+                            state.leadership(fb) - lead(b) + lead(a) <= cap(fb))
+    if hc[0] == 'hmove':
+        a, f, p = hc[1:]
+        if any(q == p for _, q in state.fleet(f)) or not data.class_ok(f, p, data.ships[a].cls):
+            return False
+        return state.place[a][0] == f or state.leadership(f) + lead(a) <= cap(f)
+    b, f, p = hc[1], hc[2], hc[3]
+    if not data.class_ok(f, p, data.ships[b].cls):
+        return False
+    occ = [n for n, q in state.fleet(f) if q == p]
+    total = state.leadership(f) + lead(b)
+    if hc[0] == 'hshift':
+        q = hc[4]
+        return bool(occ) and not any(x == q for _, x in state.fleet(f)) and \
+            data.class_ok(f, q, data.ships[occ[0]].cls) and total <= cap(f)
+    return total - (lead(occ[0]) if occ else 0) <= cap(f)
+
+
+def hull_cost(data, s, L, T):
+    """{'cube', 'hypercube'} for hull s from level L to T, or None where costs.json has no price."""
+    cube = hyper = 0
+    for n in range(L, T):
+        c = data.costs['hull'][s.rarity][s.cls].get(str(n))
+        if not c:
+            return None
+        cube += c[0]; hyper += c[1]
+    return {'cube': cube, 'hypercube': hyper}
+
+
+def hull_moves(data, state, fleets, search):
+    """--optimize: optimize's hull moves (Search.hull_candidates) whose fleets are all in `fleets`: two fielded hulls
+    trade places (rows in a fleet, or across fleets), a hull to an empty position, a benched hull into a position (the
+    hull there to the bench, its items to the spares; the benched one gets the spares' best for its slots by their
+    stats, as optimize fills it, its wafer slot left to the moves after), or into a position whose hull moves on to an
+    empty one. A benched hull also comes levelled as far as Cube Fiber alone takes it (Lv30 with costs.json now) and to
+    the level of the hull it replaces; the budget decides. ('ship', the hull moved, None, its level, its level after,
+    cost, (the move, the highest fleet it changes, the fleets it changes))."""
+    rules = data.settings['rules']
+    top = rules['max_hull_level']
+    out = []
+    for hc in search.hull_candidates(state):
+        touched = hull_fleets(state, hc)
+        if not touched <= fleets or not _hull_allowed(data, state, hc):
+            continue
+        name = hc[1]
+        s, L = data.ships[name], state.level[name]
+        Ts = {L}
+        if hc[0] in ('hin', 'hshift') and not s.industrial:
+            T = L
+            while T < top and (data.costs['hull'][s.rarity][s.cls].get(str(T)) or [0, 1])[1] == 0:
+                T += 1
+            Ts.add(T)
+            occ = [n for n, q in state.fleet(hc[2]) if q == hc[3]]
+            if occ and hc[0] == 'hin':
+                Ts.add(min(state.level[occ[0]], top))
+        info = (hc, min(touched), tuple(sorted(touched)))
+        for T in sorted(t for t in Ts if t >= L):
+            cost = hull_cost(data, s, L, T) if T > L else {}
+            if cost is not None:
+                out.append(('ship', name, None, L, T, cost, info))
+    return out
+
+
+def candidates(data, state, convert=False, prio=None, pkgs=False, moved=(), fleets=None, optimize=False,
+               search=None):
     """prio (ship -> weight): with it, spare items that beat fitted ones are candidates too (fits). pkgs: the packages
-    too. moved: as fits()."""
+    too. moved: as fits(). fleets: only the ships of these fleets get candidates (None: all). optimize: optimize's
+    item moves with their levels too (moves()); search (a Search): its hull moves too (hull_moves())."""
     rules = data.settings['rules']
     out, reserved = fits(data, state, prio, moved) if prio is not None else ([], set())
+    if optimize:
+        out += moves(data, state, set(fleets) if fleets else set(data.admirals))
+    if optimize and search is not None:
+        out += hull_moves(data, state, set(fleets) if fleets else set(data.admirals), search)
     for ship, (f, p) in state.place.items():
         s = data.ships[ship]
         if not s.ready:
@@ -302,6 +472,8 @@ def candidates(data, state, convert=False, prio=None, pkgs=False, moved=()):
                 out.append(('hull', ship, None, L, T, {'cube': cube, 'hypercube': hyper}))
     if pkgs:
         out += packages(data, state, reserved)
+    if fleets:
+        out = [c for c in out if c[0] == 'ship' or state.place[c[1]][0] in fleets]
     return out
 
 
@@ -375,9 +547,22 @@ def just_moves(x, y, bought, trade, moved):
     return bought <= 0 and (x.score or 0) == (y.score or 0) and (trade or moved)
 
 
-def _apply(state, c, back=False, was=None):
+def relevels(x, y, a, T, L):
+    """A fit, or a move from the spares, that levels x (from a to T) to stand in for y at level L of the same score,
+    while y goes to the spares with its levels: x starts below L, so the Fluid first buys back levels y already has.
+    It needs its fleet's min_gain, as just_moves does (Dec 24: 41 of the Dec 22 list's 436 lines, 115k of its 239k
+    Fluid, re-levelled an epic or legendary of the same score for +0.001-0.56%: Morskoy Tsar CG 1 -> 10 for Chernebog
+    CG 10 six times on Tigris Lv30 and the Vidas, Triton NA for Lelia NA four times; the Dec 13 list had swapped
+    Chernebog CG in for Morskoy Tsar CG on the same ships the same way). A higher score (a legendary for an epic) is
+    not this: the zero-gain promotion rule holds for it."""
+    return a is not None and T is not None and T > a and a < (L or 0) and (x.score or 0) == (y.score or 0)
+
+
+def _apply(state, c, back=False, was=None, search=None):
     """Make candidate c on the state, or take it back (back; was: what making it returned). Returns {uid: the Item a
-    conversion replaced}: taking it back puts that same Item back, so trying a conversion leaves data.items as it was."""
+    conversion replaced}: taking it back puts that same Item back, so trying a conversion leaves data.items as it was.
+    A hull move ('ship') needs the Search (search) and returns {'rec': its undo record, 'benched': [(uid, the hull to
+    the bench it came off)]}, or None if it isn't allowed now."""
     if c[0] == 'pkg':
         out = {}
         for q in (reversed(c[6]) if back else c[6]):
@@ -385,7 +570,38 @@ def _apply(state, c, back=False, was=None):
         return out
     what, ship, u, a, b = c[:5]
     v = a if back else b
-    if what == 'fit':
+    if what == 'ship':                          # levelled first: the fill sees the hull's energy at its new level
+        if back:
+            for x, n in reversed(was['benched']):
+                state.move_item(x, n)
+            search._undo_hull(state, was['rec'])
+            state.level[ship] = a
+            return {}
+        state.level[ship] = b
+        rec = search._hull_apply(state, c[6][0], wafers=False)
+        if rec is None:
+            state.level[ship] = a
+            return None
+        benched = []
+        for n in rec[1]:                        # a hull gone to the bench holds nothing: its items to the spares
+            if n not in state.place:
+                for x in list(state.on[n]):
+                    state.move_item(x, 'spare')
+                    benched.append((x, n))
+        return {'rec': rec, 'benched': benched}
+    if what == 'move':                        # v in (to level b), u out to where v was (a swap with a ship)
+        x, src = c[6][0], c[6][3]
+        if back:
+            state.ilvl[x] = a
+            state.move_item(x, src)
+            if u is not None:
+                state.move_item(u, ship)
+        else:
+            if u is not None:
+                state.move_item(u, src)
+            state.move_item(x, ship)
+            state.ilvl[x] = b
+    elif what == 'fit':
         x = c[6][0]
         state.move_item(x, 'spare' if back else ship)
         state.move_item(u, ship if back else 'spare')
@@ -447,6 +663,21 @@ def replay(data, state, L):
     if L['kind'] == 'hull':
         state.level[L['ship']] = L['to']
         return True
+    if L['kind'] == 'ship':                     # the hulls to their places (to the bench: items to the spares), the fill
+        for n, v in L['places'].items():
+            if v is None:
+                state.place.pop(n, None)
+                for x in list(state.on[n]):
+                    state.move_item(x, 'spare')
+            else:
+                state.place[n] = tuple(v)
+        state.level[L['ship']] = L['to']
+        for name, lv in L.get('filled', []):
+            x = next((x for x in state.on['spare'] if state.item(x).type.name == name and state.ilvl[x] == lv), None)
+            if x is None:
+                return False
+            state.move_item(x, L['ship'])
+        return True
     for u in state.on[L['ship']]:
         if state.item(u).type.name == L['item'] and state.ilvl[u] == L['from']:
             if L['kind'] == 'convert':
@@ -456,9 +687,178 @@ def replay(data, state, L):
     return False
 
 
-def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ranks=None, spent=(), base=None):
+def value_context(data, ev, state, base, optimize=False):
+    """What valuing a candidate needs besides the state: the fleet weights and bases, the Fleet 1 toughness at the start
+    (fleet1_keeps_defence with the replays) and, for --optimize's moves, a Search for optimize's rules (from `state`,
+    the fleets the plan starts from)."""
+    st = data.settings
+    fleets = sorted(data.admirals)
+    tough = ev.replay if ev.replay is not None and st.get('fleet1_keeps_defence', True) else None
+    tough0 = {}
+    if tough is not None:
+        for n, (h, _) in state.place.items():
+            v = tough.tough(state, n) if h == fleets[0] else None
+            if v:
+                tough0[n] = v
+    search = None
+    if optimize:
+        from .search import Search
+        search = Search(data, ev, state.copy())
+    return {'W': fleet_weights(st, fleets), 'base': base, 'tough': tough, 'tough0': tough0, 'search': search,
+            'first': fleets[0]}
+
+
+def _move_rules_ok(search, state, ships, rare_before):
+    """optimize's rules after a move touching `ships`: energy and gun types, tanks keep their defence, Fleet 1 keeps its
+    defence and its better copies, and rares last (only where the move breaks it: a ship that held a rare against the
+    rule before keeps it)."""
+    for s in ships:
+        if s not in state.place:
+            continue
+        if not search.energy_ok(state, s) or search.tank_violation(state, s):
+            return False
+        if search.rare_violation(state, s) and not rare_before.get(s):
+            return False
+    return not (search.f1_short(state, 1) or search.f1_down(state, 1))
+
+
+def value_of(data, ev, state, c, f, ctx):
+    """Candidate c's (gain for its own fleet f, weighted gain, change of each fleet's value, ok) from the state now.
+    ok: a fit or a move that sends a Fleet 1 ship's item out of Fleet 1 leaves the ship at least as tough against the
+    opponents' fire as at the start, and a move keeps optimize's rules (_move_rules_ok)."""
+    W, base, tough, tough0, search = ctx['W'], ctx['base'], ctx['tough'], ctx['tough0'], ctx['search']
+    b0 = ev.battle(state)
+    if c[0] == 'ship':                          # a hull move: optimize's rules on every ship of the fleets it changes;
+        touched = c[6][2]                       # rares last only on the hull moved (a benched one: its items are picked)
+        r0 = search.rare_violation(state, c[1])
+        was = _apply(state, c, search=search)
+        if was is None:
+            return 0.0, 0.0, {g: 0.0 for g in b0}, False
+        b1 = ev.battle(state)
+        ships = [n for n, (h, _) in state.place.items() if h in touched]
+        ok = _move_rules_ok(search, state, ships, {n: n != c[1] or r0 for n in ships})
+        _apply(state, c, back=True, was=was, search=search)
+        return (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W),
+                {g: b1[g] - b0[g] for g in b0}, ok)
+    ships = (c[1], c[6][3]) if c[0] == 'move' else (c[1],)
+    rb = {s: search.rare_violation(state, s) for s in ships if s in state.place} if c[0] == 'move' and search else {}
+    was = _apply(state, c)
+    b1 = ev.battle(state)
+    ok = True
+    leaves = c[0] == 'fit' or (c[0] == 'move' and (c[6][3] == 'spare' or state.place.get(c[6][3], (0,))[0] != ctx['first']))
+    if leaves and c[1] in tough0:
+        t = tough.tough(state, c[1])
+        ok = t is None or t >= tough0[c[1]] * (1 - F1_TOL)
+    if ok and c[0] == 'move' and search is not None:
+        ok = _move_rules_ok(search, state, ships, rb)
+    _apply(state, c, back=True, was=was)
+    return (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W),
+            {g: b1[g] - b0[g] for g in b0}, ok)
+
+
+_VW = {}
+
+
+def _vinit(folder, dump0, base, optimize):
+    import signal
+    signal.signal(signal.SIGINT, signal.SIG_IGN)        # Ctrl+C is the main process's: it stops these
+    from .data import Data
+    from .state import State
+    from .model import Evaluator
+    from .search import load_dump
+    d = Data(folder)
+    ev = Evaluator(d)
+    st0 = State(d)
+    load_dump(st0, dump0)
+    _VW.update(d=d, ev=ev, ctx=value_context(d, ev, st0, base, optimize))
+
+
+def _vjob(job):
+    from .state import State
+    from .search import load_dump
+    dmp, types, items = job
+    d, ev, ctx = _VW['d'], _VW['ev'], _VW['ctx']
+    for u, name in types.items():                      # conversions picked so far (plan() replaces data.items[u])
+        if d.items[u].type.name != name:
+            d.items[u] = Item(u, d.catalog[name], dmp['ilvl'][u])
+    state = State(d)
+    load_dump(state, dmp)
+    return [(i, value_of(d, ev, state, c, f, ctx)) for i, c, f in items]
+
+
+class Valuer:
+    """plan()'s candidates valued on `workers` processes: before each pick, every candidate not valued for the line-ups
+    now, in parallel (one by one they take hours: after a pick every candidate of that fleet is valued again). lazy N:
+    a candidate valued for an earlier line-up of its fleet keeps that value, marked out of date, so plan() values it
+    again only if it comes out best; the N best of those (by that value) and every candidate never valued are valued
+    now; every `full_every` picks all of them are. lazy 0: the same list as one by one."""
+
+    def __init__(self, data, state, base, optimize, workers, lazy=0, full_every=10):
+        import multiprocessing as mp
+        from .search import dump
+        self.workers, self.lazy, self.full_every = workers, lazy, max(1, full_every)
+        self.calls, self.stale, self.types = 0, {}, {}
+        self.pool = mp.get_context('spawn').Pool(workers, _vinit, (data.folder, dump(state), dict(base), optimize))
+
+    def __call__(self, cands, cache, at, state):
+        from .search import dump
+        self.calls += 1
+        for k, v in cache.items():
+            if k[:-1] not in self.stale or k[-1] >= self.stale[k[:-1]][0]:
+                self.stale[k[:-1]] = (k[-1], v)
+        miss, seen = [], set()
+        for i, (c, kinds, price, f, key) in enumerate(cands):
+            if key not in cache and key not in seen:
+                seen.add(key)
+                miss.append((i, c, f))
+        if not miss:
+            return
+        full = self.lazy <= 0 or self.calls % self.full_every == 0
+        now_, old = [], []
+        for m in miss:
+            (old if not full and cands[m[0]][4][:-1] in self.stale else now_).append(m)
+        if old:
+            def rank(m):
+                price, f, key = cands[m[0]][2:5]
+                return (0 if price <= 1e-9 else f, -(self.stale[key[:-1]][1][0] / max(price, 1e-12)))
+            old.sort(key=rank)
+            now_ += old[:self.lazy]
+            for m in old[self.lazy:]:
+                g, wg, delta, _, ok = self.stale[cands[m[0]][4][:-1]][1]
+                cache[cands[m[0]][4]] = (g, wg, delta, None, ok)      # out of date: valued again if it comes out best
+        if not now_:
+            return
+        n = self.workers * 3
+        dmp = dump(state)
+        jobs = [(dmp, dict(self.types), now_[k::n]) for k in range(n) if now_[k::n]]
+        for res in self.pool.imap_unordered(_vjob, jobs):
+            for i, (g, wg, delta, ok) in res:
+                cache[cands[i][4]] = (g, wg, delta, at, ok)
+
+    def close(self):
+        self.pool.terminate()
+
+
+def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ranks=None, spent=(), base=None,
+         fleets=None, optimize=False, workers=0, lazy=0, full_every=10, hulls=True):
     """spent: costs already paid out of the budget (lines kept from an earlier list); base: each fleet's value the
-    gains are weighed against (default: now; for kept lines, the value before them, so the order stays the same)."""
+    gains are weighed against (default: now; for kept lines, the value before them, so the order stays the same).
+    fleets: only these fleets' ships get candidates (the others stay as they are). optimize: optimize's item moves with
+    their levels too (moves()), and with hulls its hull moves (hull_moves()). workers > 1: candidates valued on that
+    many processes, lazy and full_every as Valuer."""
+    try:
+        valuer = None
+        if workers and workers > 1:
+            b = base or {f: max(ev.fleet_value(state, f), 1e-9) for f in data.admirals}
+            valuer = Valuer(data, state, b, optimize, workers, lazy, full_every)
+        return _plan(data, ev, state, budget, max_steps, which, log, ranks, spent, base, fleets, optimize, valuer,
+                     hulls)
+    finally:
+        if valuer is not None:
+            valuer.close()
+
+
+def _plan(data, ev, state, budget, max_steps, which, log, ranks, spent, base, fleets, optimize, valuer, hulls=True):
     st = data.settings
     weight = hull_weights(data, ranks or {})
     first = fleet_first(st)
@@ -477,34 +877,20 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
         if c[0] == 'pkg':
             return sum(price_of(q) for q in c[6])
         cost = c[5]
-        if c[0] in ('item', 'fit'):
-            return cost['hyperfluid'] + cost['fluid'] / fph
-        return cost['hypercube'] + cost['cube'] / cph
-    fleets = sorted(data.admirals)
-    now = lambda: tuple(ev.lineup_id(state, h) for h in fleets)
-    TH = {f: float(st.get('min_gain', {}).get(str(f), 0.0)) for f in fleets}       # optimize's, for just_moves
-    # fleet1_keeps_defence (with the replays): a fit on a Fleet 1 ship sends its item to the spares, so the ship must
-    # stay at least as tough against the opponents' fire as at the start (Dec 13: the Dzta'madr Rothko GRG switch)
-    tough = ev.replay if ev.replay is not None and st.get('fleet1_keeps_defence', True) else None
-    tough0 = {}
-    if tough is not None:
-        for n, (h, _) in state.place.items():
-            v = tough.tough(state, n) if h == fleets[0] else None
-            if v:
-                tough0[n] = v
+        if c[0] in ('item', 'fit', 'move'):
+            return cost.get('hyperfluid', 0) + cost.get('fluid', 0) / fph
+        return cost.get('hypercube', 0) + cost.get('cube', 0) / cph
+    all_fleets = sorted(data.admirals)                 # `fleets`: the ones --fleets lets change (None: all)
+    now = lambda: tuple(ev.lineup_id(state, h) for h in all_fleets)
+    TH = {f: float(st.get('min_gain', {}).get(str(f), 0.0)) for f in all_fleets}   # optimize's, for just_moves
+    THH = {f: float(st.get('min_gain_hull_move', {}).get(str(f), 0.0)) for f in all_fleets}   # and for hull moves
+    ctx = value_context(data, ev, state, base, optimize)
+    hsearch = ctx['search'] if hulls else None
     def value(c, f):
         """c's gain for its own fleet and weighted, what it changes in each fleet's value, from the state now; the
-        line-ups then; and whether it keeps a Fleet 1 ship it fits on as tough as at the start."""
-        b0 = ev.battle(state)
-        was = _apply(state, c)
-        b1 = ev.battle(state)
-        ok = True
-        if c[0] == 'fit' and c[1] in tough0:
-            t = tough.tough(state, c[1])
-            ok = t is None or t >= tough0[c[1]] * (1 - F1_TOL)
-        _apply(state, c, back=True, was=was)
-        return (b1[f] / b0[f] - 1, sum(W[g] * (b1[g] - b0[g]) / base[g] for g in b0 if g in W),
-                {g: b1[g] - b0[g] for g in b0}, now(), ok)
+        line-ups then; and whether it keeps the rules (value_of)."""
+        g, wg, delta, ok = value_of(data, ev, state, c, f, ctx)
+        return g, wg, delta, now(), ok
     # fleet_first: a higher fleet may lose less than 0.01% for a lower one's pick, counted from its value when it last
     # had a pick (or at the start), so those small losses add up
     ref = dict(ev.battle(state))
@@ -517,7 +903,7 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
         if prio is not None:
             prio = {n: W[p[0]] for n, p in state.place.items()}
         cands = []
-        for c in candidates(data, state, convert, prio, pkgs, came_off):
+        for c in candidates(data, state, convert, prio, pkgs, came_off, fleets, optimize, hsearch):
             kinds = {q[0] for q in c[6]} if c[0] == 'pkg' else {c[0]}
             if which != 'both' and kinds != {which} and not (which == 'item' and kinds <= {'item', 'convert', 'fit'}):
                 continue
@@ -529,16 +915,20 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
             else:
                 price = price_of(c)
             if price <= 0:
-                if c[0] != 'fit':
+                if c[0] not in ('fit', 'move', 'ship'):
                     continue
                 price = 1e-9                    # free: before anything that costs
-            f = state.place[c[1]][0]
+            f = c[6][1] if c[0] == 'ship' else state.place[c[1]][0]
             key = (c[0], c[1], c[2], c[3], c[4], c[6][1].name if c[0] in ('convert', 'fit') else
-                   tuple((q[0], q[2], q[3], q[4]) for q in c[6]) if c[0] == 'pkg' else None, ev.lineup_id(state, f))
+                   (c[6][0], c[6][3]) if c[0] == 'move' else c[6][0] if c[0] == 'ship' else
+                   tuple((q[0], q[2], q[3], q[4]) for q in c[6]) if c[0] == 'pkg' else None,
+                   tuple(ev.lineup_id(state, h) for h in c[6][2]) if c[0] == 'ship' else ev.lineup_id(state, f))
             if trade(c) and key[:-1] in dead:
                 continue
             cands.append((c, kinds, price, f, key))
         at, cur = now(), ev.battle(state)
+        if valuer is not None:
+            valuer(cands, cache, at, state)
         while True:
             best = None
             for c, kinds, price, f, key in cands:
@@ -549,9 +939,17 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
                     dead.add(key[:-1])
                 if not ok:
                     continue
-                if c[0] == 'fit' and just_moves(c[6][1], state.item(c[2]).type, c[4] - c[3], trade(c),
-                                                c[6][0] in came_off) and g < TH[f]:
+                if c[0] == 'fit' and (just_moves(c[6][1], state.item(c[2]).type, c[4] - c[3], trade(c),
+                                                 c[6][0] in came_off) or
+                                      relevels(c[6][1], state.item(c[2]).type, c[3], c[4], c[6][2])) and g < TH[f]:
                     continue
+                if c[0] == 'move' and c[2] is not None and c[6][3] == 'spare' and \
+                        relevels(c[6][1], state.item(c[2]).type, c[3], c[4], c[6][2]) and g < TH[f]:
+                    continue                    # levels bought back on a stand-in of the same score
+                if c[0] == 'move' and c[4] == c[3] and (c[6][3] != 'spare' or c[6][0] in came_off) and g < TH[f]:
+                    continue                    # a move between ships that buys nothing: optimize's min_gain
+                if c[0] == 'ship' and c[4] == c[3] and g < THH[f]:
+                    continue                    # a hull move that buys no levels: optimize's min_gain_hull_move
                 fav = weight[c[1]] if kinds == {'hull'} else 1.0      # the ranking steers hull level-ups only
                 if first:                       # by fleet (free fits first), then its own fleet's gain per price
                     if g <= 0 or any((cur[h] + delta[h] - ref[h]) / base[h] <= -SHIFT_TOL for h in ref if h < f):
@@ -587,7 +985,7 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
             ref = {h: b1[h] if h >= f else ref[h] for h in ref}
             continue
         before = state.item(c[2]).type if c[2] is not None else None
-        _apply(state, c)
+        was = _apply(state, c, search=hsearch)
         b1 = ev.battle(state)
         ref = {h: b1[h] if h >= f else ref[h] for h in ref}
         if left is not None:
@@ -599,6 +997,27 @@ def plan(data, ev, state, budget=None, max_steps=200, which='both', log=None, ra
             p.update(item=c[6][1].name, score=c[6][1].score, out=before.name, out_level=c[6][2],
                      src=came_off.pop(c[6][0], None), trade=trade(c))
             came_off[c[2]] = c[1]
+        elif c[0] == 'move':
+            src = c[6][3]
+            p.update(item=c[6][1].name, score=c[6][1].score, out=before.name if before else None, out_level=c[6][2],
+                     src=None if src == 'spare' else src)
+            if src == 'spare':
+                came_off.pop(c[6][0], None)
+                if c[2] is not None:
+                    came_off[c[2]] = c[1]
+        elif c[0] == 'ship':
+            rec, item = was['rec'], lambda x: [state.item(x).type.name, state.ilvl[x]]
+            benched = {}
+            for x, n in was['benched']:
+                benched.setdefault(n, []).append(item(x))
+            for x, _ in rec[2]:
+                came_off.pop(x, None)
+            p.update(move=c[6][0][0], places={n: list(state.place[n]) if n in state.place else None for n in rec[1]},
+                     was={n: list(v) if v else None for n, v in rec[1].items()},
+                     filled=[item(x) for x, _ in rec[2]], benched=benched,
+                     others={h: b1[h] / cur[h] - 1 for h in c[6][2] if h != f})
+        elif c[0] == 'convert' and valuer is not None:
+            valuer.types[c[2]] = c[6][1].name
         picks.append(p)
         if log:
             log('  %s' % line(picks[-1]))
@@ -611,11 +1030,55 @@ def amounts(cost):
                      for r, v in cost.items() if round(v))
 
 
+def move_out(p):
+    """What a move puts in the item's place: 'Perun PL 10, which goes to Kaunuzoth' (a swap with a ship), 'Mokosh SG 10'
+    (to the spares) or 'an empty slot'."""
+    if not p.get('out'):
+        return 'an empty slot'
+    out = item_label(p['out'], p.get('out_level'))
+    return '%s, which goes to %s' % (out, p['src']) if p.get('src') else out
+
+
+def _where(v):
+    return 'Fleet %d %s' % tuple(v) if v else 'the bench'
+
+
+def ship_text(p):
+    """A hull move of upgrades --optimize: 'Troy (Fleet 2 Front 1) and Lura (Fleet 3 Main 2) trade places', 'Grim
+    Eclipse 1 → 30 from the bench to Fleet 3 Front 1, for Ophion Lv30, which goes to the bench (its items to the
+    spares); it takes Proteus QA 10, Leo GC 10 from the spares'."""
+    n, was, now = p['ship'], p['was'], p['places']
+    lv = ' %d → %d' % (p['from'], p['to']) if p['to'] != p['from'] else ''
+    others = [x for x in was if x != n]
+    if p['move'] == 'hswap':
+        o = others[0]
+        return '%s%s (%s) and %s (%s) trade places' % (n, lv, _where(was[n]), o, _where(was[o]))
+    if p['move'] == 'hmove':
+        return '%s%s from %s to %s' % (n, lv, _where(was[n]), _where(now[n]))
+    t = '%s%s from the bench to %s' % (n, lv, _where(now[n]))
+    for o in others:
+        if now.get(o):
+            t += ', %s moves on to %s' % (o, now[o][1])
+        else:
+            t += ', for %s, which goes to the bench%s' % (o, ' (its items to the spares)' if p.get('benched', {}).get(o) else '')
+    if p.get('filled'):
+        t += '; it takes %s from the spares' % ', '.join(item_label(x, l) for x, l in p['filled'])
+    return t
+
+
 def line(p):
+    if p['kind'] == 'ship':
+        gains = ', '.join('Fleet %d %+.2f%%' % (h, g * 100) for h, g in
+                          [(p['fleet'], p['gain'])] + sorted((int(h), g) for h, g in (p.get('others') or {}).items()))
+        return '%s (hull move): %s (%s)' % (ship_text(p), gains, amounts(p['cost']) or 'free')
     if p['kind'] == 'fit':
         what = '%s %s %d%s from %s, for %s (fit)' % (p['ship'], p['item'], p['from'],
                                                         ' → %d' % p['to'] if p['to'] != p['from'] else '',
                                                         p.get('src') or 'spare', item_label(p['out'], p['out_level']))
+    elif p['kind'] == 'move':
+        what = '%s %s from %s, for %s (move)' % (p['ship'], item_label(p['item'], p['from']) if p['from'] == p['to'] else
+                                                 '%s → %d' % (item_label(p['item'], p['from']), p['to']),
+                                                 p.get('src') or 'spare', move_out(p))
     elif p['kind'] == 'convert':
         what = '%s %s %d → %s %d (convert)' % (p['ship'], p['item'], p['from'], p['into'], p['to'])
     elif p['kind'] == 'item':

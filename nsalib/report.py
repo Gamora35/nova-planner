@@ -280,6 +280,8 @@ def _upgrade_text(p, tot, fl):
     for r, v in p['cost'].items():
         tot[r] = tot.get(r, 0) + v
     fl[p['fleet']] = (1 + fl.get(p['fleet'], 0.0)) * (1 + p['gain']) - 1
+    for h, g in (p.get('others') or {}).items():          # a hull move: the other fleet it changes
+        fl[int(h)] = (1 + fl.get(int(h), 0.0)) * (1 + g) - 1
     return '%s. Running total %s; %s.' % (U.line(p), U.amounts(tot) or 'nothing spent',
                                           ', '.join('Fleet %d %+.1f%%' % (f, g * 100) for f, g in sorted(fl.items())))
 
@@ -313,7 +315,202 @@ def _numbers(ns):
     return ', '.join(str(a) if a == b else '%d-%d' % (a, b) for a, b in out)
 
 
-def upgrades_summary(data, lines):
+def trace_lines(data, lines, done=()):
+    """Every item followed through `lines` [(number, line)] (upgrades.json lines or picks, in buying order) from data/
+    as it is, the lines of `done` made first (done in the game, not written into data/ yet). Returns
+    (start, end, used): start and end {'loc', 'lvl', 'name', 'place', 'level'} (item uid -> ship or 'spare', its level,
+    its item name; ship -> (fleet, position), its level); used {uid or ('hull', ship): [line numbers, cost]}; 'rep' in
+    end: {(uid, ship): the uid it replaced there the last time it came onto that ship, or None}. Raises KeyError if a
+    line doesn't match (the data changed since the list was made)."""
+    from .state import State
+    st = State(data)
+    loc, lvl, place, level = dict(st.loc), dict(st.ilvl), dict(st.place), dict(st.level)
+    name = {u: data.items[u].type.name for u in loc}
+    on = {}
+    for u in sorted(loc):
+        on.setdefault(loc[u], []).append(u)
+    def find(where, n, v):                    # a copy there since the start before one moved there by the list
+        for u in on.get(where, []):
+            if name[u] == n and lvl[u] == v:
+                return u
+        raise KeyError('%s: no %s' % (where, item_label(n, v)))
+
+    def mv(u, where):
+        on[loc[u]].remove(u)
+        on.setdefault(where, []).append(u)
+        loc[u] = where
+
+    used, rep = {}, {}
+
+    def note(key, n, cost):
+        r = used.setdefault(key, [[], {}])
+        if n is not None and n not in r[0]:
+            r[0].append(n)
+        for k, v in (cost or {}).items():
+            r[1][k] = r[1].get(k, 0) + v
+
+    def run(n, p):
+        k, ship = p['kind'], p['ship']
+        if k in ('item', 'convert'):
+            u = find(ship, p['item'], p['from'])
+            lvl[u] = p['to']
+            if k == 'convert':
+                name[u] = p['into']
+            note(u, n, p['cost'])
+        elif k in ('fit', 'move'):
+            src = (p.get('src') or 'spare') if k == 'move' else 'spare'
+            u = find(src, p['item'], p['from'])
+            o = find(ship, p['out'], p['out_level']) if p.get('out') else None
+            if o is not None:
+                mv(o, src)
+                note(o, n, None)
+            mv(u, ship)
+            lvl[u] = p['to']
+            rep[(u, ship)] = o
+            note(u, n, p['cost'])
+        elif k == 'hull':
+            level[ship] = p['to']
+            note(('hull', ship), n, p['cost'])
+        elif k == 'ship':
+            for s, v in p['places'].items():
+                if v is None:
+                    place.pop(s, None)
+                    for u in list(on.get(s, [])):
+                        mv(u, 'spare')
+                        note(u, n, None)
+                else:
+                    place[s] = tuple(v)
+                note(('hull', s), n, p['cost'] if s == ship else None)
+            level[ship] = p['to']
+            for nm, v in p.get('filled', []):
+                u = find('spare', nm, v)
+                mv(u, ship)
+                rep[(u, ship)] = None
+                note(u, n, None)
+
+    for n, p in done:
+        run(None, p)
+    used.clear(); rep.clear()
+    start = {'loc': dict(loc), 'lvl': dict(lvl), 'name': dict(name), 'place': dict(place), 'level': dict(level)}
+    for n, p in lines:
+        run(n, p)
+    end = {'loc': loc, 'lvl': lvl, 'name': name, 'place': place, 'level': level, 'rep': rep}
+    return start, end, used
+
+
+def upgrades_summary(data, lines, done=()):
+    """Per ship, what the whole list `lines` [(number, line)] changes against data/ as it is (with the lines of `done`
+    made first): each component that stays, from its level now to its last level; each that comes in, from where it is
+    now (not where an earlier line of the list puts it on the way), with what it replaces and where that ends up; each
+    that leaves an empty slot; the hull's level and place. The same row several times on one ship becomes one row with
+    ×N. If a line doesn't match data/ (changed since the list was made), the summary goes by the lines alone."""
+    try:
+        start, end, used = trace_lines(data, lines, done)
+    except KeyError:
+        return _summary_by_line(data, lines)
+    where = lambda l: 'the spares' if l == 'spare' else l
+    spot = lambda v: 'Fleet %d %s' % tuple(v) if v else 'the bench'
+    s0, s1 = start['loc'], end['loc']
+    # Copies of one item at one level are the same in the game: when a copy ends where another of the same name and
+    # level was at the start (and that one left), the two are read the other way round, so the ship keeps its own copy
+    # and climbs it, and the other copy goes from where the first one was (Dec 24: Kaunuzoth showed "Ognebog PL 1 → 10
+    # from Musca Borealis Lv30, for Ognebog PL 1, which goes to the spares").
+    twins = {}
+    for u in s1:
+        if s0[u] != s1[u]:
+            twins.setdefault((start['name'][u], start['lvl'][u]), []).append(u)
+    for grp in twins.values():
+        for u in grp:
+            o = next((o for o in grp if o != u and s0[o] == s1[u] and s0[o] != s1[o]), None)
+            if o is not None and s0[u] != s1[u]:
+                s0[u], s0[o] = s0[o], s0[u]
+    changed = [u for u in s1 if s0[u] != s1[u] or start['lvl'][u] != end['lvl'][u] or start['name'][u] != end['name'][u]]
+    ships = {l for u in changed for l in (s0[u], s1[u]) if l != 'spare'}
+    ships |= {s for (h, s) in (k for k in used if isinstance(k, tuple))}
+    first_line = {}                           # ship -> the first line that touches it (the order of the ships)
+    for k, (ns, _) in used.items():
+        for s in ((k[1],) if isinstance(k, tuple) else (s0[k], s1[k])):
+            if ns:
+                first_line[s] = min(first_line.get(s, 10 ** 9), min(ns))
+    first = lambda s: first_line.get(s, 10 ** 9)
+    rows = OrderedDict()
+    fleet = lambda s: (end['place'].get(s) or start['place'].get(s) or (99,))[0]
+    for s in sorted(ships, key=lambda s: (fleet(s), first(s), s)):
+        by_sec = OrderedDict()
+        add = lambda sec, what, ns, cost: _row(by_sec, sec, what, ns, cost)
+        S = [u for u in changed if s0[u] == s or s1[u] == s]
+        stay = [u for u in S if s0[u] == s and s1[u] == s]
+        come = [u for u in S if s0[u] != s and s1[u] == s]
+        go = [u for u in S if s0[u] == s and s1[u] != s]
+        lab0 = lambda u: item_label(start['name'][u], start['lvl'][u])
+        def climb(u):
+            a, b, n0, n1 = start['lvl'][u], end['lvl'][u], start['name'][u], end['name'][u]
+            if n0 != n1:
+                return '%s → %s (convert)' % (item_label(n0, a), item_label(n1, b))
+            return item_label(n0, a) if a == b else '%s %d → %d' % (n0, a, b)
+        sec_of = lambda u: data.catalog[start['name'][u]].section
+        for u in stay:
+            add(sec_of(u), climb(u), used.get(u, [[], {}])[0], used.get(u, [[], {}])[1])
+        left = list(go)
+        for u in come:                        # paired with what it replaced (through items that came and went)
+            o, seen = end['rep'].get((u, s)), set()
+            while o is not None and o not in left and o not in seen:
+                seen.add(o)
+                o = end['rep'].get((o, s))
+            if o not in left:
+                o = next((x for x in left if data.items[x].key == data.items[u].key), None)
+            if o is not None:
+                left.remove(o)
+                out = 'for %s, which goes to %s' % (lab0(o), where(s1[o]))
+            else:
+                out = 'for an empty slot'
+            ns = used.get(u, [[], {}])[0] + (used.get(o, [[], {}])[0] if o is not None else [])
+            if o is not None and start['name'][o] == start['name'][u]:     # another copy of the same item
+                what = '%s goes to %s, and another copy from %s takes its slot: %s' % (
+                    lab0(o), where(s1[o]), where(s0[u]), climb(u))
+            else:
+                what = '%s (from %s, %s)' % (climb(u), where(s0[u]), out)
+            add(sec_of(u), what, ns, used.get(u, [[], {}])[1])
+        benched = s not in end['place']
+        for o in left:
+            add(sec_of(o), '%s goes to %s%s' % (lab0(o), where(s1[o]), '' if benched else ', the slot left empty'),
+                used.get(o, [[], {}])[0], {})
+        h = used.get(('hull', s))
+        if h:
+            a, b = start['level'].get(s), end['level'].get(s)
+            p0, p1 = start['place'].get(s), end['place'].get(s)
+            what = []
+            if a != b:
+                what.append('Hull %d → %d' % (a, b))
+            if p0 != p1:
+                what.append('%s → %s' % (spot(p0), spot(p1)))
+            if what:
+                add('Hull', ', '.join(what), h[0], h[1])
+        if by_sec:
+            rows[(fleet(s), s)] = by_sec
+    L = ['## Summary', '', 'Per ship, what the whole list changes against data/ now: each component from its level now to '
+         'its last level; one that comes in says where it is now (not where an earlier line puts it on the way), what it '
+         'replaces and where that one ends up. The cost is for all its lines (given after it).', '']
+    for (f, ship), by_sec in rows.items():
+        L.append('**%s · %s**' % ('Fleet %d' % f if f != 99 else 'Bench', ship))
+        for sec in [x for x in SECTIONS + ('Hull',) if x in by_sec]:
+            L.append('- %s' % sec)
+            for w, (k, cost, ns) in sorted(by_sec[sec].items()):
+                L.append('  - %s%s: %s%s' % (w, ' ×%d' % k if k > 1 else '', U.amounts(cost) or 'free',
+                                             ' (line%s %s)' % ('s' if len(set(ns)) > 1 else '', _numbers(set(ns))) if ns else ''))
+        L.append('')
+    return L
+
+
+def _row(by_sec, sec, what, ns, cost):
+    r = by_sec.setdefault(sec, OrderedDict()).setdefault(what, [0, {}, []])
+    r[0] += 1
+    r[2] += list(ns)
+    for k, v in (cost or {}).items():
+        r[1][k] = r[1].get(k, 0) + v
+
+
+def _summary_by_line(data, lines):
     """Each component (and hull) from its first to its last level over `lines` [(number, line)], per ship and
     section, the steps between left out: a level-up continues the component at the level it starts from, a conversion turns it into the new item.
     The same climb of several copies on one ship becomes one row with ×N."""
@@ -321,11 +518,12 @@ def upgrades_summary(data, lines):
     for n, p in lines:
         cur = p['into'] if p['kind'] == 'convert' else p['item']
         key = (p['ship'], p['item'])
-        t = None if p['kind'] == 'fit' else next((t for t in tracks.get(key, []) if t['to'] == p['from']), None)
+        t = None if p['kind'] in ('fit', 'move', 'ship') else next((t for t in tracks.get(key, []) if t['to'] == p['from']), None)
         if t is None:
             t = {'ship': p['ship'], 'fleet': p['fleet'], 'item': p['item'], 'from': p['from'], 'into': None,
-                 'cost': {}, 'lines': [],
-                 'fit': (p.get('src') or 'spare', item_label(p['out'], p['out_level'])) if p['kind'] == 'fit' else None}
+                 'cost': {}, 'lines': [], 'move': U.ship_text(p) if p['kind'] == 'ship' else None,
+                 'fit': (p.get('src') or 'spare', item_label(p['out'], p['out_level'])) if p['kind'] == 'fit' else
+                        (p.get('src') or 'spare', U.move_out(p)) if p['kind'] == 'move' else None}
             order.append(t)
         else:
             tracks[key].remove(t)
@@ -335,16 +533,19 @@ def upgrades_summary(data, lines):
         t['lines'].append(n)
         for r, v in p['cost'].items():
             t['cost'][r] = t['cost'].get(r, 0) + v
-        tracks.setdefault((p['ship'], cur), []).append(t)
+        if p['kind'] != 'ship':                 # a hull level-up after it is a row of its own
+            tracks.setdefault((p['ship'], cur), []).append(t)
     rows = OrderedDict()                       # (fleet, ship) -> {section: {what: [count, cost, lines]}}
     for t in sorted(order, key=lambda t: (t['fleet'], min(x['lines'][0] for x in order if x['ship'] == t['ship']))):
         sec = 'Hull' if t['item'] is None else data.catalog[t['item']].section
-        if t['item'] is None:
+        if t['move']:
+            what = t['move']
+        elif t['item'] is None:
             what = 'Hull %d → %d' % (t['from'], t['to'])
         elif t['into']:
             what = '%s %d → %s %d (convert)' % (t['item'], t['from'], t['into'], t['to'])
         elif t['from'] == t['to']:
-            what = '%s %d' % (t['item'], t['from'])
+            what = item_label(t['item'], t['from'])
         else:
             what = '%s %d → %d' % (t['item'], t['from'], t['to'])
         if t['fit']:
@@ -395,5 +596,6 @@ def upgrades_markdown(data, picks, budget, weights=None, before=(), shown=(), re
     if not picks:
         L.append('Nothing affordable that helps.')
     if todo:
-        L += [''] + upgrades_summary(data, todo)
+        done = [(L_['n'], L_) for L_ in before if L_['n'] not in listed and not L_.get('applied')]   # deleted: done
+        L += [''] + upgrades_summary(data, [(n, p) for n, p in todo if not p.get('applied')], done)
     return '\n'.join(L).rstrip() + '\n'

@@ -96,6 +96,71 @@ class Edits:
         lv = '%d' % frm if frm == to else '%d → %d' % (frm, to)
         return True, '%s %s %s from spare, %s to spare' % (ship, name, lv, item_label(out, out_level))
 
+    def move_line(self, ship, name, frm, to, out, out_level, src):
+        """An upgrades --optimize move: `name` at level `frm` from `src` (a ship, or the spares when None) onto `ship`,
+        levelled to `to`, in place of `out` at `out_level` (None: an empty slot), which goes to `src` (a swap) or to
+        the spares."""
+        src = src or 'spare'
+        c, have = self.inv.get(ship), self.inv.get(src)
+        if c is None:
+            return False, 'no ship %r in items.json' % ship
+        if have is None or have[(name, frm)] <= 0:
+            if c[(name, to)] > 0 and (out is None or c[(out, out_level)] <= 0):
+                return True, '%s already has %s' % (ship, item_label(name, to))
+            return False, 'no %s on %s' % (item_label(name, frm), src)
+        if out is not None and c[(out, out_level)] <= 0:
+            return False, 'no %s on %s' % (item_label(out, out_level), ship)
+        have[(name, frm)] -= 1
+        c[(name, to)] += 1
+        if out is not None:
+            c[(out, out_level)] -= 1
+            have[(out, out_level)] += 1
+        self.touched_items |= {ship, src}
+        lv = item_label(name, frm) if frm == to else '%s → %d' % (item_label(name, frm), to)
+        return True, '%s %s from %s%s' % (ship, lv, src, ', %s to %s' % (item_label(out, out_level), src) if out else '')
+
+    def ship_line(self, L):
+        """An upgrades --optimize hull move (a line of kind 'ship'): every hull it moves to its new place (to the bench:
+        its items to the spares, as the game does), the hull moved levelled from L['from'] to L['to'], and the spares'
+        items of L['filled'] onto it. Checked first, then made, so a line that doesn't match changes nothing."""
+        ship = L['ship']
+        at = lambda n: (self.rows[n]['fleet'], self.rows[n]['position']) if self.rows[n].get('fleet') else None
+        todo = []
+        for n, v in L['places'].items():
+            if n not in self.rows:
+                return False, 'no ship %r in ships.json' % n
+            want, was = tuple(v) if v else None, tuple(L['was'][n]) if L['was'].get(n) else None
+            if at(n) == want:
+                continue
+            if at(n) != was:
+                return False, '%s is at %s, the line moves it from %s' % (
+                    n, 'Fleet %d %s' % at(n) if at(n) else 'the bench', 'Fleet %d %s' % was if was else 'the bench')
+            todo.append((n, want))
+        if not todo:
+            return True, 'the hulls are where the line puts them already'
+        spare = Counter(self.inv['spare'])
+        for n, want in todo:
+            if want is None:
+                spare.update({k: v for k, v in self.inv.get(n, Counter()).items() if v > 0})
+        for name, lv in L.get('filled', []):
+            if spare[(name, lv)] <= 0:
+                return False, 'no %s in the spares for %s' % (item_label(name, lv), ship)
+            spare[(name, lv)] -= 1
+        if L['to'] > L['from'] and self.rows[ship]['level'] < L['from']:
+            return False, '%s is at level %d in ships.json, the line starts at %d' % (ship, self.rows[ship]['level'], L['from'])
+        msgs = []
+        for n, want in todo:
+            msgs.append(self.place(n, want)[1])
+            if want is None and self.strip(n):
+                msgs[-1] += ' (its items to the spares)'
+        if L['to'] > L['from']:
+            msgs.append(self.hull(ship, L['from'], L['to'])[1])
+        for name, lv in L.get('filled', []):
+            self.move(name, lv, 'spare', ship)
+        if L.get('filled'):
+            msgs.append('%s takes %s from the spares' % (ship, ', '.join(item_label(x, l) for x, l in L['filled'])))
+        return True, '; '.join(msgs)
+
     def hull(self, ship, frm, to):
         r = self.rows.get(ship)
         if r is None:
