@@ -27,7 +27,7 @@
    "Byagoona": 1
   }
  },
- "universal": {"legendary": {}, "epic": {"BB": 1}},
+ "universal": {"legendary": {"CL" : 1}, "epic": {"BB": 1}},
  "conversion": {
   "_note": "per class, the Production options: cost computers of the listed hulls (any mix) make one universal of the class",
   "legendary": {

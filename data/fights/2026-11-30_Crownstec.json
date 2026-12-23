@@ -109,7 +109,7 @@
    "Mycenae": {"fleet": 1, "position": "Front 3", "level": 38},
    "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
-   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 70},
+   "Kthaw'keth Lv80": {"fleet": 1, "position": "Rear 1", "level": 70},
    "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 60},
    "Argo Lv80 #1": {"fleet": 1, "position": "Rear 3", "level": 80},
    "Undead Zeus Lv80": {"fleet": 1, "position": "Flagship", "level": 75},
@@ -226,7 +226,7 @@
     "Delonix FC 25 ×2",
     "Lynx FC 19"
    ],
-   "Kthaw'keth Lv71": [
+   "Kthaw'keth Lv80": [
     "Coma AE 10",
     "Capricornus GRG 11",
     "Clotho GRG 12",
@@ -781,7 +781,7 @@
     "Shield Refill",
     "Enhance Laser Subcannon skill"
    ],
-   "Kthaw'keth Lv71": [
+   "Kthaw'keth Lv80": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",

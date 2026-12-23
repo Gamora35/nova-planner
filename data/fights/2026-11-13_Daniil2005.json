@@ -81,7 +81,7 @@
    "Musca Borealis Lv75": {"fleet": 1, "position": "Front 3", "level": 75},
    "Pyxis": {"fleet": 1, "position": "Main 1", "level": 75},
    "Mechanical": {"fleet": 1, "position": "Main 2", "level": 56},
-   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 67},
+   "Kthaw'keth Lv80": {"fleet": 1, "position": "Rear 1", "level": 67},
    "Argo Lv80 #2": {"fleet": 1, "position": "Rear 2", "level": 80},
    "Ophion (enhanced)": {"fleet": 1, "position": "Rear 3", "level": 75},
    "Undead Zeus Lv80": {"fleet": 1, "position": "Flagship", "level": 75},
@@ -193,7 +193,7 @@
     "Vela AMS 11",
     "Vulpecula ALS 10"
    ],
-   "Kthaw'keth Lv71": [
+   "Kthaw'keth Lv80": [
     "Coma AE 20",
     "Capricornus GRG 11",
     "Ognebog PL 10 ×2",
@@ -736,7 +736,7 @@
    ],
    "Pyxis": ["Airtight Structure", "Efficient Firepower", "Shield Refill", "Enhance Advanced Ship Hull skill"],
    "Mechanical": [],
-   "Kthaw'keth Lv71": [
+   "Kthaw'keth Lv80": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",

@@ -81,7 +81,7 @@
    "Musca Borealis Lv75": {"fleet": 1, "position": "Front 3", "level": 75},
    "Ophion (enhanced)": {"fleet": 1, "position": "Main 1", "level": 75},
    "Argo Lv80 #2": {"fleet": 1, "position": "Main 2", "level": 80},
-   "Kthaw'keth Lv71": {"fleet": 1, "position": "Rear 1", "level": 67},
+   "Kthaw'keth Lv80": {"fleet": 1, "position": "Rear 1", "level": 67},
    "Mechanical": {"fleet": 1, "position": "Rear 2", "level": 56},
    "Pyxis": {"fleet": 1, "position": "Rear 3", "level": 75},
    "Undead Zeus Lv80": {"fleet": 1, "position": "Flagship", "level": 75},
@@ -195,7 +195,7 @@
     "Delonix FC 25 ×2",
     "Lynx FC 15"
    ],
-   "Kthaw'keth Lv71": [
+   "Kthaw'keth Lv80": [
     "Triangulum Australe AE 10",
     "Capricornus GRG 11",
     "Ognebog PL 10 ×2",
@@ -746,7 +746,7 @@
     "Shield Refill",
     "Enhance Laser Subcannon skill"
    ],
-   "Kthaw'keth Lv71": [
+   "Kthaw'keth Lv80": [
     "Appendant Armor",
     "Shield Refill",
     "Efficient Firepower",
