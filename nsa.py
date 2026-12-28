@@ -1712,7 +1712,7 @@ def cmd_rename(args):
 def main():
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(errors='replace')
+            stream.reconfigure(errors='replace', line_buffering=True)   # each line at once, also into a pipe (tee)
         except Exception:
             pass
     ap = argparse.ArgumentParser(description='Nova Space Armada fleet planner')
